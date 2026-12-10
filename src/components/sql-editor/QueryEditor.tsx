@@ -554,6 +554,8 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
         sqlFoldService,
         sqlFoldGutter,
         executeKeymap,
+        // SQL comment syntax for toggleComment (Mod-/); normally provided by @codemirror/lang-sql
+        EditorState.languageData.of(() => [{ commentTokens: { line: '--', block: { open: '/*', close: '*/' } } }]),
         keymap.of([
           { key: 'Ctrl-Space', run: startCompletion },
           { key: 'Alt-Escape', run: startCompletion },
