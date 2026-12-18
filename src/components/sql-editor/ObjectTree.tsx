@@ -167,7 +167,7 @@ function ObjectItem({
         <span className="flex-1 truncate">{highlightMatch(objectName, searchQuery)}</span>
         <button
           type="button"
-          className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-accent text-gray-500 hover:text-gray-700"
+          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 any-pointer-coarse:opacity-100 any-pointer-coarse:size-9 any-pointer-coarse:grid any-pointer-coarse:place-items-center p-0.5 rounded hover:bg-accent text-gray-500 hover:text-gray-700"
           onClick={(e) => {
             e.stopPropagation()
             onViewSchema()
