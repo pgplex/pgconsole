@@ -10,7 +10,7 @@ interface SchemaSelectorProps {
 export function SchemaSelector({ value, onChange, schemas, disabled }: SchemaSelectorProps) {
   return (
     <Select value={value} onValueChange={(v) => v && onChange(v)} disabled={disabled}>
-      <SelectTrigger size="sm" className="w-full">
+      <SelectTrigger size="sm" className="w-full min-w-0">
         <SelectValue>{(val: string | null) => val ?? 'Select schema'}</SelectValue>
       </SelectTrigger>
       <SelectPopup>

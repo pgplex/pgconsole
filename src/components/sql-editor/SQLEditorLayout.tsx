@@ -56,6 +56,19 @@ export function SQLEditorLayout({
 }: SQLEditorLayoutProps) {
   const [isDraggingPanel, setIsDraggingPanel] = useState(false)
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false)
+  // A narrow window should not overwrite the saved desktop panel preference.
+  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 1140px)').matches)
+  const [compactPanelOpen, setCompactPanelOpen] = useState(false)
+  const panelOpen = compact ? compactPanelOpen : editorTabs.rightPanel.open
+  const setPanelOpen = compact ? setCompactPanelOpen : editorTabs.setRightPanelOpen
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 1140px)')
+    const onChange = () => setCompact(query.matches)
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+
   const containerRef = useRef<HTMLDivElement>(null)
   const insertAtCursorRef = useRef<((text: string) => void) | null>(null)
   const executeSQL = useExecuteSQL()
@@ -269,7 +282,7 @@ export function SQLEditorLayout({
 
   const handleExplainWithAI = (sql: string) => {
     // Open right panel and switch to chat tab
-    editorTabs.setRightPanelOpen(true)
+    setPanelOpen(true)
     editorTabs.setRightPanelActiveTab('chat')
     // Set the initial prompt
     setInitialPrompt({ sql, action: 'explain' })
@@ -353,8 +366,8 @@ export function SQLEditorLayout({
   }
 
   return (
-    <div ref={containerRef} className="flex flex-1 h-full overflow-hidden">
-      <div className="flex-shrink-0" style={{ width: editorTabs.leftSidebarWidth }}>
+    <div ref={containerRef} className="relative flex flex-1 h-full min-h-0 min-w-0 overflow-hidden max-[600px]:flex-col">
+      <div className="shrink-0 max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:min-h-40 max-[600px]:border-b" style={{ width: editorTabs.leftSidebarWidth }}>
         <ObjectSidebar
           connectionId={connectionId}
           selectedObject={selectedObject}
@@ -377,16 +390,17 @@ export function SQLEditorLayout({
       </div>
       <ResizeHandle
         direction="vertical"
+        className="max-[600px]:hidden"
         isDragging={isDraggingSidebar}
         onMouseDown={handleSidebarResizeStart}
       />
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 min-h-0">
         <EditorArea
           editorTabs={editorTabs}
           connectionId={connectionId}
           selectedSchema={selectedSchema}
-          rightPanelOpen={editorTabs.rightPanel.open}
-          onRightPanelToggle={() => editorTabs.setRightPanelOpen(!editorTabs.rightPanel.open)}
+          rightPanelOpen={panelOpen}
+          onRightPanelToggle={() => setPanelOpen(!panelOpen)}
           onEditorReady={(insertFn) => { insertAtCursorRef.current = insertFn }}
           selectedObject={selectedObject}
           onGenerateSQL={handleGenerateSQL}
@@ -394,7 +408,7 @@ export function SQLEditorLayout({
           onViewSchema={handleViewSchema}
         />
       </div>
-      {editorTabs.rightPanel.open && (
+      {!compact && panelOpen && (
         <ResizeHandle
           direction="vertical"
           isDragging={isDraggingPanel}
@@ -402,7 +416,8 @@ export function SQLEditorLayout({
         />
       )}
       <RightPanel
-        open={editorTabs.rightPanel.open}
+        open={panelOpen}
+        onClose={compact ? () => setPanelOpen(false) : undefined}
         width={editorTabs.rightPanel.width}
         activeTab={editorTabs.rightPanel.activeTab}
         onActiveTabChange={editorTabs.setRightPanelActiveTab}
