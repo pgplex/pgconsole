@@ -6,7 +6,7 @@ export function DemoBanner() {
       <FlaskConical size={14} />
       <span>Demo Mode - </span>
       <a
-        href="https://www.pgconsole.com/getting-started/quickstart"
+        href="https://www.pgconsole.com/docs/getting-started/quickstart"
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1 underline underline-offset-2 hover:opacity-90"

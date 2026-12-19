@@ -21,7 +21,7 @@
 
 ## Installation
 
-Visit https://www.pgconsole.com/getting-started/quickstart
+Visit https://www.pgconsole.com/docs/getting-started/quickstart
 
 ### Prerequisites
 
@@ -149,7 +149,7 @@ Every query and login is recorded as structured JSON to stdout. Filter and forwa
 
 ### Single-File Configuration
 
-**Upgrading from the single-database format?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. To enable switching, list multiple names or use `databases = ["*"]` for automatic discovery. All databases on a connection share the same IAM rules. See the [connection settings](docs/configuration/config.mdx#connections).
+**Upgrading from the single-database format?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. To enable switching, list multiple names or use `databases = ["*"]` for automatic discovery. All databases on a connection share the same IAM rules. See the [connection settings](docs/docs/configuration/config.mdx#connections).
 
 Everything lives in `pgconsole.toml` — connections, users, groups, access rules, AI providers. No database required.
 
@@ -183,7 +183,7 @@ api_key = "sk-ant-..."
 ## Getting Help
 
 - [Website](https://www.pgconsole.com)
-- [Docs](https://www.pgconsole.com/getting-started/introduction)
+- [Docs](https://www.pgconsole.com/docs)
 - [Blog](https://www.pgconsole.com/blog)
 - [GitHub Issues](https://github.com/pgplex/pgconsole/issues)
 
@@ -203,7 +203,7 @@ pnpm test       # Run all tests
 
 ### Website and documentation
 
-Mintlify serves the homepage, guides, and blog from `docs/`. Run `cd docs && npx mint dev` to preview the site.
+Mintlify serves the homepage, guides, and blog from `docs/`. The introduction at `/docs` lives in `docs/docs.mdx`, and the guides live in `docs/docs/`. Run `cd docs && npx mint dev` to preview the site.
 
 To publish a post, add `docs/blog/<slug>.mdx`, link it from `docs/blog.mdx`, and add `blog/<slug>` to the Blog group in `docs/docs.json`.
 

@@ -4,7 +4,7 @@ title: MCP Server
 
 pgconsole exposes a remote [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server so external AI agents — Claude Code, Cursor, VS Code Copilot, Windsurf, and others — can work with the Postgres connections pgconsole manages.
 
-Unlike handing an agent a raw connection string, every MCP request is **governed**: it runs as a defined [agent](/configuration/config#agents) principal, is gated by [Access Control (IAM)](/features/database-access-control), is checked per statement, and is recorded in the [Audit Log](/features/audit-log).
+Unlike handing an agent a raw connection string, every MCP request is **governed**: it runs as a defined [agent](/docs/configuration/config#agents) principal, is gated by [Access Control (IAM)](/docs/features/database-access-control), is checked per statement, and is recorded in the [Audit Log](/docs/features/audit-log).
 
 ## Endpoint
 
@@ -14,7 +14,7 @@ The server is mounted on the running pgconsole instance over Streamable HTTP:
 POST <external_url>/mcp
 ```
 
-Authenticate with an [agent](/configuration/config#agents) token:
+Authenticate with an [agent](/docs/configuration/config#agents) token:
 
 ```
 Authorization: Bearer <token>
@@ -51,7 +51,7 @@ permissions = ["read"]
 connections = ["prod"]
 ```
 
-See [Agents](/configuration/config#agents) for the full field reference.
+See [Agents](/docs/configuration/config#agents) for the full field reference.
 
 ## Connecting a client
 

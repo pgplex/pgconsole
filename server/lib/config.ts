@@ -174,7 +174,7 @@ export async function loadConfig(configPath: string): Promise<void> {
   try {
     content = readFileSync(configPath, 'utf-8')
   } catch {
-    throw new Error(`Config file not found: ${configPath}\nSee https://www.pgconsole.com/configuration/config`)
+    throw new Error(`Config file not found: ${configPath}\nSee https://www.pgconsole.com/docs/configuration/config`)
   }
   return loadConfigFromString(content)
 }

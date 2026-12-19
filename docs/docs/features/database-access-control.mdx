@@ -2,7 +2,7 @@
 title: Database Access Control
 ---
 
-pgconsole provides fine-grained access control for your database connections. You define [IAM rules](/configuration/config#access-control-iam) in your configuration file, and pgconsole enforces them — rejecting unauthorized queries before they reach the database.
+pgconsole provides fine-grained access control for your database connections. You define [IAM rules](/docs/configuration/config#access-control-iam) in your configuration file, and pgconsole enforces them — rejecting unauthorized queries before they reach the database.
 
 <Info>IAM is **opt-in**. With no `[[iam]]` rules defined, every authenticated user has full access to all connections. Enforcement begins the moment you define your first rule — from then on, any user without a matching rule is denied.</Info>
 
@@ -15,7 +15,7 @@ flowchart LR
   IAM -.->|Denied| R[Reject]
 ```
 
-Unlike PostgreSQL's built-in role system (`GRANT`/`REVOKE`), pgconsole's access control operates at the application layer. You don't need to create database roles for each user — all users connect through shared credentials while pgconsole enforces per-user permissions, controls application-level features like export, and logs every action for [auditing](/features/audit-log).
+Unlike PostgreSQL's built-in role system (`GRANT`/`REVOKE`), pgconsole's access control operates at the application layer. You don't need to create database roles for each user — all users connect through shared credentials while pgconsole enforces per-user permissions, controls application-level features like export, and logs every action for [auditing](/docs/features/audit-log).
 
 ![IAM Permission Denied](/images/features/database-access-control/iam-permission-denied.webp)
 
@@ -29,9 +29,9 @@ While IAM is active, users only see connections they have at least one permissio
 
 ## Prerequisites
 
-- [Authentication](/configuration/config#authentication) must be enabled, and at least one `[[iam]]` rule must be defined; otherwise, all users get full access to all connections
-- Users must be defined in [`[[users]]`](/configuration/config#users)
-- Groups (if used) must be defined in [`[[groups]]`](/configuration/config#groups)
+- [Authentication](/docs/configuration/config#authentication) must be enabled, and at least one `[[iam]]` rule must be defined; otherwise, all users get full access to all connections
+- Users must be defined in [`[[users]]`](/docs/configuration/config#users)
+- Groups (if used) must be defined in [`[[groups]]`](/docs/configuration/config#groups)
 
 ## Permission Levels
 
@@ -55,7 +55,7 @@ The permission badge shows the user's permissions on each connection.
 
 ## Groups
 
-Groups let you manage permissions for multiple users at once instead of listing individual emails in every IAM rule. Define groups in `pgconsole.toml` with [`[[groups]]` sections](/configuration/config#groups):
+Groups let you manage permissions for multiple users at once instead of listing individual emails in every IAM rule. Define groups in `pgconsole.toml` with [`[[groups]]` sections](/docs/configuration/config#groups):
 
 ```toml pgconsole.toml
 [[groups]]
@@ -71,7 +71,7 @@ members = ["admin@example.com"]
 
 ## Defining Rules
 
-Each [`[[iam]]`](/configuration/config#access-control-iam) rule specifies a connection, a set of permissions, and a set of members.
+Each [`[[iam]]`](/docs/configuration/config#access-control-iam) rule specifies a connection, a set of permissions, and a set of members.
 
 ```toml pgconsole.toml
 [[iam]]

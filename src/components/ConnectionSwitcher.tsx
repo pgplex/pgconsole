@@ -92,7 +92,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
         <span className="text-xs">
           (Check{' '}
           <a
-            href="https://www.pgconsole.com/features/database-access-control#permission-levels"
+            href="https://www.pgconsole.com/docs/features/database-access-control#permission-levels"
             target="_blank"
             rel="noopener noreferrer"
             className="text-blue-500 hover:underline"

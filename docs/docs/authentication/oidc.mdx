@@ -10,7 +10,7 @@ Use this when your identity provider does not have a dedicated page. For Google,
 
 - An OpenID Connect provider that supports [discovery](https://openid.net/specs/openid-connect-discovery-1_0.html) (publishes `/.well-known/openid-configuration`)
 - Admin access to create a client (application)
-- [external_url](/configuration/config#general)
+- [external_url](/docs/configuration/config#general)
 
 ## Setup
 
@@ -87,7 +87,7 @@ permissions = ["read"]
 members = ["user:carol@example.com", "group:dev-team"]
 ```
 
-See [OAuth Providers](/configuration/config#oauth-providers) in the configuration reference for all provider fields.
+See [OAuth Providers](/docs/configuration/config#oauth-providers) in the configuration reference for all provider fields.
 
 pgconsole authenticates to the token endpoint with HTTP Basic (`client_secret_basic`) when your provider advertises it, and falls back to form-body credentials (`client_secret_post`) otherwise. If your client is registered for a specific method, set `token_auth_method` explicitly:
 

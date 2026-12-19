@@ -84,7 +84,7 @@ An open overlay blocks clicks on other elements.
 ## Image Processing
 
 1. Convert PNGs to WebP: `cwebp -q 90 input.png -o output.webp`
-2. Store in `docs/images/features/<feature-name>/` (matching `docs/features/<feature-name>.mdx`)
+2. Store in `docs/images/features/<feature-name>/` (matching `docs/docs/features/<feature-name>.mdx`)
 3. Reference in MDX as `![Alt text](/images/features/<feature-name>/<image>.webp)`
 4. Clean up temporary PNG files after conversion
 
@@ -92,6 +92,6 @@ An open overlay blocks clicks on other elements.
 
 - Format: WebP (`.webp`), quality 90
 - Dimensions: 1440x900 (1x resolution)
-- Location: `docs/images/` mirroring the `docs/` structure
+- Location: `docs/images/` mirroring the `docs/docs/` structure
 - Naming: `<feature>-<description>.webp` (e.g., `sql-editor-autocomplete.webp`)
 - Alt text: brief description of what the screenshot shows

@@ -23,7 +23,7 @@ password = "postgres"
 If connecting to a database on your host machine from Docker, use `host.docker.internal` instead of `localhost` in your config.
 </Note>
 
-That's the minimum config. See [Config Reference](/configuration/config) for authentication, access control, AI providers, and more.
+That's the minimum config. See [Config Reference](/docs/configuration/config) for authentication, access control, AI providers, and more.
 
 ## Step 2: Start
 
@@ -199,7 +199,7 @@ kubectl port-forward svc/pgconsole 9876:9876
 
 Open `http://localhost:9876` to access pgconsole.
 
-To expose pgconsole externally with TLS, see [Kubernetes Ingress](/configuration/external-access#kubernetes-ingress) and [Kubernetes Gateway API](/configuration/external-access#kubernetes-gateway-api).
+To expose pgconsole externally with TLS, see [Kubernetes Ingress](/docs/configuration/external-access#kubernetes-ingress) and [Kubernetes Gateway API](/docs/configuration/external-access#kubernetes-gateway-api).
 
 ## Cloudflare
 
@@ -222,10 +222,10 @@ npx wrangler deploy
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="External Access" icon="globe" href="/configuration/external-access">
+  <Card title="External Access" icon="globe" href="/docs/configuration/external-access">
     Expose pgconsole to your team
   </Card>
-  <Card title="SQL Editor" icon="code" href="/features/sql-editor">
+  <Card title="SQL Editor" icon="code" href="/docs/features/sql-editor">
     Autocomplete, formatting, inline editing, and more
   </Card>
 </CardGroup>

@@ -2,7 +2,7 @@
 title: pgconsole.toml Reference
 ---
 
-pgconsole uses a TOML configuration file for all settings. Pass the config file with the `--config` flag. Without `--config`, pgconsole starts in [demo mode](/getting-started/quickstart#demo-mode).
+pgconsole uses a TOML configuration file for all settings. Pass the config file with the `--config` flag. Without `--config`, pgconsole starts in [demo mode](/docs/getting-started/quickstart#demo-mode).
 
 <Tabs>
   <Tab title="Docker">
@@ -150,7 +150,7 @@ permissions = ["read"]
 
 | Field | Description | Required |
 |-------|-------------|----------|
-| `external_url` | Public URL of the application. See [Configure External Access](/configuration/external-access). | Required for SSO |
+| `external_url` | Public URL of the application. See [Configure External Access](/docs/configuration/external-access). | Required for SSO |
 
 ```toml pgconsole.toml
 [general]
@@ -176,7 +176,7 @@ color = "#7c3aed"
 
 ## Audit Log
 
-Controls in-memory retention for the [Audit Log](/features/audit-log) page. Audit events are always emitted to stdout; this section only controls how long entries stay available in the running pgconsole process.
+Controls in-memory retention for the [Audit Log](/docs/features/audit-log) page. Audit events are always emitted to stdout; this section only controls how long entries stay available in the running pgconsole process.
 
 | Field | Description | Required |
 |-------|-------------|----------|
@@ -244,7 +244,7 @@ databases = ["*"]
 default_database = "myapp"
 ```
 
-**Access control.** All databases exposed through one connection share its [IAM rules](/features/database-access-control), including grants matching `connection = "*"`. Wildcard discovery extends those grants to newly accessible databases. Use separate connections for different permissions.
+**Access control.** All databases exposed through one connection share its [IAM rules](/docs/features/database-access-control), including grants matching `connection = "*"`. Wildcard discovery extends those grants to newly accessible databases. Use separate connections for different permissions.
 
 <Note>
 If connecting to a database on your host machine from Docker, use `host.docker.internal` instead of `localhost`.
@@ -463,7 +463,7 @@ members = ["admin@example.com", "alice@example.com"]
 
 ## Access Control (IAM)
 
-Rules for controlling access to connections. IAM is opt-in: with no `[[iam]]` rules defined, all authenticated users have full access, and enforcement begins once you define the first rule. See [Database Access Control](/features/database-access-control) for a full guide on permissions, patterns, and examples.
+Rules for controlling access to connections. IAM is opt-in: with no `[[iam]]` rules defined, all authenticated users have full access, and enforcement begins once you define the first rule. See [Database Access Control](/docs/features/database-access-control) for a full guide on permissions, patterns, and examples.
 
 | Field | Description | Required |
 |-------|-------------|----------|
@@ -496,7 +496,7 @@ Invalid rules will cause the server to fail at startup with an error message.
 
 ## AI Providers
 
-Configure providers for the [AI Assistant](/features/ai-assistant). Repeat for multiple providers.
+Configure providers for the [AI Assistant](/docs/features/ai-assistant). Repeat for multiple providers.
 
 | Field | Description | Required |
 |-------|-------------|----------|
@@ -528,7 +528,7 @@ base_url = "https://api.groq.com/openai/v1"
 
 ## Agents
 
-Non-human principals that authenticate to the [MCP Server](/features/mcp-server) with a bearer token. An agent is **not** a [user](#users) — it can't log into the UI. Repeat for multiple agents.
+Non-human principals that authenticate to the [MCP Server](/docs/features/mcp-server) with a bearer token. An agent is **not** a [user](#users) — it can't log into the UI. Repeat for multiple agents.
 
 | Field | Description | Required |
 |-------|-------------|----------|

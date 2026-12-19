@@ -116,7 +116,7 @@ The parser handles:
 
 ## Configuration
 
-All configuration is done via `pgconsole.toml` (no environment variables required). See `docs/configuration/config.mdx` for the full reference. Source of truth for config fields: `server/lib/config.ts`.
+All configuration is done via `pgconsole.toml` (no environment variables required). See `docs/docs/configuration/config.mdx` for the full reference. Source of truth for config fields: `server/lib/config.ts`.
 
 ### Provider Config Pattern
 
@@ -147,7 +147,7 @@ api_key = "sk-..."
 
 **Access:** Use `getAuthProvider(type)` to look up an auth provider by type. In OAuth route files, import `getAuthProvider` (not `getAuthConfig`).
 
-### Config Docs Convention (`docs/configuration/config.mdx`)
+### Config Docs Convention (`docs/docs/configuration/config.mdx`)
 
 When adding or updating config fields:
 - **Section titles**: Human-readable (e.g., "Connections" not "`[[connections]]`")
@@ -157,13 +157,13 @@ When adding or updating config fields:
 - **Required column**: Only mark `Yes` for required fields; leave cell empty for optional
 - **Inline details**: Put formats/options in table descriptions, not separate subsections (e.g., SSL modes, timeout format)
 - **Cross-reference**: Link to related docs pages and external references (e.g., PostgreSQL docs)
-- **Config reference links**: When other docs reference config fields, link to `docs/configuration/config.mdx` with the specific anchor (e.g., `/configuration/config#users`, `/configuration/config#oauth-providers`), not a generic link to the whole page
+- **Config reference links**: When other docs reference config fields, link to `docs/docs/configuration/config.mdx` with the specific anchor (e.g., `/docs/configuration/config#users`, `/docs/configuration/config#oauth-providers`), not a generic link to the whole page
 - **Verify against source**: `server/lib/config.ts` is the canonical SSOT for all config fields. Always check it (`loadConfig`) for field names, types, and whether they're optional
 
 ### Docs Screenshot Convention
 
 - **Format**: WebP (`.webp`), quality 90, dimensions 1440x900 (1x)
-- **Location**: `docs/images/` mirroring the `docs/` structure (e.g., `docs/images/features/sql-editor/`)
+- **Location**: `docs/images/` mirroring the `docs/docs/` structure (e.g., `docs/images/features/sql-editor/`)
 - **Reference**: `![Alt text](/images/features/<feature>/<image>.webp)`
 - **Tool**: Use `/take-doc-screenshots` skill to capture screenshots from the running app
 - **Prerequisites**: `pnpm dev` running, `shot-scraper` + `cwebp` installed

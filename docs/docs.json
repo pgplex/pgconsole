@@ -16,34 +16,34 @@
       {
         "group": "Getting Started",
         "pages": [
-          "getting-started/introduction",
-          "getting-started/quickstart",
-          "getting-started/faq"
+          "docs",
+          "docs/getting-started/quickstart",
+          "docs/getting-started/faq"
         ]
       },
       {
         "group": "Features",
         "pages": [
-          "features/sql-editor",
-          "features/database-access-control",
-          "features/ai-assistant",
-          "features/mcp-server",
-          "features/audit-log",
-          "features/white-labeling"
+          "docs/features/sql-editor",
+          "docs/features/database-access-control",
+          "docs/features/ai-assistant",
+          "docs/features/mcp-server",
+          "docs/features/audit-log",
+          "docs/features/white-labeling"
         ]
       },
       {
         "group": "Authentication",
         "pages": [
-          "authentication/overview",
+          "docs/authentication/overview",
           {
             "group": "SSO",
             "expanded": true,
             "pages": [
-              "authentication/google",
-              "authentication/okta",
-              "authentication/keycloak",
-              "authentication/oidc"
+              "docs/authentication/google",
+              "docs/authentication/okta",
+              "docs/authentication/keycloak",
+              "docs/authentication/oidc"
             ]
           }
         ]
@@ -51,9 +51,9 @@
       {
         "group": "Configuration",
         "pages": [
-          "configuration/server-flags",
-          "configuration/external-access",
-          "configuration/config"
+          "docs/configuration/server-flags",
+          "docs/configuration/external-access",
+          "docs/configuration/config"
         ]
       },
       {
@@ -72,6 +72,14 @@
       }
     ]
   },
+  "redirects": [
+    { "source": "/getting-started/introduction", "destination": "/docs", "permanent": true },
+    { "source": "/docs/getting-started/introduction", "destination": "/docs", "permanent": true },
+    { "source": "/getting-started/:slug*", "destination": "/docs/getting-started/:slug*", "permanent": true },
+    { "source": "/features/:slug*", "destination": "/docs/features/:slug*", "permanent": true },
+    { "source": "/authentication/:slug*", "destination": "/docs/authentication/:slug*", "permanent": true },
+    { "source": "/configuration/:slug*", "destination": "/docs/configuration/:slug*", "permanent": true }
+  ],
   "logo": {
     "light": "/logo/light-full.svg",
     "dark": "/logo/dark-full.svg",
@@ -82,7 +90,7 @@
   },
   "navbar": {
     "links": [
-      { "label": "Docs", "href": "/getting-started/introduction" },
+      { "label": "Docs", "href": "/docs" },
       { "label": "Blog", "href": "/blog" },
       { "label": "Live demo", "href": "https://demo.pgconsole.com" },
       {
@@ -94,7 +102,7 @@
     "primary": {
       "type": "button",
       "label": "Get started",
-      "href": "/getting-started/quickstart"
+      "href": "/docs/getting-started/quickstart"
     }
   },
   "seo": {
