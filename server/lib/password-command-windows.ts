@@ -10,7 +10,7 @@ const launcher = String.raw`
 $ErrorActionPreference = 'Stop'
 try {
   $inputData = $env:PGCONSOLE_HELPER_SPEC
-  Remove-Item Env:PGCONSOLE_HELPER_SPEC
+  [Environment]::SetEnvironmentVariable('PGCONSOLE_HELPER_SPEC', $null)
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -66,8 +66,17 @@ export function spawnWindowsHelper([file, ...args]: string[], env: NodeJS.Proces
   const spec = JSON.stringify({ file, args: args.map(quoteArgument).join(' '), keys: Object.keys(env).filter(key => env[key] !== undefined) })
   // Windows PowerShell and the .NET compiler need their own runtime paths.
   // The helper receives only spec.keys, after clearing the launcher environment.
-  const runtime: NodeJS.ProcessEnv = {}
-  for (const key of ['windir', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'ComSpec', 'PATHEXT']) {
+  const runtime: NodeJS.ProcessEnv = {
+    // Avoid searching user module directories when loading Add-Type and ConvertFrom-Json.
+    PSModulePath: win32.join(win32.dirname(powershell), 'Modules'),
+  }
+  for (const key of [
+    'windir', 'SystemDrive', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData',
+    'APPDATA', 'LOCALAPPDATA', 'TMP', 'ComSpec', 'PATHEXT', 'PROCESSOR_ARCHITECTURE',
+    'OS', 'COMPUTERNAME', 'USERDOMAIN', 'USERNAME', 'HOMEDRIVE', 'HOMEPATH',
+    'NUMBER_OF_PROCESSORS', 'CommonProgramFiles', 'ALLUSERSPROFILE', 'PUBLIC',
+    'ProgramW6432', 'PROCESSOR_IDENTIFIER',
+  ]) {
     runtime[key] = process.env[key]
   }
   return spawn(powershell, [
