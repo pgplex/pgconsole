@@ -1,3 +1,5 @@
+import type { DatabaseTarget } from './database-target'
+
 export interface TableInfo {
   name: string
   schema: string
@@ -29,7 +31,7 @@ interface SelectedTable {
 }
 
 interface SchemaStoreState {
-  connectionId: string | null
+  target: DatabaseTarget | null
   selectedSchema: string | null
   selectedTable: SelectedTable | null
   schemas: Map<string, SchemaData>
@@ -38,7 +40,7 @@ interface SchemaStoreState {
 }
 
 const state: SchemaStoreState = {
-  connectionId: null,
+  target: null,
   selectedSchema: null,
   selectedTable: null,
   schemas: new Map(),
@@ -48,9 +50,11 @@ const state: SchemaStoreState = {
 
 export const schemaStore = {
   // Setters
-  setConnection(connectionId: string) {
-    if (state.connectionId !== connectionId) {
-      state.connectionId = connectionId
+  setTarget(target: DatabaseTarget) {
+    if (state.target !== target) {
+      state.target = target
+      state.selectedTable = null
+      state.selectedSchema = null
       state.schemas.clear()
       state.columns.clear()
       state.isLoaded = false
@@ -107,8 +111,8 @@ export const schemaStore = {
   },
 
   // Getters
-  getConnectionId(): string | null {
-    return state.connectionId
+  getTarget(): DatabaseTarget | null {
+    return state.target
   },
 
   getSelectedSchema(): string | null {

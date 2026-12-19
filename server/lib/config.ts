@@ -13,10 +13,11 @@ export interface ConnectionConfig {
   name: string
   host: string
   port: number
-  database: string
+  databases: string[] | '*'
+  default_database: string
   username: string
   password?: string
-  ssl_mode?: string
+  ssl_mode?: SslMode
   ssl_ca?: string
   ssl_cert?: string
   ssl_key?: string
@@ -119,7 +120,8 @@ interface Config {
   iam: IAMRule[]
 }
 
-const validSslModes = ['disable', 'prefer', 'require', 'verify-full']
+const validSslModes = ['disable', 'prefer', 'require', 'verify-full'] as const
+type SslMode = typeof validSslModes[number]
 const VALID_PERMISSIONS: Permission[] = ['read', 'write', 'ddl', 'admin', 'explain', 'execute', 'export']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Reserved [[iam]] member prefixes. Group members are bare emails, so any of these is a mistake.
@@ -429,8 +431,27 @@ export async function loadConfigFromString(content: string): Promise<void> {
     if (!c.host || typeof c.host !== 'string') {
       throw new Error(`Connection ${c.id} missing required field: host`)
     }
-    if (!c.database || typeof c.database !== 'string') {
-      throw new Error(`Connection ${c.id} missing required field: database`)
+    if (c.database !== undefined) {
+      const name = JSON.stringify(c.database)
+      throw new Error(`Connection ${c.id}: replace database = ${name} with databases = [${name}]`)
+    }
+    const names = c.databases
+    if (!Array.isArray(names) || !names.length || names.some(name => typeof name !== 'string' || !name.trim() || name.includes('\0'))) {
+      throw new Error(`Connection ${c.id}: databases must be a non-empty array of database names`)
+    }
+    if (new Set(names).size !== names.length) {
+      throw new Error(`Connection ${c.id}: duplicate database names`)
+    }
+    if (names.includes('*') && names.length !== 1) {
+      throw new Error(`Connection ${c.id}: "*" must be the only entry in databases`)
+    }
+    const databases = names[0] === '*' ? '*' : names
+    const defaultDatabase = c.default_database === undefined
+      ? (databases === '*' ? 'postgres' : databases[0])
+      : c.default_database
+    if (typeof defaultDatabase !== 'string' || !defaultDatabase.trim() || defaultDatabase === '*' || defaultDatabase.includes('\0')
+      || (databases !== '*' && !databases.includes(defaultDatabase))) {
+      throw new Error(`Connection ${c.id}: default_database must name a database allowed by databases`)
     }
     if (!c.username || typeof c.username !== 'string') {
       throw new Error(`Connection ${c.id} missing required field: username`)
@@ -443,7 +464,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     seenIds.add(c.id)
 
     // Validate ssl_mode if provided
-    const sslMode = (c.ssl_mode as string) || 'prefer'
+    const sslMode = (c.ssl_mode as SslMode) || 'prefer'
     if (!validSslModes.includes(sslMode)) {
       throw new Error(`Connection ${c.id} has invalid ssl_mode: ${sslMode}`)
     }
@@ -482,7 +503,8 @@ export async function loadConfigFromString(content: string): Promise<void> {
       name: c.name,
       host: c.host,
       port: typeof c.port === 'number' ? c.port : 5432,
-      database: c.database,
+      databases,
+      default_database: defaultDatabase,
       username: c.username,
       password: typeof c.password === 'string' ? c.password : undefined,
       ssl_mode: sslMode,
@@ -881,7 +903,8 @@ export function loadDemoConfig(port: number): void {
       name: 'Demo Database',
       host: '127.0.0.1',
       port,
-      database: 'postgres',
+      databases: ['postgres'],
+      default_database: 'postgres',
       username: 'postgres',
       ssl_mode: 'disable',
     }],

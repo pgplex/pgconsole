@@ -1,3 +1,5 @@
+import type { useDatabases } from '@/hooks/useQuery'
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { ObjectSidebar } from './ObjectSidebar'
 import { EditorArea } from './EditorArea'
@@ -14,7 +16,8 @@ import type { ObjectType } from './ObjectTree'
 import type { SelectedObject } from '@/hooks/useEditorNavigation'
 
 interface SQLEditorLayoutProps {
-  connectionId: string
+  target: DatabaseTarget
+  databases?: ReturnType<typeof useDatabases>
   editorTabs: ReturnType<typeof useEditorTabs>
   selectedSchema: string | null
   selectedObject: SelectedObject | null
@@ -39,7 +42,8 @@ const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 400
 
 export function SQLEditorLayout({
-  connectionId,
+  target,
+  databases,
   editorTabs,
   selectedSchema,
   selectedObject,
@@ -75,7 +79,7 @@ export function SQLEditorLayout({
   const [initialPrompt, setInitialPrompt] = useState<{ sql: string; action: 'explain' } | null>(null)
 
   // Sync schema store with React Query data
-  useSchemaStoreSync(connectionId, selectedSchema)
+  useSchemaStoreSync(target, selectedSchema)
 
   const handlePanelResizeStart = useCallback((e: React.MouseEvent) => {
     e.preventDefault()
@@ -214,7 +218,7 @@ export function SQLEditorLayout({
         : undefined
 
       const result = await executeSQL.mutateAsync({
-        connectionId,
+        target,
         sql: query,
         searchPath,
       })
@@ -256,7 +260,7 @@ export function SQLEditorLayout({
         : undefined
 
       const result = await executeSQL.mutateAsync({
-        connectionId,
+        target,
         sql,
         searchPath,
       })
@@ -306,7 +310,7 @@ export function SQLEditorLayout({
       } else {
         // Fetch columns for INSERT/UPDATE
         const columnsResponse = await rpcClient.getColumns({
-          connectionId,
+          ...target,
           schema,
           table: objectName,
         })
@@ -330,7 +334,7 @@ export function SQLEditorLayout({
         } else {
           // Fetch constraints for UPDATE/DELETE to find PK columns
           const constraintsResponse = await rpcClient.getConstraints({
-            connectionId,
+            ...target,
             schema,
             table: objectName,
           })
@@ -369,7 +373,8 @@ export function SQLEditorLayout({
     <div ref={containerRef} className="relative flex flex-1 h-full min-h-0 min-w-0 overflow-hidden max-[600px]:flex-col">
       <div className="shrink-0 max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:min-h-40 max-[600px]:border-b" style={{ width: editorTabs.leftSidebarWidth }}>
         <ObjectSidebar
-          connectionId={connectionId}
+          databases={databases}
+          target={target}
           selectedObject={selectedObject}
           onObjectSelect={handleObjectSelect}
           onObjectDoubleClick={handleObjectDoubleClick}
@@ -397,7 +402,7 @@ export function SQLEditorLayout({
       <div className="flex-1 min-w-0 min-h-0">
         <EditorArea
           editorTabs={editorTabs}
-          connectionId={connectionId}
+          target={target}
           selectedSchema={selectedSchema}
           rightPanelOpen={panelOpen}
           onRightPanelToggle={() => setPanelOpen(!panelOpen)}
@@ -421,7 +426,7 @@ export function SQLEditorLayout({
         width={editorTabs.rightPanel.width}
         activeTab={editorTabs.rightPanel.activeTab}
         onActiveTabChange={editorTabs.setRightPanelActiveTab}
-        connectionId={connectionId}
+        target={target}
         selectedObject={selectedObject}
         selectedSchema={selectedSchema ?? undefined}
         onInsertSQL={(sql) => {

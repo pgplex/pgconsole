@@ -1,5 +1,5 @@
 import { getConnections } from './config'
-import { createClient } from './db'
+import { createClient, getConnectionDetails } from './db'
 import { testAndCacheConnection } from './connection-cache'
 
 /**
@@ -28,14 +28,7 @@ export async function testAllConnections(): Promise<void> {
 
   const results = await Promise.allSettled(
     eagerConnections.map(async (conn) => {
-      const client = createClient({
-        host: conn.host,
-        port: conn.port,
-        database: conn.database,
-        username: conn.username,
-        password: conn.password,
-        sslMode: conn.ssl_mode || 'prefer',
-      })
+      const client = createClient(getConnectionDetails({ connectionId: conn.id }))
 
       try {
         // Test connection and cache PostgreSQL version
@@ -54,7 +47,7 @@ export async function testAllConnections(): Promise<void> {
       const conn = eagerConnections[i]
       const error = result.reason instanceof Error ? result.reason.message : 'Unknown error'
       console.log(`  ✗ ${conn.name}: ${error}`)
-      failures.push({ name: conn.name, error })
+      failures.push({ name: `${conn.name} (check default_database = "${conn.default_database}")`, error })
     }
   })
 

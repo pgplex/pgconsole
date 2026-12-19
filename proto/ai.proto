@@ -31,6 +31,7 @@ message GenerateSQLRequest {
   string prompt = 3;
   repeated string schemas = 4; // Empty means current schema only
   string session_id = 5; // Optional, empty on first message
+  optional string database = 6;
 }
 
 message GenerateSQLResponse {
@@ -45,6 +46,7 @@ message ExplainSQLRequest {
   string sql = 3; // The SQL query to explain
   repeated string schemas = 4; // Schema context
   string session_id = 5; // Optional, empty on first message
+  optional string database = 6;
 }
 
 message ExplainSQLResponse {
@@ -59,6 +61,7 @@ message FixSQLRequest {
   string sql = 3; // The SQL with syntax error
   string error_message = 4; // The syntax error message
   repeated string schemas = 5; // Schema context
+  optional string database = 6;
 }
 
 message FixSQLResponse {
@@ -71,6 +74,7 @@ message RewriteSQLRequest {
   string provider_id = 2;
   string sql = 3; // The SQL to rewrite and improve
   repeated string schemas = 4; // Schema context
+  optional string database = 5;
 }
 
 message RewriteSQLResponse {
@@ -81,6 +85,7 @@ message RewriteSQLResponse {
 message RefreshSchemaCacheRequest {
   string connection_id = 1;
   repeated string schemas = 2; // Empty means all non-system schemas
+  optional string database = 3;
 }
 
 message RefreshSchemaCacheResponse {
@@ -93,6 +98,7 @@ message AssessChangeRiskRequest {
   string provider_id = 2;
   repeated string sql_statements = 3;
   repeated string schemas = 4;
+  optional string database = 5;
 }
 
 message RiskFinding {

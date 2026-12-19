@@ -4,6 +4,7 @@ package connection.v1;
 
 service ConnectionService {
   rpc ListConnections(ListConnectionsRequest) returns (ListConnectionsResponse);
+  rpc ListDatabases(ListDatabasesRequest) returns (ListDatabasesResponse);
   rpc GetConnection(GetConnectionRequest) returns (GetConnectionResponse);
   rpc TestConnection(TestConnectionRequest) returns (TestConnectionResponse);
 }
@@ -20,7 +21,7 @@ message Connection {
   string description = 3;
   string host = 4;
   int32 port = 5;
-  string database = 6;
+  string database = 6; // Resolved default database
   string username = 7;
   bool has_password = 8;
   string ssl_mode = 9;
@@ -28,12 +29,21 @@ message Connection {
   string version = 11; // PostgreSQL version (e.g., "16")
   repeated string permissions = 12;
   string color = 13; // Optional per-connection environment tint (hex)
+  bool multi_database = 14;
 }
 
 message ListConnectionsRequest {}
 
 message ListConnectionsResponse {
   repeated Connection connections = 1;
+}
+
+message ListDatabasesRequest {
+  string connection_id = 1;
+}
+
+message ListDatabasesResponse {
+  repeated string databases = 1;
 }
 
 message GetConnectionRequest {

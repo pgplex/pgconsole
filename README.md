@@ -98,7 +98,7 @@ Expose your Postgres connections to external AI agents (Claude, Cursor, IDEs, CI
 
 - **Remote & token-authenticated** — a Streamable HTTP endpoint at `/mcp`; each agent authenticates with `Authorization: Bearer <token>`
 - **Two agent kinds** — a *pure* service account (authorized by `agent:<id>` IAM rules) or a *delegated* agent that acts on behalf of a user, optionally capped to fewer permissions or connections
-- **Permission-shaped tools** — every agent can `list_connections`; catalog tools (`list_objects`, `describe_table`) appear once it has an accessible connection, and execution tools unlock per grant: `explain_query` (`explain`), `query` (`read`), `write_data` (`write`), `run_ddl` (`ddl`)
+- **Permission-shaped tools** — every agent can `list_connections`; catalog tools (`list_databases`, `list_objects`, `describe_table`) appear once it has an accessible connection, and execution tools unlock per grant: `explain_query` (`explain`), `query` (`read`), `write_data` (`write`), `run_ddl` (`ddl`)
 - **Same governance as the UI** — every statement runs through per-statement SQL permission detection, default-deny IAM, and the audit log
 
 ```toml
@@ -149,6 +149,8 @@ Every query and login is recorded as structured JSON to stdout. Filter and forwa
 
 ### Single-File Configuration
 
+**Upgrading from the single-database format?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. To enable switching, list multiple names or use `databases = ["*"]` for automatic discovery. All databases on a connection share the same IAM rules. See the [connection settings](docs/configuration/config.mdx#connections).
+
 Everything lives in `pgconsole.toml` — connections, users, groups, access rules, AI providers. No database required.
 
 ```toml
@@ -157,7 +159,7 @@ id = "production"
 name = "Production"
 host = "db.example.com"
 port = 5432
-database = "myapp"
+databases = ["myapp"]
 username = "readonly"
 password = "..."
 

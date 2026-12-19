@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useEffect, useMemo, useState } from 'react'
 import { renderMermaid } from 'beautiful-mermaid'
 import { useColumns, useConstraints, useGrants, useIndexes, usePolicies, useTableInfo, useTriggers } from '../../../hooks/useQuery'
@@ -9,7 +10,7 @@ import { InfoItem, formatBytes, formatRowCount, getKindLabel, ColumnsTable, Inde
 import { generateObjectSelect } from '@/lib/sql/generate'
 
 interface TableSchemaContentProps {
-  connectionId: string
+  target: DatabaseTarget
   schema: string
   table: string
   onNewQuery?: (content?: string) => void
@@ -17,7 +18,7 @@ interface TableSchemaContentProps {
 
 type TabValue = 'columns' | 'indexes' | 'constraints' | 'triggers' | 'policies' | 'grants'
 
-export function TableSchemaContent({ connectionId, schema, table, onNewQuery }: TableSchemaContentProps) {
+export function TableSchemaContent({ target, schema, table, onNewQuery }: TableSchemaContentProps) {
   const [visitedTabs, setVisitedTabs] = useState<Set<TabValue>>(new Set(['columns']))
 
   const handleTabChange = (value: TabValue) => {
@@ -25,17 +26,17 @@ export function TableSchemaContent({ connectionId, schema, table, onNewQuery }: 
   }
 
   // Always load columns (default tab) and tableInfo (header)
-  const { data: columns, isLoading: columnsLoading } = useColumns(connectionId, schema, table)
-  const { data: tableInfo, isLoading: tableInfoLoading } = useTableInfo(connectionId, schema, table)
+  const { data: columns, isLoading: columnsLoading } = useColumns(target, schema, table)
+  const { data: tableInfo, isLoading: tableInfoLoading } = useTableInfo(target, schema, table)
 
   // Lazy load other tabs (constraints always eager for ER diagram)
-  const { data: indexes, isLoading: indexesLoading } = useIndexes(connectionId, schema, table, visitedTabs.has('indexes'))
-  const { data: constraintData, isLoading: constraintsLoading } = useConstraints(connectionId, schema, table, true)
+  const { data: indexes, isLoading: indexesLoading } = useIndexes(target, schema, table, visitedTabs.has('indexes'))
+  const { data: constraintData, isLoading: constraintsLoading } = useConstraints(target, schema, table, true)
   const constraints = constraintData?.constraints
   const referencedBy = constraintData?.referencedBy
-  const { data: triggers, isLoading: triggersLoading } = useTriggers(connectionId, schema, table, visitedTabs.has('triggers'))
-  const { data: policies, isLoading: policiesLoading } = usePolicies(connectionId, schema, table, visitedTabs.has('policies'))
-  const { data: grants, isLoading: grantsLoading } = useGrants(connectionId, schema, table, visitedTabs.has('grants'))
+  const { data: triggers, isLoading: triggersLoading } = useTriggers(target, schema, table, visitedTabs.has('triggers'))
+  const { data: policies, isLoading: policiesLoading } = usePolicies(target, schema, table, visitedTabs.has('policies'))
+  const { data: grants, isLoading: grantsLoading } = useGrants(target, schema, table, visitedTabs.has('grants'))
 
   const handleNewQuery = () => {
     onNewQuery?.(generateObjectSelect(schema, table))

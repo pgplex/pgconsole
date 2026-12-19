@@ -1,5 +1,6 @@
+import { Code, ConnectError } from "@connectrpc/connect";
 import postgres from "postgres";
-import { getConnectionById } from "./config";
+import { getConnectionById, type ConnectionConfig } from "./config";
 
 export interface ConnectionDetails {
   host: string;
@@ -7,20 +8,32 @@ export interface ConnectionDetails {
   database: string;
   username: string;
   password: string | undefined;
-  sslMode: string;
+  sslMode: NonNullable<ConnectionConfig["ssl_mode"]>;
   lockTimeout?: string;
   statementTimeout?: string;
 }
 
-// Map a configured connection to the details needed to open a client.
-// Returns null when the connection ID is unknown; callers raise their own error.
-export function buildConnectionDetails(connectionId: string): ConnectionDetails | null {
+export function isMultiDatabase(conn: ConnectionConfig): boolean {
+  return conn.databases === "*" || conn.databases.length > 1;
+}
+
+export function getConnectionDetails({ connectionId, database }: {
+  connectionId: string;
+  database?: string;
+}): ConnectionDetails {
   const conn = getConnectionById(connectionId);
-  if (!conn) return null;
+  if (!conn) throw new ConnectError("Connection not found", Code.NotFound);
+  const target = database === undefined ? conn.default_database : database;
+  if (typeof target !== "string" || !target.trim() || target === "*" || target.includes("\0")) {
+    throw new ConnectError("Invalid database name", Code.InvalidArgument);
+  }
+  if (conn.databases !== "*" && !conn.databases.includes(target)) {
+    throw new ConnectError("Database not allowed on this connection", Code.PermissionDenied);
+  }
   return {
     host: conn.host,
     port: conn.port,
-    database: conn.database,
+    database: target,
     username: conn.username,
     password: conn.password,
     sslMode: conn.ssl_mode || "prefer",
@@ -38,6 +51,10 @@ export function formatAppName(appUser?: string): string {
 }
 
 export function createClient(details: ConnectionDetails, appUser?: string) {
+  // PostgreSQL accepts duration strings such as "5s" as startup parameters.
+  const connection: Record<string, string> = { application_name: formatAppName(appUser) };
+  if (details.lockTimeout) connection.lock_timeout = details.lockTimeout;
+  if (details.statementTimeout) connection.statement_timeout = details.statementTimeout;
   return postgres({
     host: details.host,
     port: details.port,
@@ -48,11 +65,7 @@ export function createClient(details: ConnectionDetails, appUser?: string) {
     connect_timeout: 10,
     max: 1,
     onnotice: () => {},
-    connection: {
-      application_name: formatAppName(appUser),
-      ...(details.lockTimeout && { lock_timeout: details.lockTimeout }),
-      ...(details.statementTimeout && { statement_timeout: details.statementTimeout }),
-    },
+    connection,
   });
 }
 
@@ -68,4 +81,22 @@ export async function withConnection<T>(
   } finally {
     await client.end();
   }
+}
+
+// The caller checks IAM on the configured ID before listing any database names.
+export async function listDatabases(connectionId: string, appUser?: string): Promise<string[]> {
+  const conn = getConnectionById(connectionId);
+  if (!conn) throw new ConnectError("Connection not found", Code.NotFound);
+  if (conn.databases !== "*") return conn.databases;
+
+  return withConnection(getConnectionDetails({ connectionId }), async (sql) => {
+    const rows = await sql<{ datname: string }[]>`
+      SELECT datname
+      FROM pg_catalog.pg_database
+      WHERE datallowconn AND datconnlimit <> -2
+        AND pg_catalog.has_database_privilege(oid, 'CONNECT')
+      ORDER BY datname
+    `;
+    return rows.map(row => row.datname);
+  }, appUser);
 }

@@ -32,6 +32,7 @@
     "test:format": "vitest tests/sql-format",
     "test:autocomplete": "vitest tests/sql-autocomplete",
     "test:fixture": "tsx scripts/generate-fixtures.ts",
+    "test:databases": "pnpm gen && tsx tests/integration/databases.ts",
     "test:api": "node dist/server.mjs --config tests/pgconsole.test.toml & PID=$! && node scripts/wait-for-port.mjs 9876 && hurl --test tests/api/*.hurl; EXIT=$?; kill $PID 2>/dev/null; exit $EXIT"
   },
   "dependencies": {

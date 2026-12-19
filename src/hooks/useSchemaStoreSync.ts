@@ -1,15 +1,16 @@
+import { databaseKey, type DatabaseTarget } from '@/lib/database-target'
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSchemas, queryKeys } from './useQuery'
 import { schemaStore } from '../lib/schema-store'
 
-export function useSchemaStoreSync(connectionId: string, selectedSchema: string | null) {
+export function useSchemaStoreSync(target: DatabaseTarget, selectedSchema: string | null) {
   const queryClient = useQueryClient()
 
-  // Sync connection ID
+  // Clear the singleton autocomplete store before syncing the new target.
   useEffect(() => {
-    schemaStore.setConnection(connectionId)
-  }, [connectionId])
+    schemaStore.setTarget(target)
+  }, [target])
 
   // Sync selected schema
   useEffect(() => {
@@ -19,7 +20,7 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
   }, [selectedSchema])
 
   // Fetch and sync schemas
-  const { data: schemas } = useSchemas(connectionId)
+  const { data: schemas } = useSchemas(target)
 
   useEffect(() => {
     if (schemas && schemas.length > 0) {
@@ -28,28 +29,29 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
       // Pre-fetch tables, functions, and procedures for all schemas
       for (const schema of schemas) {
         queryClient.prefetchQuery({
-          queryKey: queryKeys.tables(connectionId, schema),
+          queryKey: queryKeys.tables(target, schema),
         })
         queryClient.prefetchQuery({
-          queryKey: queryKeys.functions(connectionId, schema),
+          queryKey: queryKeys.functions(target, schema),
         })
         queryClient.prefetchQuery({
-          queryKey: queryKeys.procedures(connectionId, schema),
+          queryKey: queryKeys.procedures(target, schema),
         })
       }
     }
-  }, [schemas, connectionId, queryClient])
+  }, [schemas, target, queryClient])
 
   // Sync tables, functions, and procedures as they load
   useEffect(() => {
     if (!schemas) return
 
+    const key = databaseKey(target)
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
       if (event.type === 'updated' && event.query.state.status === 'success') {
         const queryKey = event.query.queryKey as string[]
 
         // Check if this is a tables query
-        if (queryKey[1] === 'tables' && queryKey[2] === connectionId) {
+        if (queryKey[1] === 'tables' && queryKey[2] === key) {
           const schema = queryKey[3] as string
           const tables = event.query.state.data as Array<{ name: string; type: string }>
           if (tables) {
@@ -61,7 +63,7 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
         }
 
         // Check if this is a functions query
-        if (queryKey[1] === 'functions' && queryKey[2] === connectionId) {
+        if (queryKey[1] === 'functions' && queryKey[2] === key) {
           const schema = queryKey[3] as string
           const functions = event.query.state.data as Array<{ name: string; arguments: string; returnType: string }>
           if (functions) {
@@ -70,7 +72,7 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
         }
 
         // Check if this is a procedures query
-        if (queryKey[1] === 'procedures' && queryKey[2] === connectionId) {
+        if (queryKey[1] === 'procedures' && queryKey[2] === key) {
           const schema = queryKey[3] as string
           const procedures = event.query.state.data as Array<{ name: string; arguments: string }>
           if (procedures) {
@@ -79,7 +81,7 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
         }
 
         // Check if this is a columns query
-        if (queryKey[1] === 'columns' && queryKey[2] === connectionId) {
+        if (queryKey[1] === 'columns' && queryKey[2] === key) {
           const schema = queryKey[3] as string
           const table = queryKey[4] as string
           const columns = event.query.state.data as Array<{ name: string; type: string; nullable: boolean }>
@@ -91,6 +93,6 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
     })
 
     return () => unsubscribe()
-  }, [schemas, connectionId, queryClient])
+  }, [schemas, target, queryClient])
 
 }

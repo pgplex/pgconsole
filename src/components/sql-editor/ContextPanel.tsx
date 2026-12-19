@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
 import { Expand, KeyRound, Table2 } from 'lucide-react'
 import { useColumns, useFunctionInfo } from '../../hooks/useQuery'
@@ -14,7 +15,7 @@ import type { ObjectType } from './ObjectTree'
 import type { ColumnInfo } from '@/gen/query_pb'
 
 interface ContextPanelProps {
-  connectionId: string
+  target: DatabaseTarget
   selectedObject: SelectedObject | null
   onViewSchema?: (schema: string, name: string, objectType: ObjectType, args?: string) => void
 }
@@ -70,20 +71,20 @@ function ColumnTooltipContent({ col }: { col: ColumnInfo }) {
   )
 }
 
-export function ContextPanel({ connectionId, selectedObject, onViewSchema }: ContextPanelProps) {
+export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPanelProps) {
   const [showDefinitionModal, setShowDefinitionModal] = useState(false)
 
   const isFunction = selectedObject?.type === 'function' || selectedObject?.type === 'procedure'
   const isTableLike = selectedObject?.type === 'table' || selectedObject?.type === 'view' || selectedObject?.type === 'materialized_view'
 
   const { data: columns, isLoading: columnsLoading } = useColumns(
-    connectionId,
+    target,
     isTableLike ? selectedObject?.schema ?? '' : '',
     isTableLike ? selectedObject?.name ?? '' : ''
   )
 
   const { data: functionInfo, isLoading: functionLoading } = useFunctionInfo(
-    connectionId,
+    target,
     selectedObject?.schema ?? '',
     isFunction ? selectedObject?.name ?? '' : '',
     selectedObject?.arguments

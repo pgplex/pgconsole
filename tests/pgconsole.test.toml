@@ -8,14 +8,27 @@ jwt_secret = "test-secret-key-at-least-32-characters-long"
 email = "test@example.com"
 password = "testpassword"
 
+[[users]]
+email = "unassigned@example.com"
+password = "testpassword"
+
 [[connections]]
 id = "test-conn"
 name = "Test Connection"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 password = "postgres"
+lazy = true
+
+[[connections]]
+id = "test-multi"
+name = "Multiple databases"
+host = "localhost"
+databases = ["crm", "billing"]
+default_database = "billing"
+username = "postgres"
 lazy = true
 
 [[iam]]

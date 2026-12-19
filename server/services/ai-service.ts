@@ -1,10 +1,12 @@
 import { ConnectError, Code } from '@connectrpc/connect'
 import type { ServiceImpl } from '@connectrpc/connect'
 import { AIService } from '../../src/gen/ai_connect'
-import { getAIProviders, getAIProviderById, getConnectionById } from '../lib/config'
-import { type ConnectionDetails } from '../lib/db'
+import { getAIProviders, getAIProviderById } from '../lib/config'
+import { getConnectionDetails, withConnection } from '../lib/db'
+import { getUserFromContext } from '../connect'
+import { requireAnyPermission } from '../lib/iam'
 import { generateWithVendor } from '../ai/vendors'
-import { getConnectionInfo } from '../lib/connection-cache'
+import { tryGetConnectionInfo, testAndCacheConnection } from '../lib/connection-cache'
 import { getSchemaCache, refreshSchemaCache } from '../lib/schema-cache'
 import {
   TEXT_TO_SQL,
@@ -24,35 +26,19 @@ function cleanSQLResponse(sql: string): string {
     .trim()
 }
 
-function getConnectionDetails(connectionId: string): ConnectionDetails {
-  const conn = getConnectionById(connectionId)
-  if (!conn) {
-    throw new ConnectError('Connection not found', Code.NotFound)
-  }
-  return {
-    host: conn.host,
-    port: conn.port,
-    database: conn.database,
-    username: conn.username,
-    password: conn.password,
-    sslMode: conn.ssl_mode || 'prefer',
-    lockTimeout: conn.lock_timeout,
-    statementTimeout: conn.statement_timeout,
-  }
-}
+async function schemaContext(
+  req: { connectionId: string; schemas: string[]; database?: string; sessionId?: string },
+  details: ReturnType<typeof getConnectionDetails>,
+  refresh = false,
+) {
+  const { connectionId, schemas } = req
+  const version = tryGetConnectionInfo(connectionId).version
+    ?? await withConnection(details, client => testAndCacheConnection(client, connectionId))
+  if (req.sessionId) return { version, schema: '' }
 
-async function getOrRefreshSchema(connectionId: string, schemas: string[]): Promise<string> {
-  // Check cache first
-  let cached = await getSchemaCache(connectionId)
-
-  // Refresh if not cached
-  if (!cached) {
-    const details = getConnectionDetails(connectionId)
-    const { version } = getConnectionInfo(connectionId)
-    cached = await refreshSchemaCache(connectionId, details, schemas, version)
-  }
-
-  return cached.formatted
+  const cached = !refresh && getSchemaCache(connectionId, details.database, schemas)
+  const info = cached || await refreshSchemaCache(connectionId, details, schemas, version)
+  return { version, schema: info.formatted }
 }
 
 interface ParsedRiskAssessment {
@@ -132,10 +118,12 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async generateSQL(req) {
+  async generateSQL(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     if (!req.providerId) {
       throw new ConnectError('provider_id is required', Code.InvalidArgument)
     }
@@ -150,8 +138,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
 
     try {
       // Skip expensive schema fetch on subsequent messages - session already has context
-      const schema = req.sessionId ? null : await getOrRefreshSchema(req.connectionId, req.schemas)
-      const { version } = getConnectionInfo(req.connectionId)
+      const { schema, version } = await schemaContext(req, details)
 
       const systemPrompt = req.sessionId
         ? null
@@ -174,10 +161,12 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async explainSQL(req) {
+  async explainSQL(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     if (!req.providerId) {
       throw new ConnectError('provider_id is required', Code.InvalidArgument)
     }
@@ -192,8 +181,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
 
     try {
       // Skip expensive schema fetch on subsequent messages - session already has context
-      const schema = req.sessionId ? null : await getOrRefreshSchema(req.connectionId, req.schemas)
-      const { version } = getConnectionInfo(req.connectionId)
+      const { schema, version } = await schemaContext(req, details)
 
       const systemPrompt = req.sessionId
         ? null
@@ -222,10 +210,12 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async fixSQL(req) {
+  async fixSQL(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     if (!req.providerId) {
       throw new ConnectError('provider_id is required', Code.InvalidArgument)
     }
@@ -242,8 +232,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
 
     try {
-      const schema = await getOrRefreshSchema(req.connectionId, req.schemas)
-      const { version } = getConnectionInfo(req.connectionId)
+      const { schema, version } = await schemaContext(req, details)
 
       const systemPrompt = buildSystemPrompt(FIX_SQL.system, schema, version)
       const userPrompt = FIX_SQL.user({ sql: req.sql, errorMessage: req.errorMessage })
@@ -265,10 +254,12 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async rewriteSQL(req) {
+  async rewriteSQL(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     if (!req.providerId) {
       throw new ConnectError('provider_id is required', Code.InvalidArgument)
     }
@@ -282,8 +273,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
 
     try {
-      const schema = await getOrRefreshSchema(req.connectionId, req.schemas)
-      const { version } = getConnectionInfo(req.connectionId)
+      const { schema, version } = await schemaContext(req, details)
 
       const systemPrompt = buildSystemPrompt(REWRITE_SQL.system, schema, version)
       const userPrompt = REWRITE_SQL.user({ sql: req.sql })
@@ -305,17 +295,15 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async refreshSchemaCache(req) {
+  async refreshSchemaCache(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
 
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     try {
-      const details = getConnectionDetails(req.connectionId)
-      const { version } = getConnectionInfo(req.connectionId)
-
-      await refreshSchemaCache(req.connectionId, details, req.schemas, version)
-
+      await schemaContext(req, details, true)
       return { success: true, error: '' }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to refresh schema cache'
@@ -323,10 +311,12 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
   },
 
-  async assessChangeRisk(req) {
+  async assessChangeRisk(req, context) {
     if (!req.connectionId) {
       throw new ConnectError('connection_id is required', Code.InvalidArgument)
     }
+    requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
+    const details = getConnectionDetails(req)
     if (!req.providerId) {
       throw new ConnectError('provider_id is required', Code.InvalidArgument)
     }
@@ -340,7 +330,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
 
     try {
-      const schema = await getOrRefreshSchema(req.connectionId, req.schemas)
+      const { schema } = await schemaContext(req, details)
 
       const systemPrompt = buildSystemPrompt(ASSESS_RISK.system, schema)
       const userPrompt = ASSESS_RISK.user({ sqlStatements: req.sqlStatements.join('\n\n') })

@@ -2,6 +2,7 @@ import type { ObjectType } from '@/components/sql-editor/ObjectTree'
 
 export interface EditorUrlParams {
   connectionId: string
+  database?: string
   schema?: string
   object?: {
     name: string
@@ -25,6 +26,7 @@ export function buildEditorSearchParams(params: EditorUrlParams): URLSearchParam
   const searchParams = new URLSearchParams()
 
   searchParams.set('connectionId', params.connectionId)
+  if (params.database !== undefined) searchParams.set('database', params.database)
 
   if (params.schema) {
     searchParams.set('schema', params.schema)

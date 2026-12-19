@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -18,7 +19,7 @@ interface RiskFinding {
 interface RiskAssessmentModalProps {
   open: boolean
   onClose: () => void
-  connectionId: string
+  target: DatabaseTarget
   providerId: string
   sqlStatements: string[]
 }
@@ -37,7 +38,7 @@ function getSeverityBadgeVariant(severity: string): 'destructive' | 'warning' | 
 export function RiskAssessmentModal({
   open,
   onClose,
-  connectionId,
+  target,
   providerId,
   sqlStatements,
 }: RiskAssessmentModalProps) {
@@ -63,7 +64,7 @@ export function RiskAssessmentModal({
 
       try {
         const response = await aiClient.assessChangeRisk({
-          connectionId,
+          ...target,
           providerId,
           sqlStatements,
           schemas: [], // Use all cached schemas
@@ -86,7 +87,7 @@ export function RiskAssessmentModal({
     }
 
     assessRisk()
-  }, [open, connectionId, providerId, sqlStatements])
+  }, [open, target, providerId, sqlStatements])
 
   useEffect(() => {
     if (!assessment?.dependencyGraph) {

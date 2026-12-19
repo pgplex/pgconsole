@@ -1,3 +1,4 @@
+import { databaseKey, type DatabaseTarget } from '@/lib/database-target'
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react'
 import { Play, X, Sparkles, Clipboard, Check } from 'lucide-react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -27,7 +28,7 @@ function generateSQL(change: StagedChange): string {
 interface StagedChangesModalProps {
   open: boolean
   onClose: () => void
-  connectionId: string
+  target: DatabaseTarget
   stagedChanges: StagedChange[]
   onExecuteAll: () => Promise<void>
 }
@@ -38,12 +39,12 @@ interface PersistedAISettings {
   byConnection: Record<string, { provider: string }>
 }
 
-function getAIProvider(connectionId: string): string | null {
+function getAIProvider(target: DatabaseTarget): string | null {
   try {
     const stored = localStorage.getItem(AI_STORAGE_KEY)
     if (!stored) return null
     const settings: PersistedAISettings = JSON.parse(stored)
-    return settings.byConnection[connectionId]?.provider || null
+    return settings.byConnection[databaseKey(target)]?.provider || null
   } catch {
     return null
   }
@@ -92,7 +93,7 @@ function SQLPreview({ sql }: { sql: string }) {
 export function StagedChangesModal({
   open,
   onClose,
-  connectionId,
+  target,
   stagedChanges,
   onExecuteAll,
 }: StagedChangesModalProps) {
@@ -104,9 +105,9 @@ export function StagedChangesModal({
 
   // Detect AI provider on mount
   useEffect(() => {
-    const provider = getAIProvider(connectionId)
+    const provider = getAIProvider(target)
     setAiProviderId(provider)
-  }, [connectionId])
+  }, [target])
 
   // Auto-close when no staged changes remain
   useEffect(() => {
@@ -279,7 +280,7 @@ export function StagedChangesModal({
         <RiskAssessmentModal
           open={riskModalOpen}
           onClose={() => setRiskModalOpen(false)}
-          connectionId={connectionId}
+          target={target}
           providerId={aiProviderId}
           sqlStatements={stagedChanges.map(change => generateSQL(change))}
         />

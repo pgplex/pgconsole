@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useColumns, useTableInfo } from '../../../hooks/useQuery'
 import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
@@ -6,16 +7,16 @@ import { InfoItem, formatBytes, formatRowCount, getKindLabel, SQLDefinition, Col
 import { generateObjectSelect } from '@/lib/sql/generate'
 
 interface ViewSchemaContentProps {
-  connectionId: string
+  target: DatabaseTarget
   schema: string
   view: string
   objectType: 'view' | 'materialized_view'
   onNewQuery?: (content?: string) => void
 }
 
-export function ViewSchemaContent({ connectionId, schema, view, objectType, onNewQuery }: ViewSchemaContentProps) {
-  const { data: columns, isLoading: columnsLoading } = useColumns(connectionId, schema, view)
-  const { data: tableInfo, isLoading: tableInfoLoading } = useTableInfo(connectionId, schema, view)
+export function ViewSchemaContent({ target, schema, view, objectType, onNewQuery }: ViewSchemaContentProps) {
+  const { data: columns, isLoading: columnsLoading } = useColumns(target, schema, view)
+  const { data: tableInfo, isLoading: tableInfoLoading } = useTableInfo(target, schema, view)
 
   const handleNewQuery = () => {
     onNewQuery?.(generateObjectSelect(schema, view))

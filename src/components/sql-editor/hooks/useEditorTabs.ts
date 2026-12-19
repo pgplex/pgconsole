@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { ObjectType } from '../ObjectTree' // Used for SchemaTab.objectType
 import { createId } from '@/lib/create-id'
 
@@ -39,14 +39,32 @@ export interface QueryResult {
   error?: string
 }
 
+// Simplified row tracking
+export type RowStatus = 'normal' | 'staged-delete' | 'staged-update' | 'staged-insert'
+
+export interface DisplayRow {
+  data: Record<string, unknown>
+  status: RowStatus
+  originalData?: Record<string, unknown>  // For updates: original values for SQL generation and discard
+  pinned?: boolean
+}
+
 export interface ResultTab {
+  displayRows?: DisplayRow[]
   id: string
   title: string // e.g., "10:30:45" or "10:30:45 (1)" for multi-statement
   result: QueryResult
   sql?: string // Original SQL query for refresh
 }
 
+interface RunningQuery {
+  queryId: string
+  controller: AbortController
+  pid?: number
+}
+
 export interface TabState {
+  runningQuery?: RunningQuery
   tab: EditorTab
   resultTabs: ResultTab[]
   activeResultTabId: string | null
@@ -91,7 +109,7 @@ interface PersistedConnectionContent {
 }
 
 interface PersistedContent {
-  byConnection: Record<string, PersistedConnectionContent>
+  byTarget: Record<string, PersistedConnectionContent>
 }
 
 // ============ Layout Storage (dimensions) ============
@@ -105,26 +123,37 @@ interface PersistedConnectionLayout {
 
 interface PersistedLayout {
   rightPanelActiveTab?: PanelTab // Global setting
-  byConnection: Record<string, PersistedConnectionLayout>
+  byTarget: Record<string, PersistedConnectionLayout>
+}
+
+// Migrate connection-only storage to one-element keys. Multi-database workspaces
+// use [connectionId, database], so even IDs containing punctuation cannot collide.
+function readWorkspaceStorage(stored: string) {
+  const data = JSON.parse(stored)
+  if (data.byTarget) return data
+  const byTarget = Object.fromEntries(
+    Object.entries(data.byConnection ?? {}).map(([id, value]) => [JSON.stringify([id]), value])
+  )
+  return { rightPanelActiveTab: data.rightPanelActiveTab, byTarget }
 }
 
 function loadContentFromStorage(): PersistedContent {
   try {
     const stored = localStorage.getItem(CONTENT_STORAGE_KEY)
-    if (!stored) return { byConnection: {} }
-    return JSON.parse(stored)
+    if (!stored) return { byTarget: {} }
+    return readWorkspaceStorage(stored)
   } catch {
-    return { byConnection: {} }
+    return { byTarget: {} }
   }
 }
 
 function loadLayoutFromStorage(): PersistedLayout {
   try {
     const stored = localStorage.getItem(LAYOUT_STORAGE_KEY)
-    if (!stored) return { byConnection: {} }
-    return JSON.parse(stored)
+    if (!stored) return { byTarget: {} }
+    return readWorkspaceStorage(stored)
   } catch {
-    return { byConnection: {} }
+    return { byTarget: {} }
   }
 }
 
@@ -134,8 +163,8 @@ function loadFromStorage(): Record<string, ConnectionTabsState> {
   const restored: Record<string, ConnectionTabsState> = {}
   const globalActiveTab = layout.rightPanelActiveTab ?? 'context'
 
-  for (const [connId, connContent] of Object.entries(content.byConnection ?? {})) {
-    const connLayout = layout.byConnection?.[connId]
+  for (const [connId, connContent] of Object.entries(content.byTarget ?? {})) {
+    const connLayout = layout.byTarget?.[connId]
     const editorHeight = connLayout?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
     restored[connId] = {
       activeTabId: connContent.activeTabId,
@@ -160,12 +189,10 @@ function loadFromStorage(): Record<string, ConnectionTabsState> {
 
 function saveContentToStorage(tabsByConnection: Record<string, ConnectionTabsState>) {
   try {
-    const toSave: PersistedContent = {
-      byConnection: {},
-    }
+    const toSave = loadContentFromStorage()
 
     for (const [connId, connState] of Object.entries(tabsByConnection)) {
-      toSave.byConnection[connId] = {
+      toSave.byTarget[connId] = {
         activeTabId: connState.activeTabId,
         tabCounter: connState.tabCounter,
         rightPanelOpen: connState.rightPanel.open,
@@ -181,9 +208,7 @@ function saveContentToStorage(tabsByConnection: Record<string, ConnectionTabsSta
 
 function saveLayoutToStorage(tabsByConnection: Record<string, ConnectionTabsState>) {
   try {
-    const toSave: PersistedLayout = {
-      byConnection: {},
-    }
+    const toSave = loadLayoutFromStorage()
 
     // Save global right panel active tab from any connection (they're all the same)
     const firstConnection = Object.values(tabsByConnection)[0]
@@ -195,7 +220,7 @@ function saveLayoutToStorage(tabsByConnection: Record<string, ConnectionTabsStat
       // Use the active tab's editor height, or the first tab's, or default
       const activeTab = connState.tabs.find((t) => t.tab.id === connState.activeTabId)
       const editorHeight = activeTab?.editorHeight ?? connState.tabs[0]?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
-      toSave.byConnection[connId] = {
+      toSave.byTarget[connId] = {
         editorHeight,
         rightPanelWidth: connState.rightPanel.width,
         leftSidebarWidth: connState.leftSidebarWidth ?? DEFAULT_LEFT_SIDEBAR_WIDTH,
@@ -208,39 +233,42 @@ function saveLayoutToStorage(tabsByConnection: Record<string, ConnectionTabsStat
   }
 }
 
-export function useEditorTabs(connectionId: string) {
-  // Store tabs per connection, initialized from localStorage
-  const [tabsByConnection, setTabsByConnection] = useState<Record<string, ConnectionTabsState>>(loadFromStorage)
-
-  // Save to localStorage when state changes
-  useEffect(() => {
-    saveContentToStorage(tabsByConnection)
-    saveLayoutToStorage(tabsByConnection)
-  }, [tabsByConnection])
-
-  // Get global active tab from any existing connection, or default to 'context'
-  const getGlobalActiveTab = (): PanelTab => {
-    const firstConnection = Object.values(tabsByConnection)[0]
-    return firstConnection?.rightPanel.activeTab ?? 'context'
-  }
-
-  // Get current connection's state
-  const getDefaultRightPanel = (): RightPanelState => ({
-    open: true,
-    activeTab: getGlobalActiveTab(),
-    width: DEFAULT_RIGHT_PANEL_WIDTH,
-  })
-
-  const currentState = tabsByConnection[connectionId] ?? {
+function getEmptyState(workspaces: Record<string, ConnectionTabsState>): ConnectionTabsState {
+  return {
     tabs: [],
     activeTabId: '',
     tabCounter: 0,
-    rightPanel: getDefaultRightPanel(),
+    rightPanel: {
+      open: true,
+      activeTab: Object.values(workspaces)[0]?.rightPanel.activeTab ?? 'context',
+      width: DEFAULT_RIGHT_PANEL_WIDTH,
+    },
     leftSidebarWidth: DEFAULT_LEFT_SIDEBAR_WIDTH,
   }
+}
+
+export function useEditorTabs(workspace: string) {
+  const [workspaces, setWorkspaces] = useState<Record<string, ConnectionTabsState>>(loadFromStorage)
+  const previous = useRef(workspaces)
+
+  // Merge only changed workspaces so another browser tab's drafts aren't overwritten.
+  useEffect(() => {
+    const changed = Object.entries(workspaces).filter(([key, state]) => {
+      const old = previous.current[key]
+      // The active panel is global. Changing it also updates every inactive workspace.
+      return old !== state && (key === workspace || !old || old.tabs !== state.tabs)
+    })
+    previous.current = workspaces
+    if (!changed.length) return
+    const updates = Object.fromEntries(changed)
+    saveContentToStorage(updates)
+    saveLayoutToStorage(updates)
+  }, [workspaces, workspace])
+
+  const currentState = workspaces[workspace] ?? getEmptyState(workspaces)
   const tabs = currentState.tabs
   const activeTabId = currentState.activeTabId
-  const rightPanel = currentState.rightPanel ?? getDefaultRightPanel()
+  const rightPanel = currentState.rightPanel
   const leftSidebarWidth = currentState.leftSidebarWidth ?? DEFAULT_LEFT_SIDEBAR_WIDTH
 
   const activeTab = useMemo(
@@ -248,44 +276,36 @@ export function useEditorTabs(connectionId: string) {
     [tabs, activeTabId]
   )
 
-  const getEmptyState = (): ConnectionTabsState => ({
-    tabs: [],
-    activeTabId: '',
-    tabCounter: 0,
-    rightPanel: getDefaultRightPanel(),
-    leftSidebarWidth: DEFAULT_LEFT_SIDEBAR_WIDTH,
-  })
-
   const setActiveTabId = useCallback((id: string) => {
-    setTabsByConnection((prev) => ({
+    setWorkspaces((prev) => ({
       ...prev,
-      [connectionId]: {
-        ...(prev[connectionId] ?? getEmptyState()),
+      [workspace]: {
+        ...(prev[workspace] ?? getEmptyState(prev)),
         activeTabId: id,
       },
     }))
-  }, [connectionId])
+  }, [workspace])
 
   const setTabs = useCallback((updater: (prev: TabState[]) => TabState[]) => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           tabs: updater(current.tabs),
         },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   const createTab = useCallback((content = '', options?: { isExecuting?: boolean }) => {
     // Generate unique ID immediately, before state update
     // This ensures tabId is available even if React defers the state callback
     const newTabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
 
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       // Inherit editor height from active tab, or use default (50/50) if no tabs
       const activeTab = current.tabs.find((t) => t.tab.id === current.activeTabId)
       const inheritedHeight = activeTab?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
@@ -303,7 +323,7 @@ export function useEditorTabs(connectionId: string) {
       }
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           tabs: [newTab, ...current.tabs],
           activeTabId: newTabId,
@@ -312,14 +332,14 @@ export function useEditorTabs(connectionId: string) {
       }
     })
     return newTabId
-  }, [connectionId])
+  }, [workspace])
 
   const createSchemaTab = useCallback((schema: string, table: string, objectType?: ObjectType, args?: string) => {
     // Include args in tabId for function/procedure overloading
     const tabId = args !== undefined ? `schema.${schema}.${table}(${args})` : `schema.${schema}.${table}`
 
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
 
       // Check if tab already exists (inside updater to avoid race conditions)
       const existingTab = current.tabs.find((t) => t.tab.id === tabId)
@@ -327,7 +347,7 @@ export function useEditorTabs(connectionId: string) {
         // Just switch to existing tab
         return {
           ...prev,
-          [connectionId]: {
+          [workspace]: {
             ...current,
             activeTabId: tabId,
           },
@@ -353,7 +373,7 @@ export function useEditorTabs(connectionId: string) {
 
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           tabs: [newTab, ...current.tabs],
           activeTabId: tabId,
@@ -361,25 +381,25 @@ export function useEditorTabs(connectionId: string) {
       }
     })
     return tabId
-  }, [connectionId])
+  }, [workspace])
 
   const closeTab = useCallback((id: string) => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       const remaining = current.tabs.filter((t) => t.tab.id !== id)
       const newActiveId = current.activeTabId === id
         ? remaining[0]?.tab.id ?? ''
         : current.activeTabId
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           tabs: remaining,
           activeTabId: newActiveId,
         },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   const closeOtherTabs = useCallback((id: string) => {
     setTabs((prev) => prev.filter((t) => t.tab.id === id))
@@ -395,14 +415,14 @@ export function useEditorTabs(connectionId: string) {
   }, [setTabs])
 
   const closeAllTabs = useCallback(() => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       return {
         ...prev,
-        [connectionId]: { ...current, tabs: [], activeTabId: '' },
+        [workspace]: { ...current, tabs: [], activeTabId: '' },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   const updateTabContent = useCallback((id: string, content: string) => {
     setTabs((prev) =>
@@ -443,6 +463,7 @@ export function useEditorTabs(connectionId: string) {
         t.tab.id === id
           ? {
               ...t,
+              runningQuery: undefined,
               resultTabs: [...newResultTabs, ...t.resultTabs],
               activeResultTabId: newResultTabs[0]?.id ?? t.activeResultTabId,
               ...(options?.isExecuting !== undefined && { isExecuting: options.isExecuting }),
@@ -460,9 +481,21 @@ export function useEditorTabs(connectionId: string) {
     )
   }, [setTabs])
 
-  const setTabExecuting = useCallback((id: string, isExecuting: boolean) => {
+  // Staged edits and cancellation handles are in-memory only, just like results.
+  const updateResultRows = useCallback((tabId: string, resultId: string, update: (rows: DisplayRow[]) => DisplayRow[]) => {
+    setTabs(prev => prev.map(t => t.tab.id !== tabId ? t : {
+      ...t,
+      resultTabs: t.resultTabs.map(rt => {
+        if (rt.id !== resultId) return rt
+        const rows = rt.displayRows ?? rt.result.rows.map(data => ({ data, status: 'normal' as const }))
+        return { ...rt, displayRows: update(rows) }
+      }),
+    }))
+  }, [setTabs])
+
+  const setTabExecuting = useCallback((id: string, isExecuting: boolean, runningQuery?: RunningQuery) => {
     setTabs((prev) =>
-      prev.map((t) => (t.tab.id === id ? { ...t, isExecuting } : t))
+      prev.map((t) => (t.tab.id === id ? { ...t, isExecuting, runningQuery } : t))
     )
   }, [setTabs])
 
@@ -484,21 +517,21 @@ export function useEditorTabs(connectionId: string) {
   }, [tabs])
 
   const setRightPanelOpen = useCallback((open: boolean) => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           rightPanel: { ...current.rightPanel, open },
         },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   const setRightPanelActiveTab = useCallback((activeTab: PanelTab) => {
-    setTabsByConnection((prev) => {
-      // Update all connections with the same global active tab
+    setWorkspaces((prev) => {
+      // Update all workspaces with the same global active tab
       const updated: Record<string, ConnectionTabsState> = {}
       for (const [connId, connState] of Object.entries(prev)) {
         updated[connId] = {
@@ -506,42 +539,42 @@ export function useEditorTabs(connectionId: string) {
           rightPanel: { ...connState.rightPanel, activeTab },
         }
       }
-      // Also update current connection if it doesn't exist yet
-      if (!updated[connectionId]) {
-        updated[connectionId] = {
-          ...getEmptyState(),
-          rightPanel: { ...getEmptyState().rightPanel, activeTab },
+      // Also update current workspace if it doesn't exist yet
+      if (!updated[workspace]) {
+        updated[workspace] = {
+          ...getEmptyState(prev),
+          rightPanel: { ...getEmptyState(prev).rightPanel, activeTab },
         }
       }
       return updated
     })
-  }, [connectionId])
+  }, [workspace])
 
   const setRightPanelWidth = useCallback((width: number) => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           rightPanel: { ...current.rightPanel, width },
         },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   const setLeftSidebarWidth = useCallback((width: number) => {
-    setTabsByConnection((prev) => {
-      const current = prev[connectionId] ?? getEmptyState()
+    setWorkspaces((prev) => {
+      const current = prev[workspace] ?? getEmptyState(prev)
       return {
         ...prev,
-        [connectionId]: {
+        [workspace]: {
           ...current,
           leftSidebarWidth: width,
         },
       }
     })
-  }, [connectionId])
+  }, [workspace])
 
   return {
     tabs,
@@ -557,6 +590,7 @@ export function useEditorTabs(connectionId: string) {
     updateTabContent,
     setTabResults,
     setActiveResultTab,
+    updateResultRows,
     setTabExecuting,
     setEditorHeight,
     setFoldedRanges,

@@ -5,11 +5,16 @@ export interface CachedSchemaInfo {
   lastUpdated: number // Timestamp
 }
 
-// Cache: connectionId -> schema info
+// Bound the cache as tenants and requested schema combinations change.
 const schemaCache = new Map<string, CachedSchemaInfo>()
+const MAX_CACHED_SCHEMAS = 100
 
-export async function getSchemaCache(connectionId: string): Promise<CachedSchemaInfo | null> {
-  return schemaCache.get(connectionId) || null
+function schemaKey(connectionId: string, database: string, schemas: string[]) {
+  return JSON.stringify([connectionId, database, schemas.toSorted()])
+}
+
+export function getSchemaCache(connectionId: string, database: string, schemas: string[]) {
+  return schemaCache.get(schemaKey(connectionId, database, schemas))
 }
 
 export async function refreshSchemaCache(
@@ -24,16 +29,13 @@ export async function refreshSchemaCache(
     formatted,
     lastUpdated: Date.now(),
   }
-  schemaCache.set(connectionId, cached)
-  return cached
-}
-
-export function clearSchemaCache(connectionId?: string): void {
-  if (connectionId) {
-    schemaCache.delete(connectionId)
-  } else {
-    schemaCache.clear()
+  const key = schemaKey(connectionId, connectionDetails.database, schemas)
+  schemaCache.delete(key)
+  schemaCache.set(key, cached)
+  if (schemaCache.size > MAX_CACHED_SCHEMAS) {
+    schemaCache.delete(schemaCache.keys().next().value!)
   }
+  return cached
 }
 
 // Internal types for schema building
@@ -119,7 +121,7 @@ async function buildSchemaContext(
     `
 
     // Get constraints (PK, FK, Unique, Check)
-    const constraints = await client`
+    const constraints = await client<ConstraintData[]>`
       SELECT
         n.nspname as schema_name,
         c.relname as table_name,
@@ -150,7 +152,7 @@ async function buildSchemaContext(
     `
 
     // Get indexes
-    const indexes = await client`
+    const indexes = await client<IndexData[]>`
       SELECT
         n.nspname as schema_name,
         c.relname as table_name,

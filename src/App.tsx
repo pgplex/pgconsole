@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import SignIn from './components/SignIn';
@@ -6,7 +6,9 @@ import Header from './components/Header';
 import { useSession } from './lib/auth-client';
 import { SQLEditorLayout } from './components/sql-editor';
 import AuditLog from './pages/AuditLog';
-import { useConnections } from './hooks/useQuery';
+import { databaseKey } from './lib/database-target';
+import { DatabaseSelector } from './components/sql-editor/DatabaseSelector';
+import { useConnections, useDatabases } from './hooks/useQuery';
 import { ToastProvider, toastManager } from './components/ui/toast';
 import { useEditorTabs } from './components/sql-editor/hooks/useEditorTabs';
 import { useEditorNavigation } from './hooks/useEditorNavigation';
@@ -39,12 +41,16 @@ function AppLayout() {
     return connections[0].id;
   })();
 
-  // Centralized URL state management - handles defaults and redirects.
-  // Only active on the editor route so it doesn't write editor params
-  // (schema/object) or fetch schemas while on other connection-scoped routes.
-  const navigation = useEditorNavigation(selectedConnectionId, isEditorRoute);
-
-  const editorTabs = useEditorTabs(selectedConnectionId);
+  const connection = connections?.find(c => c.id === selectedConnectionId);
+  const multi = !!connection?.multiDatabase;
+  const database = searchParams.get('database') ?? connection?.database ?? '';
+  const target = useMemo(() => ({ connectionId: selectedConnectionId, database }), [selectedConnectionId, database]);
+  const databases = useDatabases(selectedConnectionId, multi && isEditorRoute);
+  const validTarget = !!connection && connectionIdFromUrl === selectedConnectionId &&
+    (multi ? databases.data?.includes(database) : database === connection.database);
+  const navigation = useEditorNavigation(target, isEditorRoute && !!validTarget);
+  const workspace = multi ? databaseKey(target) : JSON.stringify([selectedConnectionId]);
+  const editorTabs = useEditorTabs(workspace);
 
   // Validate connection ID and redirect if invalid
   useEffect(() => {
@@ -55,12 +61,17 @@ function AppLayout() {
     // Reset the once-per-invalid guard whenever we land on a valid connection,
     // so a later invalid connectionId (on any scoped route) surfaces its toast.
     if (isValidConnection) {
+      if (isEditorRoute && multi && !searchParams.has('database')) {
+        const params = new URLSearchParams(searchParams);
+        params.set('database', database);
+        navigate(`/?${params}`, { replace: true });
+      }
       hasShownInvalidToast.current = false;
       return;
     }
 
     if (!connectionIdFromUrl) {
-      navigate(`${location.pathname}?connectionId=${connections[0].id}`, { replace: true });
+      navigate(`${location.pathname}?connectionId=${encodeURIComponent(connections[0].id)}`, { replace: true });
     } else {
       if (!hasShownInvalidToast.current) {
         hasShownInvalidToast.current = true;
@@ -70,9 +81,9 @@ function AppLayout() {
           type: 'error',
         });
       }
-      navigate(`${location.pathname}?connectionId=${connections[0].id}`, { replace: true });
+      navigate(`${location.pathname}?connectionId=${encodeURIComponent(connections[0].id)}`, { replace: true });
     }
-  }, [connections, connectionIdFromUrl, isConnectionScopedRoute, location.pathname, navigate]);
+  }, [connections, connectionIdFromUrl, isConnectionScopedRoute, location.pathname, navigate, isEditorRoute, multi, database, searchParams]);
 
   if (sessionPending) {
     return (
@@ -119,12 +130,27 @@ function AppLayout() {
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
         )}
-        {!isSignInRoute && <Header selectedConnectionId={selectedConnectionId} />}
+        {!isSignInRoute && <Header selectedConnectionId={selectedConnectionId} database={isEditorRoute ? database : undefined} />}
         <div className="flex flex-1 overflow-hidden">
           <Routes>
             <Route path="/" element={
+              !connection || connectionIdFromUrl !== selectedConnectionId || (multi && databases.isLoading) ? (
+                <div className="m-auto text-sm text-muted-foreground">{connections?.length === 0 ? 'No connections' : 'Loading…'}</div>
+              ) : !validTarget ? (
+                <div className="m-auto w-80 max-w-full space-y-3 p-4 text-sm">
+                  <p role="alert">{databases.error?.message ?? (databases.data?.length === 0
+                    ? 'No databases available.'
+                    : `Database “${database}” is unavailable.`)}</p>
+                  {multi && !!databases.data?.length && <DatabaseSelector target={target} databases={databases.data} />}
+                  {multi
+                    ? <Button size="sm" variant="outline" disabled={databases.isFetching} onClick={() => databases.refetch()}>Retry</Button>
+                    : <Button size="sm" onClick={() => navigate(`/?connectionId=${encodeURIComponent(selectedConnectionId)}`)}>Open {connection.database}</Button>}
+                </div>
+              ) : (
                 <SQLEditorLayout
-                  connectionId={selectedConnectionId}
+                  key={workspace}
+                  target={target}
+                  databases={multi ? databases : undefined}
                   editorTabs={editorTabs}
                   selectedSchema={navigation.schema}
                   selectedObject={navigation.object}
@@ -139,7 +165,7 @@ function AppLayout() {
                   schemasError={navigation.schemasError}
                   tablesError={navigation.tablesError}
                 />
-              } />
+              )} />
             <Route path="/audit-log" element={
               <AuditLog connectionId={selectedConnectionId} />
             } />
