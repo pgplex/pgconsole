@@ -40,7 +40,7 @@ public static class HelperJob {
   $info.UseShellExecute = $false
   $info.CreateNoWindow = $true
   $info.FileName = $spec.file
-  $info.Arguments = $spec.args
+  foreach ($arg in $spec.args) { $info.ArgumentList.Add($arg) }
   $info.EnvironmentVariables.Clear()
   foreach ($key in $spec.keys) { $info.EnvironmentVariables[$key] = [Environment]::GetEnvironmentVariable($key) }
   $info.RedirectStandardInput = $true
@@ -54,29 +54,14 @@ public static class HelperJob {
 } catch { exit 2 }
 `
 
-// ProcessStartInfo on Windows PowerShell takes a single Windows argv string.
-// Double backslashes before quotes and the closing delimiter.
-function quoteArgument(arg: string) {
-  return '"' + arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, '$1$1') + '"'
-}
-
 export function spawnWindowsHelper([file, ...args]: string[], env: NodeJS.ProcessEnv) {
-  if (!env.SystemRoot) throw new Error('Missing Windows system directory')
-  const powershell = win32.join(env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const spec = JSON.stringify({ file, args: args.map(quoteArgument).join(' '), keys: Object.keys(env).filter(key => env[key] !== undefined) })
-  // Windows PowerShell and the .NET compiler need their own runtime paths.
+  // PowerShell 7 provides ProcessStartInfo.ArgumentList for literal arguments.
+  if (!process.env.ProgramFiles) throw new Error('Missing Windows program directory')
+  const powershell = win32.join(process.env.ProgramFiles, 'PowerShell', '7', 'pwsh.exe')
+  const spec = JSON.stringify({ file, args, keys: Object.keys(env).filter(key => env[key] !== undefined) })
   // The helper receives only spec.keys, after clearing the launcher environment.
-  const runtime: NodeJS.ProcessEnv = {
-    // Avoid searching user module directories when loading Add-Type and ConvertFrom-Json.
-    PSModulePath: win32.join(win32.dirname(powershell), 'Modules'),
-  }
-  for (const key of [
-    'windir', 'SystemDrive', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData',
-    'APPDATA', 'LOCALAPPDATA', 'TMP', 'ComSpec', 'PATHEXT', 'PROCESSOR_ARCHITECTURE',
-    'OS', 'COMPUTERNAME', 'USERDOMAIN', 'USERNAME', 'HOMEDRIVE', 'HOMEPATH',
-    'NUMBER_OF_PROCESSORS', 'CommonProgramFiles', 'ALLUSERSPROFILE', 'PUBLIC',
-    'ProgramW6432', 'PROCESSOR_IDENTIFIER',
-  ]) {
+  const runtime: NodeJS.ProcessEnv = {}
+  for (const key of ['windir', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'ComSpec', 'PATHEXT']) {
     runtime[key] = process.env[key]
   }
   return spawn(powershell, [

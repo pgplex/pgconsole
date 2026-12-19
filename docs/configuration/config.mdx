@@ -339,7 +339,7 @@ A failed command stops the request. pgconsole never uses an expired value. A fat
 
 - Supply an executable followed by literal arguments. Use an absolute path or a trusted `PATH`. There is no shell expansion, interpolation or interactive input.
 - Exit successfully within 10 seconds. Write one nonempty UTF-8 line to stdout, at most 64 KiB including the optional final LF or CRLF. Other spaces are preserved. Extra lines, invalid UTF-8 and NUL bytes cause an error. pgconsole discards stderr.
-- On Linux and macOS, keep child processes in the helper's process group. On Windows, use an executable and allow Windows PowerShell to create a Job Object with `Add-Type`. Timeouts and excess output terminate the group or job.
+- On Linux and macOS, keep child processes in the helper's process group. On Windows, install PowerShell 7 in `%ProgramFiles%\PowerShell\7`, allow it to create a Job Object with `Add-Type`, and use an executable for the helper. Timeouts and excess output terminate the group or job.
 - If a command works in your terminal but fails in pgconsole, check the server's mounted credential files, their permissions and the environment below. pgconsole reports the failure category without including command output.
 
 Disable Node's `child_process` debug logging before enabling `password_command`. pgconsole rejects the configuration when `NODE_DEBUG` enables that category (including via a wildcard), because Node prints arguments and environment values before launch.
