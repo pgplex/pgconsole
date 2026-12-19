@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
+import { strFromU8, unzipSync } from 'fflate'
 import postgres from 'postgres'
 import { createToken } from '../../server/lib/auth'
 import { listAuditEvents } from '../../server/lib/audit'
@@ -80,6 +81,43 @@ export async function checkTableExports(
   assert.equal((await download({ format: 'markdown' })).status, 400)
   assert.equal((await download({ sql: 'SELECT 1' })).status, 400)
   assert.equal((await download({}, { origin: 'https://other.example' })).status, 403)
+
+  const beforeExcel = events().length
+  const workbook = await download({ format: 'xlsx' })
+  assert.equal(workbook.status, 200)
+  assert.equal(workbook.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  assert.match(workbook.headers.get('content-disposition')!, /filename="b.public.sales.xlsx"/)
+  assert.equal(workbook.headers.get('cache-control'), 'no-store')
+  const sheet = async (res: Response) => {
+    const parts = unzipSync(new Uint8Array(await res.arrayBuffer()))
+    return strFromU8(parts['xl/worksheets/sheet1.xml'])
+  }
+  const sales = await sheet(workbook)
+  assert.equal(sales.match(/<row /g)?.length, 257) // all visible partitions plus the header
+  assert.equal(sales.match(/>9007199254740993\.123<\/t>/g)?.length, 256)
+  const excelEvent = await waitForAudit(beforeExcel)
+  assert.equal(excelEvent.format, 'xlsx')
+  assert.equal(excelEvent.success, true)
+  assert.equal(excelEvent.row_count, 256)
+  assert(!JSON.stringify(excelEvent).includes('9007199254740993'))
+  const literal = await sheet(await download({ ...special, format: 'xlsx' }))
+  assert(literal.includes('>=id</t>'))
+  assert(literal.includes('> =SUM(B1)</t>'))
+  assert(!literal.includes('<f>'))
+  assert(literal.includes('<v>-42</v>'))
+  const headers = await sheet(await download({ table: 'empty_table', format: 'xlsx' }))
+  assert.equal(headers.match(/<row /g)?.length, 1)
+  assert(headers.includes('>name</t>'))
+
+  sql(String.raw`\c b
+    CREATE TABLE oversized AS SELECT repeat('a', 32768) AS data;
+    GRANT SELECT ON oversized TO app;`)
+  const tooLong = await download({ table: 'oversized', format: 'xlsx' })
+  assert.equal(tooLong.status, 422)
+  assert.equal(tooLong.headers.get('content-disposition'), null)
+  assert.match(await tooLong.text(), /32,767/)
+  assert.equal(events()[0].success, false)
+  assert.equal(events()[0].row_count, 0)
 
   const beforeSql = events().length
   const inserts = await download({ format: 'sql' })
@@ -164,6 +202,12 @@ export async function checkTableExports(
   // The second fetch fails after the first batch has been written. The client
   // must see an interrupted response, never a successful truncated file.
   await assert.rejects(async () => (await download({ table: 'interrupted' })).text())
+  assert.equal(events()[0].success, false)
+  assert.equal(events()[0].row_count, 128)
+
+  // A failed fetch must not produce a successfully closed, partial workbook.
+  await assert.rejects(async () => (await download({ table: 'interrupted', format: 'xlsx' })).arrayBuffer())
+  assert.equal(events()[0].format, 'xlsx')
   assert.equal(events()[0].success, false)
   assert.equal(events()[0].row_count, 128)
 
@@ -256,10 +300,10 @@ export async function checkTableExports(
   for (const name of ['reader', 'exporter', 'both']) {
     const email = name + '@example.com'
     const token = await createToken({ email, name })
-    for (const format of ['csv', 'sql']) {
+    for (const format of ['csv', 'sql', 'xlsx']) {
       const response = await download({ format }, { cookie: 'pgconsole_token=' + token })
       assert.equal(response.status, name === 'both' ? 200 : 403)
-      await response.text()
+      await response.arrayBuffer()
     }
   }
   assert.equal(events()[0].actor, 'both@example.com')

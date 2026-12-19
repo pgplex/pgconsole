@@ -3,10 +3,11 @@ import type { DatabaseTarget } from './database-target'
 export const exportStartupTimeoutMs = 5 * 60_000
 
 export const tableFormats = {
-  csv: 'Comma-separated values with a header row.',
-  tsv: 'Tab-separated values with a header row.',
-  json: 'An array of objects, one per row.',
-  sql: 'For an existing PostgreSQL table. Keeps original IDs.',
+  csv: { label: 'CSV', description: 'Comma-separated values with a header row.' },
+  tsv: { label: 'TSV', description: 'Tab-separated values with a header row.' },
+  json: { label: 'JSON', description: 'An array of objects, one per row.' },
+  xlsx: { label: 'Excel', description: 'Excel workbook (.xlsx) with frozen column headers.' },
+  sql: { label: 'SQL INSERT', description: 'For an existing PostgreSQL table. Keeps original IDs.' },
 }
 
 export type TableFormat = keyof typeof tableFormats

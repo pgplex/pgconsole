@@ -3,6 +3,7 @@ import { Code, ConnectError } from '@connectrpc/connect'
 import express, { type Request, type Response } from 'express'
 import { exportStartupTimeoutMs, sanitizeCsvString, tableFilename, tableFormats, type TableFormat, type TableTarget } from '../src/lib/table-export'
 import { auditExport } from './lib/audit'
+import { createExcelWriter, ExcelCellTooLong, validateExcelRows } from './lib/excel-export'
 import { getRequestUser } from './lib/auth'
 import { getExternalUrl } from './lib/config'
 import { getConnectionDetails, withConnection, type Client } from './lib/db'
@@ -10,7 +11,13 @@ import { requirePermissions } from './lib/iam'
 import { createInsertWriter, insertHeader, quoteIdentifier, type InsertColumn } from './lib/sql-insert-export'
 
 const batchSize = 128
-const mime = { csv: 'text/csv', tsv: 'text/tab-separated-values', json: 'application/json', sql: 'application/sql' }
+const mime: Record<TableFormat, string> = {
+  csv: 'text/csv; charset=utf-8',
+  tsv: 'text/tab-separated-values; charset=utf-8',
+  json: 'application/json; charset=utf-8',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  sql: 'application/sql; charset=utf-8',
+}
 const numericTypes = new Set([20, 21, 23, 26, 700, 701, 1700]) // int8/2/4, oid, float4/8, numeric
 
 function delimitedField(value: string, delimiter: string, type?: number) {
@@ -39,6 +46,7 @@ function validRequest(body: Record<string, unknown>): body is ExportRequest & Re
 }
 
 function exportError(error: unknown): [number, string] {
+  if (error instanceof ExcelCellTooLong) return [422, error.message]
   if (error instanceof ConnectError) {
     if (error.code === Code.PermissionDenied) return [403, 'You do not have permission to export this table.']
     if (error.code === Code.NotFound) return [404, 'The table or connection is unavailable.']
@@ -82,7 +90,7 @@ async function streamTable(
   const { schema, table, format } = target
   const json = format === 'json'
   const delimiter = format === 'csv' ? ',' : '\t'
-  await sql.begin('read only', async tx => {
+  const workbook = await sql.begin('read only', async tx => {
     // Hold the relation stable between checking its kind and opening the cursor.
     await run(tx.unsafe(`LOCK TABLE ONLY ${relation} IN ACCESS SHARE MODE`))
     const allowed = await run(tx.unsafe(`
@@ -92,6 +100,7 @@ async function streamTable(
         AND c.relkind IN ('r', 'p')
     `, [schema, table]))
     if (!allowed.length) throw new ConnectError('Table unavailable', Code.NotFound)
+    if (format === 'xlsx') await run(tx.unsafe("SET LOCAL DateStyle = 'ISO, YMD'"))
     let inserts
     if (format === 'sql') {
       // Keep user objects out of the search path so PostgreSQL qualifies
@@ -119,27 +128,38 @@ async function streamTable(
 
     // FETCH also returns column metadata on an empty table. Raw text avoids
     // JS number/date conversions and keeps SQL NULL separate from empty strings.
+    let excel
     let first = true
     while (true) {
       const rows = await run(tx.unsafe(`FETCH FORWARD ${batchSize} FROM export_rows`).raw())
       signal.throwIfAborted()
       const { columns } = rows
       if (first) {
+        if (format === 'xlsx') validateExcelRows(rows)
         res.attachment(tableFilename(target, format))
-        res.type(mime[format] + '; charset=utf-8')
+        res.type(mime[format])
         res.set('X-Accel-Buffering', 'no')
         // A short-lived, non-sensitive acknowledgement for native downloads.
         const id = res.req.query.downloadId
         if (typeof id === 'string' && /^[a-zA-Z0-9-]{1,64}$/.test(id)) {
           res.cookie('pgconsole_export_' + id, '1', { maxAge: 60_000, sameSite: 'strict' })
         }
-        const header = inserts ? insertHeader : json ? '['
-          : columns.map(c => delimitedField(c.name, delimiter)).join(delimiter) + '\r\n'
-        if (!res.write(header)) await once(res, 'drain', { signal })
+        if (format === 'xlsx') {
+          excel = createExcelWriter(columns, res, signal)
+        } else {
+          const header = inserts ? insertHeader : json ? '['
+            : columns.map(c => delimitedField(c.name, delimiter)).join(delimiter) + '\r\n'
+          if (!res.write(header)) await once(res, 'drain', { signal })
+        }
         first = false
       }
       for (const row of rows) {
         signal.throwIfAborted()
+        if (excel) {
+          await excel.add(row)
+          progress.rows++
+          continue
+        }
         if (inserts) {
           await inserts.add(row)
           continue
@@ -154,7 +174,10 @@ async function streamTable(
       if (rows.length < batchSize) break
     }
     await inserts?.flush()
+    return excel
   })
+  // Only finalize the ZIP archive once the cursor transaction has succeeded.
+  await workbook?.finish()
 }
 
 export function createTableExportRouter({ startupMs = exportStartupTimeoutMs, totalMs = 60 * 60_000 } = {}) {
