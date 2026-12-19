@@ -1,3 +1,7 @@
+import { buildEditorSearchParams } from '@/lib/url'
+import { DatabaseSelector } from './DatabaseSelector'
+import type { useDatabases } from '@/hooks/useQuery'
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { RefreshCw, ScrollText } from 'lucide-react'
@@ -11,7 +15,8 @@ import { useMaterializedViews, useFunctions, useProcedures, useRefreshSchemaCach
 import type { SelectedObject } from './SQLEditorLayout'
 
 interface ObjectSidebarProps {
-  connectionId: string
+  target: DatabaseTarget
+  databases?: ReturnType<typeof useDatabases>
   selectedObject: SelectedObject | null
   onObjectSelect: (obj: SelectedObject | null) => void
   onObjectDoubleClick: (schema: string, objectName: string, objectType: ObjectType) => void
@@ -32,7 +37,8 @@ interface ObjectSidebarProps {
 }
 
 export function ObjectSidebar({
-  connectionId,
+  target,
+  databases,
   selectedObject,
   onObjectSelect,
   onObjectDoubleClick,
@@ -58,11 +64,11 @@ export function ObjectSidebar({
   const { mutate: refreshSchemaCache } = useRefreshSchemaCache()
 
   // Fetch materialized views, functions, and procedures
-  const { data: materializedViewsData = [], isLoading: mvLoading, error: mvError, isFetching: mvFetching } = useMaterializedViews(connectionId, selectedSchema || '')
-  const { data: functionsData = [], isLoading: functionsLoading, error: functionsError, isFetching: fnFetching } = useFunctions(connectionId, selectedSchema || '')
-  const { data: proceduresData = [], isLoading: proceduresLoading, error: proceduresError, isFetching: procFetching } = useProcedures(connectionId, selectedSchema || '')
+  const { data: materializedViewsData = [], isLoading: mvLoading, error: mvError, isFetching: mvFetching } = useMaterializedViews(target, selectedSchema || '')
+  const { data: functionsData = [], isLoading: functionsLoading, error: functionsError, isFetching: fnFetching } = useFunctions(target, selectedSchema || '')
+  const { data: proceduresData = [], isLoading: proceduresLoading, error: proceduresError, isFetching: procFetching } = useProcedures(target, selectedSchema || '')
 
-  const isRefreshing = isSchemasRefetching || isTablesRefetching || mvFetching || fnFetching || procFetching
+  const isRefreshing = databases?.isFetching || isSchemasRefetching || isTablesRefetching || mvFetching || fnFetching || procFetching
 
   // Separate tables and views
   const tablesList = tables.filter(t => t.type === 'table')
@@ -74,17 +80,23 @@ export function ObjectSidebar({
   // Get the first error message
   const errorMessage = schemasError?.message || tablesError?.message || mvError?.message || functionsError?.message || proceduresError?.message
 
-  const handleRefresh = () => {
-    invalidateSchemaQueries(queryClient, connectionId)
+  const handleRefresh = async () => {
+    if (databases) {
+      const result = await databases.refetch()
+      if (result.isError || !result.data?.includes(target.database)) return
+    }
+    invalidateSchemaQueries(queryClient, target)
     // Also refresh connection health indicator
-    queryClient.invalidateQueries({ queryKey: [...connectionKeys.all, 'health', connectionId] })
+    queryClient.invalidateQueries({ queryKey: [...connectionKeys.all, 'health', target.connectionId] })
     // Also refresh AI schema cache
-    refreshSchemaCache({ connectionId, schemas: selectedSchema ? [selectedSchema] : [] })
+    refreshSchemaCache({ target, schemas: selectedSchema ? [selectedSchema] : [] })
   }
 
   return (
     <div className="h-full flex flex-col">
       <div className="px-2 pt-2 space-y-2">
+        {databases?.data && <DatabaseSelector target={target} databases={databases.data} />}
+        {databases?.error && <p role="alert" className="text-xs text-destructive">{databases.error.message}</p>}
         <div className="flex gap-1 items-center">
           <SchemaSelector
             value={selectedSchema || ''}
@@ -99,6 +111,7 @@ export function ObjectSidebar({
                   variant="ghost"
                   size="icon-sm"
                   className="shrink-0"
+                  aria-label="Refresh"
                   onClick={handleRefresh}
                   disabled={isRefreshing}
                 >
@@ -163,7 +176,6 @@ export function ObjectSidebar({
           onViewSchema={onViewSchema}
           onGenerateSQL={onGenerateSQL}
           schema={selectedSchema || ''}
-          connectionId={connectionId}
         />
       )}
       <div className="flex items-center justify-between border-t border-gray-200 px-2 py-1.5">
@@ -174,7 +186,7 @@ export function ObjectSidebar({
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Audit Log"
-                onClick={() => navigate(`/audit-log?connectionId=${connectionId}`)}
+                onClick={() => navigate(`/audit-log?${buildEditorSearchParams(databases ? target : { connectionId: target.connectionId })}`)}
               >
                 <ScrollText className="h-4 w-4" />
               </Button>

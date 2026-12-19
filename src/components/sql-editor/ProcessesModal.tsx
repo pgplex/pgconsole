@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect } from 'react'
 import { RefreshCw, X, XCircle } from 'lucide-react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -20,7 +21,7 @@ import { useConnectionPermissions } from '@/hooks/usePermissions'
 interface ProcessesModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  connectionId: string
+  target: DatabaseTarget
 }
 
 function formatDuration(startTime: string | null): string {
@@ -65,9 +66,9 @@ function getStateBadgeVariant(state: string): 'success' | 'warning' | 'info' | '
   }
 }
 
-export function ProcessesModal({ open, onOpenChange, connectionId }: ProcessesModalProps) {
-  const { data: processes, isLoading, refetch, isRefetching } = useActiveProcesses(connectionId, open)
-  const { hasAdmin } = useConnectionPermissions(connectionId)
+export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalProps) {
+  const { data: processes, isLoading, refetch, isRefetching } = useActiveProcesses(target, open)
+  const { hasAdmin } = useConnectionPermissions(target.connectionId)
   const terminateProcess = useTerminateProcess()
   const [confirmPid, setConfirmPid] = useState<number | null>(null)
   const [countdown, setCountdown] = useState(5)
@@ -92,7 +93,7 @@ export function ProcessesModal({ open, onOpenChange, connectionId }: ProcessesMo
 
   const handleTerminate = useCallback(async (pid: number) => {
     try {
-      await terminateProcess.mutateAsync({ connectionId, pid })
+      await terminateProcess.mutateAsync({ target, pid })
       toastManager.add({ type: 'success', title: `Process ${pid} terminated` })
       setConfirmPid(null)
     } catch (error) {
@@ -102,7 +103,7 @@ export function ProcessesModal({ open, onOpenChange, connectionId }: ProcessesMo
         description: error instanceof Error ? error.message : 'Unknown error',
       })
     }
-  }, [connectionId, terminateProcess])
+  }, [target, terminateProcess])
 
   return (
     <>

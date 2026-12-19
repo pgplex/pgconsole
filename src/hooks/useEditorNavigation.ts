@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react'
+import type { DatabaseTarget } from '@/lib/database-target'
+import { useCallback, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { parseObjectFromUrl, setObjectParams } from '@/lib/url'
 import { useSchemas, useTables } from './useQuery'
@@ -32,9 +33,8 @@ interface UseEditorNavigationResult {
   setObject: (object: SelectedObject | null, options?: { replace?: boolean }) => void
 }
 
-export function useEditorNavigation(connectionId: string, enabled = true): UseEditorNavigationResult {
+export function useEditorNavigation(target: DatabaseTarget, enabled = true): UseEditorNavigationResult {
   const [searchParams, setSearchParams] = useSearchParams()
-  const prevConnectionIdRef = useRef<string | null>(null)
 
   // Parse current URL state
   const schemaFromUrl = searchParams.get('schema')
@@ -46,7 +46,7 @@ export function useEditorNavigation(connectionId: string, enabled = true): UseEd
     isLoading: isSchemasLoading,
     isFetching: isSchemasFetching,
     error: schemasError,
-  } = useSchemas(connectionId, enabled)
+  } = useSchemas(target, enabled)
 
   // Determine the effective schema (from URL or default)
   const effectiveSchema = schemaFromUrl && schemas.includes(schemaFromUrl)
@@ -61,7 +61,7 @@ export function useEditorNavigation(connectionId: string, enabled = true): UseEd
     isLoading: isTablesLoading,
     isFetching: isTablesFetching,
     error: tablesError,
-  } = useTables(connectionId, effectiveSchema || '', enabled)
+  } = useTables(target, effectiveSchema || '', enabled)
 
   // Determine the effective object (from URL or default)
   const effectiveObject: SelectedObject | null = (() => {
@@ -112,25 +112,7 @@ export function useEditorNavigation(connectionId: string, enabled = true): UseEd
     // so editor-specific params (schema/object) aren't written to unrelated URLs.
     if (!enabled) return
     // Don't update URL while still loading
-    if (!connectionId || isSchemasLoading) return
-
-    // Detect connection change - clear URL params
-    const connectionChanged = prevConnectionIdRef.current !== null &&
-                              prevConnectionIdRef.current !== connectionId
-    prevConnectionIdRef.current = connectionId
-
-    if (connectionChanged) {
-      // Connection changed - navigate to clean URL, let next render set defaults
-      setSearchParams(
-        (prev) => {
-          const newParams = new URLSearchParams()
-          newParams.set('connectionId', prev.get('connectionId') || connectionId)
-          return newParams
-        },
-        { replace: true }
-      )
-      return
-    }
+    if (!target.connectionId || isSchemasLoading) return
 
     // Check if schema needs updating
     const needsSchemaUpdate = effectiveSchema && effectiveSchema !== schemaFromUrl
@@ -162,7 +144,7 @@ export function useEditorNavigation(connectionId: string, enabled = true): UseEd
     }
   }, [
     enabled,
-    connectionId,
+    target,
     isSchemasLoading,
     isTablesLoading,
     effectiveSchema,

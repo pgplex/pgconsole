@@ -11,6 +11,7 @@ import logoFull from '@/assets/logo-light-full.svg';
 
 interface HeaderProps {
   selectedConnectionId: string
+  database?: string
 }
 
 // ~10% opacity (hex alpha) for a subtle tint wash that keeps dark text legible.
@@ -22,7 +23,7 @@ function expandHex(hex: string): string {
   return h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
 }
 
-export default function Header({ selectedConnectionId }: HeaderProps) {
+export default function Header({ selectedConnectionId, database }: HeaderProps) {
   const navigate = useNavigate();
   const { user, authEnabled } = useSession();
   const isOwner = useOwner();
@@ -49,7 +50,7 @@ export default function Header({ selectedConnectionId }: HeaderProps) {
       className={`h-12 flex items-center px-3 justify-between ${tint ? '' : 'bg-gray-100 border-b border-gray-300'}`}
       style={tintStyle}
     >
-      <ConnectionSwitcher selectedConnectionId={selectedConnectionId} />
+      <ConnectionSwitcher selectedConnectionId={selectedConnectionId} database={database} />
 
       <div className="flex items-center gap-1.5">
         {branding?.logo ? (

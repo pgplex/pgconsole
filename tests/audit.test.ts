@@ -8,7 +8,7 @@ id = "prod"
 name = "Prod"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 lazy = true
 `

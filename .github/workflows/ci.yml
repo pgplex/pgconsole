@@ -17,7 +17,8 @@ on:
 jobs:
   api-tests:
     name: API Tests
-    runs-on: ubuntu-latest
+    # Hurl 5.0.1 requires libxml2, which is unavailable on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code

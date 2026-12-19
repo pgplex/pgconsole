@@ -32,7 +32,7 @@ configs:
       name = "Local PostgreSQL"
       host = "postgres"
       port = 5432
-      database = "postgres"
+      databases = ["postgres"]
       username = "postgres"
       password = "postgres"
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useImperativeHandle, forwardRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useImperativeHandle, forwardRef, useState } from 'react'
 import { EditorState, StateField, StateEffect, Transaction } from '@codemirror/state'
 import {
   EditorView,
@@ -385,6 +385,12 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   const parseTimeoutRef = useRef<number | undefined>(undefined)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
 
+  // CodeMirror installs the keymap once. Keep its execution guard in sync with the active tab.
+  const onExecuteRef = useRef(onExecute)
+  useLayoutEffect(() => {
+    onExecuteRef.current = onExecute
+  }, [onExecute])
+
   const updateStatementHighlight = (view: EditorView) => {
     const cursor = view.state.selection.main.head
     const statement = findStatementAt(rangesRef.current, cursor)
@@ -524,7 +530,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           } else {
             sqlToExecute = view.state.doc.toString()
           }
-          onExecute(sqlToExecute)
+          onExecuteRef.current(sqlToExecute)
           return true
         },
       },

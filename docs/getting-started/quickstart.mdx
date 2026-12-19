@@ -14,7 +14,7 @@ id = "local"
 name = "Local PostgreSQL"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 password = "postgres"
 ```
@@ -121,7 +121,7 @@ configs:
       name = "Local PostgreSQL"
       host = "postgres"
       port = 5432
-      database = "postgres"
+      databases = ["postgres"]
       username = "postgres"
       password = "postgres"
 ```
@@ -148,7 +148,7 @@ data:
     name = "Production PostgreSQL"
     host = "postgres.default.svc.cluster.local"
     port = 5432
-    database = "postgres"
+    databases = ["postgres"]
     username = "postgres"
     password = "postgres"
 ---

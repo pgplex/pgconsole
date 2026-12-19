@@ -28,9 +28,10 @@ function sortPermissions(permissions: string[]): string[] {
 
 interface ConnectionSwitcherProps {
   selectedConnectionId: string
+  database?: string
 }
 
-export function ConnectionSwitcher({ selectedConnectionId }: ConnectionSwitcherProps) {
+export function ConnectionSwitcher({ selectedConnectionId, database }: ConnectionSwitcherProps) {
   const navigate = useNavigate()
   const { data: connections, isLoading } = useConnections()
   const { authEnabled } = useSession()
@@ -162,7 +163,7 @@ export function ConnectionSwitcher({ selectedConnectionId }: ConnectionSwitcherP
                 )}
               </div>
               <span className="text-xs text-muted-foreground whitespace-nowrap">
-                {currentConnection.username}@{currentConnection.host}:{currentConnection.port}/{currentConnection.database}
+                {currentConnection.username}@{currentConnection.host}:{currentConnection.port}/{database ?? currentConnection.database}
               </span>
             </div>
           ) : (
@@ -200,7 +201,7 @@ export function ConnectionSwitcher({ selectedConnectionId }: ConnectionSwitcherP
                 )}
               </div>
               <span className="text-muted-foreground">
-                {currentConnection.username}@{currentConnection.host}:{currentConnection.port}/{currentConnection.database}
+                {currentConnection.username}@{currentConnection.host}:{currentConnection.port}/{database ?? currentConnection.database}
               </span>
             </div>
           </TooltipPopup>
@@ -217,7 +218,7 @@ export function ConnectionSwitcher({ selectedConnectionId }: ConnectionSwitcherP
           return (
             <MenuItem
               key={conn.id}
-              onClick={() => navigate(`/?connectionId=${conn.id}`)}
+              onClick={() => navigate(`/?connectionId=${encodeURIComponent(conn.id)}`)}
               className={selectedConnectionId === conn.id ? 'bg-gray-100' : ''}
             >
               <div className="flex flex-col gap-1 flex-1">

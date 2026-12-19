@@ -1,5 +1,5 @@
 import { expressConnectMiddleware } from "@connectrpc/connect-express";
-import type { Request } from "express";
+import { createContextKey, createContextValues, type ContextValues } from "@connectrpc/connect";
 import { ConnectionService } from "../src/gen/connection_connect";
 import { QueryService } from "../src/gen/query_connect";
 import { AIService } from "../src/gen/ai_connect";
@@ -9,11 +9,10 @@ import { aiServiceHandlers } from "./services/ai-service";
 import { getCurrentUser, type User } from "./lib/auth";
 import { isAuthEnabled } from "./lib/config";
 
-// Helper to get user from ConnectRPC context
-// Note: contextValues may be a Promise if contextValues factory is async
-export async function getUserFromContext(contextValues: Map<string, unknown> | Promise<Map<string, unknown>>): Promise<User | null> {
-  const values = await contextValues
-  return (values.get('user') as User | null) ?? null
+const userKey = createContextKey<Promise<User | null>>(Promise.resolve(null));
+
+export function getUserFromContext(values: ContextValues) {
+  return values.get(userKey);
 }
 
 // Guest user when auth is disabled
@@ -32,18 +31,7 @@ export const connectRouter = expressConnectMiddleware({
   // Set max message size to ~4GB for large query results
   readMaxBytes: 0xffffffff,
   writeMaxBytes: 0xffffffff,
-  // Create context from request
-  contextValues: async (req) => {
-    const expressReq = req as unknown as Request;
-    const contextMap = new Map<string, unknown>();
-
-    if (!isAuthEnabled()) {
-      contextMap.set('user', GUEST_USER);
-    } else {
-      const user = await getCurrentUser(expressReq);
-      contextMap.set('user', user);
-    }
-
-    return contextMap;
-  },
+  contextValues: (req) => createContextValues().set(
+    userKey, isAuthEnabled() ? getCurrentUser(req) : Promise.resolve(GUEST_USER)
+  ),
 });

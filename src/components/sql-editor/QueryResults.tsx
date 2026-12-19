@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useMemo, useEffect, memo, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { ChevronLeft, ChevronRight, Clipboard, Download, MoreHorizontal, X, Expand, Plus, Pin, ArrowUp, ArrowDown } from 'lucide-react'
@@ -6,7 +7,7 @@ import { TabBar } from '../ui/tab-bar'
 import { SearchInput } from '../ui/search-input'
 import { Button } from '../ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
-import type { QueryResult, ResultTab } from './hooks/useEditorTabs'
+import type { QueryResult, ResultTab, DisplayRow, RowStatus, RowUpdate } from './hooks/useEditorTabs'
 import { EXPORT_FORMATS, exportRows, type ExportFormat } from '@/lib/export-csv'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from '../ui/menu'
 import { queryClient } from '@/lib/connect-client'
@@ -23,16 +24,6 @@ function isJsonType(type: string): boolean {
   return type === 'json' || type === 'jsonb'
 }
 
-// Simplified row tracking
-type RowStatus = 'normal' | 'staged-delete' | 'staged-update' | 'staged-insert'
-
-interface DisplayRow {
-  data: Record<string, unknown>
-  status: RowStatus
-  originalData?: Record<string, unknown>  // For updates: original values for SQL generation and discard
-  pinned?: boolean
-}
-
 // Helper to check if row is staged
 const isStaged = (status: RowStatus) =>
   status === 'staged-delete' || status === 'staged-update' || status === 'staged-insert'
@@ -43,13 +34,14 @@ const updateRow = (rows: DisplayRow[], idx: number, update: Partial<DisplayRow>)
 
 interface QueryResultsProps {
   resultTabs: ResultTab[]
+  onRowsChange: (id: string, update: RowUpdate) => void
   activeResultTabId: string | null
   onResultTabChange: (resultTabId: string) => void
   isExecuting: boolean
   isCancelling?: boolean
   executingPid?: number | null
   onCancelQuery?: () => void
-  connectionId: string
+  target: DatabaseTarget
   onRefreshQuery?: (sql: string) => void
 }
 
@@ -715,16 +707,17 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
 
 export function QueryResults({
   resultTabs,
+  onRowsChange,
   activeResultTabId,
   onResultTabChange,
   isExecuting,
   isCancelling,
   executingPid,
   onCancelQuery,
-  connectionId,
+  target,
   onRefreshQuery,
 }: QueryResultsProps) {
-  const { hasWrite, hasExport } = useConnectionPermissions(connectionId)
+  const { hasWrite: canWrite, hasExport } = useConnectionPermissions(target.connectionId)
   const [filterInput, setFilterInput] = useState('')
   const [debouncedFilter, setDebouncedFilter] = useState('')
   const [elapsedTime, setElapsedTime] = useState(0)
@@ -742,22 +735,16 @@ export function QueryResults({
   const [hoveredRowIndex, setHoveredRowIndex] = useState<number | null>(null)
   const [isEditingRow, setIsEditingRow] = useState(false)
   const [autoEditColumn, setAutoEditColumn] = useState<string | null>(null)
-  const [displayRowsMap, setDisplayRowsMap] = useState<Record<string, DisplayRow[]>>({})
   const [pendingNewRow, setPendingNewRow] = useState<Record<string, unknown> | null>(null)
 
-  // Per-tab display rows: derive current tab's rows from the map
-  const activeTabIdRef = useRef(activeResultTabId)
-  activeTabIdRef.current = activeResultTabId
-  const displayRows = activeResultTabId ? (displayRowsMap[activeResultTabId] ?? []) : []
-  const setDisplayRows = useCallback((updater: DisplayRow[] | ((prev: DisplayRow[]) => DisplayRow[])) => {
-    const tabId = activeTabIdRef.current
-    if (!tabId) return
-    setDisplayRowsMap(prev => {
-      const current = prev[tabId] ?? []
-      const next = typeof updater === 'function' ? updater(current) : updater
-      return { ...prev, [tabId]: next }
-    })
-  }, [])
+  const activeResult = resultTabs.find(rt => rt.id === activeResultTabId)
+  const isCommitting = !!activeResult?.isCommitting
+  const hasWrite = canWrite && !isCommitting
+  const displayRows = useMemo<DisplayRow[]>(() => activeResult?.displayRows ??
+    activeResult?.result.rows.map(data => ({ data, status: 'normal' })) ?? [], [activeResult])
+  const setDisplayRows = useCallback((update: (rows: DisplayRow[]) => DisplayRow[]) => {
+    if (activeResultTabId) onRowsChange(activeResultTabId, update)
+  }, [activeResultTabId, onRowsChange])
 
   // Debounce filter input
   useEffect(() => {
@@ -830,39 +817,12 @@ export function QueryResults({
     return () => clearInterval(interval)
   }, [isExecuting, isCancelling])
 
-  const activeResult = resultTabs.find((rt) => rt.id === activeResultTabId)
-
   // Check if this is an EXPLAIN result (read-only, no row interaction)
   const isExplainResult = useMemo(() => {
     if (!activeResult?.sql) return false
     const trimmed = activeResult.sql.trim().toUpperCase()
     return trimmed.startsWith('EXPLAIN')
   }, [activeResult?.sql])
-
-  // Initialize displayRows for new result tabs (preserves existing tabs' state)
-  useEffect(() => {
-    if (!activeResult) return
-    setDisplayRowsMap(prev => {
-      if (prev[activeResult.id]) return prev // Already initialized
-      const rows: DisplayRow[] = activeResult.result.rows.map(row => ({
-        data: row,
-        status: 'normal' as RowStatus,
-      }))
-      return { ...prev, [activeResult.id]: rows }
-    })
-  }, [activeResult?.id]) // Only run when result tab changes
-
-  // Clean up displayRowsMap entries for removed result tabs
-  useEffect(() => {
-    const tabIds = new Set(resultTabs.map(rt => rt.id))
-    setDisplayRowsMap(prev => {
-      const stale = Object.keys(prev).filter(k => !tabIds.has(k))
-      if (stale.length === 0) return prev
-      const next = { ...prev }
-      for (const k of stale) delete next[k]
-      return next
-    })
-  }, [resultTabs])
 
   // Apply text filter to displayRows (filter does not apply to the pinned area)
   const filteredDisplayRows = useMemo(() => {
@@ -1057,7 +1017,7 @@ export function QueryResults({
       indexSet.has(idx) && row.status === 'normal' ? { ...row, status: 'staged-delete' as RowStatus } : row
     ))
     selectionRef.current?.clearSelection()
-  }, [])
+  }, [setDisplayRows])
 
   const handleDiscardSelection = useCallback((indices: number[]) => {
     const indexSet = new Set(indices.map(i => i - 1)) // Convert to 0-based
@@ -1076,7 +1036,7 @@ export function QueryResults({
       })
     )
     selectionRef.current?.clearSelection()
-  }, [])
+  }, [setDisplayRows])
 
   const handlePinRows = useCallback((indices: number[]) => {
     const indexSet = new Set(indices.map(i => i - 1))
@@ -1084,7 +1044,7 @@ export function QueryResults({
       indexSet.has(idx) ? { ...row, pinned: true } : row
     ))
     selectionRef.current?.clearSelection()
-  }, [])
+  }, [setDisplayRows])
 
   const handleUnpinRows = useCallback((indices: number[]) => {
     const indexSet = new Set(indices.map(i => i - 1))
@@ -1092,7 +1052,7 @@ export function QueryResults({
       indexSet.has(idx) ? { ...row, pinned: false } : row
     ))
     selectionRef.current?.clearSelection()
-  }, [])
+  }, [setDisplayRows])
 
   const handleSaveEdit = useCallback((updatedRow: Record<string, unknown>) => {
     if (!selectedRow) return
@@ -1116,7 +1076,7 @@ export function QueryResults({
     const originalData = row.originalData || row.data
     setDisplayRows(prev => updateRow(prev, canonIdx - 1, { data: updatedRow, status: 'staged-update', originalData }))
     setIsEditingRow(false)
-  }, [selectedRow, displayRows, pendingNewRow, canonicalIndexMap])
+  }, [selectedRow, displayRows, pendingNewRow, canonicalIndexMap, setDisplayRows])
 
   const handleDuplicateSelection = useCallback((indices: number[]) => {
     if (!activeResult || indices.length !== 1) return
@@ -1209,6 +1169,7 @@ export function QueryResults({
 
   // Execute all staged changes
   const handleExecuteAll = useCallback(async () => {
+    if (!activeResult || activeResult.isCommitting) return
     const statements = stagedChanges
       .map(change =>
         change.type === 'delete' ? generateDeleteSQL(change)
@@ -1220,20 +1181,18 @@ export function QueryResults({
     if (statements.length === 0) return
 
     const sql = statements.join('\n')
-    const result = await executeSQL.mutateAsync({ connectionId, sql })
-    if (result.error) {
-      throw new Error(result.error)
+    onRowsChange(activeResult.id, 'commit')
+    try {
+      const result = await executeSQL.mutateAsync({ target, sql })
+      if (result.error) throw new Error(result.error)
+    } catch (error) {
+      onRowsChange(activeResult.id, 'failure')
+      throw error
     }
 
-    // Close the preview modal
-    setPreviewModalOpen(false)
-
-    // Refresh the query if we have the original SQL
-    const activeResult = resultTabs.find((rt) => rt.id === activeResultTabId)
-    if (activeResult?.sql && onRefreshQuery) {
-      onRefreshQuery(activeResult.sql)
-    }
-  }, [stagedChanges, executeSQL, connectionId, resultTabs, activeResultTabId, onRefreshQuery])
+    onRowsChange(activeResult.id, 'success')
+    if (activeResult.sql) onRefreshQuery?.(activeResult.sql)
+  }, [stagedChanges, executeSQL, target, activeResult, onRefreshQuery, onRowsChange])
 
   // Discard all staged changes
   const handleDiscardAll = useCallback(() => {
@@ -1245,7 +1204,7 @@ export function QueryResults({
         return r
       })
     )
-  }, [])
+  }, [setDisplayRows])
 
   const handleSaveJsonModal = useCallback((newValue: string) => {
     if (!jsonModal) return
@@ -1288,7 +1247,7 @@ export function QueryResults({
     if (selectedRow && selectedRow.displayRow === row) {
       setSelectedRow({ ...selectedRow, data: updatedData })
     }
-  }, [jsonModal, displayRows, selectedRow, pendingNewRow])
+  }, [jsonModal, displayRows, selectedRow, pendingNewRow, setDisplayRows])
 
   const handleRowClick = useCallback((rowIndex: number, row: Record<string, unknown>, column?: string) => {
     // Don't open detail panel for EXPLAIN results
@@ -1399,12 +1358,12 @@ export function QueryResults({
     exportRows(activeResult.result.columns, rows, filename, format)
 
     queryClient.auditExport({
-      connectionId,
+      ...target,
       sql: activeResult.sql || '',
       rowCount: rows.length,
       format,
     }).catch(() => {})
-  }, [activeResult, displayRows, connectionId])
+  }, [activeResult, displayRows, target])
 
   const executingContent = isExecuting && (
     <>
@@ -1453,7 +1412,7 @@ export function QueryResults({
         </div>
       )}
       {/* Staged changes buttons - above tabs */}
-      {hasStagedChanges && (
+      {hasStagedChanges && !isCommitting && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 p-1.5 bg-white/80 backdrop-blur-sm rounded-lg shadow-sm border border-gray-200/50 text-xs">
           <button
             className="px-2 py-1 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-100 border border-gray-300 rounded shadow-sm"
@@ -1537,7 +1496,11 @@ export function QueryResults({
         </div>
       </div>
       <div className="flex-1 min-h-0 relative">
-        {activeResult && (
+        {isCommitting ? (
+          <div className="h-full flex items-center justify-center gap-2 text-sm text-gray-500">
+            <Spinner className="size-4" /> Saving changes…
+          </div>
+        ) : activeResult && (
           <ResultContent
             result={activeResult.result}
             filter={debouncedFilter}
@@ -1589,7 +1552,7 @@ export function QueryResults({
           />
         )}
       </div>
-      {selectedRow && activeResult && !isExplainResult && (() => {
+      {selectedRow && activeResult && !isCommitting && !isExplainResult && (() => {
         // Handle pending new row (add or duplicate)
         if (pendingNewRow) {
           return (
@@ -1700,8 +1663,9 @@ export function QueryResults({
       <StagedChangesModal
         open={previewModalOpen}
         onClose={() => setPreviewModalOpen(false)}
-        connectionId={connectionId}
+        target={target}
         stagedChanges={stagedChanges}
+        executingAll={isCommitting}
         onExecuteAll={handleExecuteAll}
       />
     </div>

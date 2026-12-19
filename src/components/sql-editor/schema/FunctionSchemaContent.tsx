@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
 import { Pencil, Clipboard, Check, Sparkles } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,7 +16,7 @@ import { aiClient } from '@/lib/connect-client'
 import type { ObjectType } from '../ObjectTree'
 
 interface FunctionSchemaContentProps {
-  connectionId: string
+  target: DatabaseTarget
   schema: string
   name: string
   objectType: 'function' | 'procedure'
@@ -25,7 +26,7 @@ interface FunctionSchemaContentProps {
 }
 
 export function FunctionSchemaContent({
-  connectionId,
+  target,
   schema,
   name,
   objectType,
@@ -34,9 +35,9 @@ export function FunctionSchemaContent({
   onExplainWithAI,
 }: FunctionSchemaContentProps) {
   const queryClient = useQueryClient()
-  const { data: functionInfo, isLoading } = useFunctionInfo(connectionId, schema, name, args)
-  const { data: dependencies } = useFunctionDependencies(connectionId, schema, name, args)
-  const { hasDdl } = useConnectionPermissions(connectionId)
+  const { data: functionInfo, isLoading } = useFunctionInfo(target, schema, name, args)
+  const { data: dependencies } = useFunctionDependencies(target, schema, name, args)
+  const { hasDdl } = useConnectionPermissions(target.connectionId)
   const executeSQL = useExecuteSQL()
   const [showEditModal, setShowEditModal] = useState(false)
   const [applyError, setApplyError] = useState<string | null>(null)
@@ -62,12 +63,12 @@ export function FunctionSchemaContent({
   const handleApplyChanges = async (sql: string) => {
     setApplyError(null)
     try {
-      const result = await executeSQL.mutateAsync({ connectionId, sql })
+      const result = await executeSQL.mutateAsync({ target, sql })
       if (result.error) {
         setApplyError(result.error)
         return
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.functionInfo(connectionId, schema, name, args) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.functionInfo(target, schema, name, args) })
       setShowEditModal(false)
     } catch (err) {
       setApplyError(err instanceof Error ? err.message : 'Failed to apply changes')

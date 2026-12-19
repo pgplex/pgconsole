@@ -1,8 +1,8 @@
 import { ConnectError, Code } from "@connectrpc/connect";
 import type { ServiceImpl } from "@connectrpc/connect";
 import { QueryService } from "../../src/gen/query_connect";
-import { getConnectionById, isOwner } from "../lib/config";
-import { createClient, formatAppName, buildConnectionDetails, type ConnectionDetails } from "../lib/db";
+import { isOwner } from "../lib/config";
+import { createClient, formatAppName, getConnectionDetails, type ConnectionDetails } from "../lib/db";
 import type postgres from "postgres";
 import { getUserFromContext } from "../connect";
 import { hasPermission, requirePermission, requirePermissions, requireAnyPermission } from "../lib/iam";
@@ -11,7 +11,7 @@ import { buildExecutableSql, formatExecutionError } from "../lib/execute-sql";
 import { auditSQL, auditExport, listAuditEvents, listSystemAuditEvents, type AuditEvent } from "../lib/audit";
 import { AUDIT_LOG_FETCH_LIMIT, AUDIT_LOG_DEFAULT_LIMIT } from "../../src/lib/constants";
 
-// Track active queries by queryId -> { pid, connectionDetails, email }
+// Query IDs are supplied by the client. Scope them to the original target.
 const activeQueries = new Map<string, { pid: number; details: ConnectionDetails; email: string }>();
 
 // Map an in-memory audit event to the wire AuditLogEntry. Fields absent on a given
@@ -35,14 +35,6 @@ function toAuditLogEntry(event: AuditEvent) {
     provider: 'provider' in event ? event.provider : '',
     ip: 'ip' in event ? event.ip : '',
   };
-}
-
-function getConnectionDetails(connectionId: string): ConnectionDetails {
-  const details = buildConnectionDetails(connectionId);
-  if (!details) {
-    throw new ConnectError("Connection not found", Code.NotFound);
-  }
-  return details;
 }
 
 async function withConnection<T>(
@@ -174,8 +166,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     }
     requirePermissions(user, req.connectionId, analysis.permissions, `execute query`);
 
-    const details = getConnectionDetails(req.connectionId);
-    const queryId = req.queryId;
+    const details = getConnectionDetails(req);
+    const queryKey = req.queryId && JSON.stringify([req.connectionId, details.database, req.queryId]);
     const client = createClient(details, user.email);
 
     const start = Date.now();
@@ -191,8 +183,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       const pidResult = await client`SELECT pg_backend_pid() as pid`;
       backendPid = pidResult[0]?.pid as number ?? 0;
 
-      if (queryId && backendPid) {
-        activeQueries.set(queryId, { pid: backendPid, details, email: user.email });
+      if (queryKey && backendPid) {
+        activeQueries.set(queryKey, { pid: backendPid, details, email: user.email });
       }
 
       // Set search_path if provided
@@ -294,8 +286,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       };
     } finally {
       // Clean up
-      if (queryId) {
-        activeQueries.delete(queryId);
+      if (queryKey && activeQueries.get(queryKey)?.pid === backendPid) {
+        activeQueries.delete(queryKey);
       }
       await client.end();
     }
@@ -314,7 +306,9 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       throw new ConnectError('Authentication required', Code.Unauthenticated);
     }
 
-    const queryInfo = activeQueries.get(req.queryId);
+    requireAnyPermission(user, req.connectionId);
+    const { database } = getConnectionDetails(req);
+    const queryInfo = activeQueries.get(JSON.stringify([req.connectionId, database, req.queryId]));
     if (!queryInfo) {
       return {
         cancelled: false,
@@ -355,7 +349,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const schemas = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -381,7 +375,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const tables = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -413,7 +407,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const columns = await withConnection(details, async (sql) => {
       // Use pg_attribute directly to support tables, views, AND materialized views
@@ -480,7 +474,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const metadata = await withConnection(details, async (sql) => {
       // Get metadata from pg_catalog for tables, views, and materialized views
@@ -553,7 +547,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const indexes = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -602,7 +596,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const result = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -694,7 +688,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const triggers = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -750,7 +744,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const policies = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -803,7 +797,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const grants = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -838,7 +832,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const materializedViews = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -866,7 +860,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const functions = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -906,7 +900,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const procedures = await withConnection(details, async (sql) => {
       const rows = await sql`
@@ -947,7 +941,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const metadata = await withConnection(details, async (sql) => {
       // Get function/procedure metadata and definition
@@ -1018,7 +1012,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     const dependencies = await withConnection(details, async (sql) => {
       const filterByArgs = req.arguments !== undefined && req.arguments !== '';
@@ -1130,7 +1124,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requireAnyPermission(user, req.connectionId);
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
     const isAdmin = user ? hasPermission(user.email, req.connectionId, 'admin') : false;
     const userAppName = user ? formatAppName(user.email) : null;
 
@@ -1196,11 +1190,13 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const user = await getUserFromContext(context.values);
     requirePermission(user, req.connectionId, 'admin', 'terminate session');
 
-    const details = getConnectionDetails(req.connectionId);
+    const details = getConnectionDetails(req);
 
     try {
       const result = await withConnection(details, async (sql) => {
-        const rows = await sql`SELECT pg_terminate_backend(${req.pid}) as success`;
+        const rows = await sql`SELECT pg_terminate_backend(pid) as success
+          FROM pg_catalog.pg_stat_activity
+          WHERE pid = ${req.pid} AND datname = current_database()`;
         return rows[0]?.success as boolean;
       }, user?.email);
 
@@ -1220,7 +1216,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
 
     const user = await getUserFromContext(context.values);
     requirePermission(user, req.connectionId, 'admin', 'view audit log');
-    getConnectionDetails(req.connectionId);
+    getConnectionDetails(req);
 
     const limit = req.limit > 0 ? Math.min(req.limit, AUDIT_LOG_FETCH_LIMIT) : AUDIT_LOG_DEFAULT_LIMIT;
     const entries = listAuditEvents(req.connectionId, limit).map(toAuditLogEntry);
@@ -1256,12 +1252,9 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       throw new ConnectError('Authentication required', Code.Unauthenticated);
     }
 
-    const conn = getConnectionById(req.connectionId);
-    if (!conn) {
-      throw new ConnectError("Connection not found", Code.NotFound);
-    }
-
-    auditExport(user.email, req.connectionId, conn.database, req.sql, req.rowCount, req.format);
+    requirePermission(user, req.connectionId, 'export', 'export results');
+    const { database } = getConnectionDetails(req);
+    auditExport(user.email, req.connectionId, database, req.sql, req.rowCount, req.format);
 
     return {};
   },

@@ -16,7 +16,7 @@ id = "prod"
 name = "Prod"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 lazy = true
 
@@ -25,7 +25,7 @@ id = "staging"
 name = "Staging"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 lazy = true
 `
@@ -220,6 +220,20 @@ connections = ["prod"]
     await expect(call(p, 'query', { connection: 'staging', sql: 'SELECT 1' })).rejects.toThrow(/not found or not accessible/)
   })
 
+  it('applies connection caps before listing databases', async () => {
+    const p = await principal('tok-roprod')
+    const result = await call(p, 'list_databases', { connection: 'prod' })
+    expect(JSON.parse(result.content[0].text)).toEqual({ databases: ['postgres'] })
+    await expect(call(p, 'list_databases', { connection: 'staging' })).rejects.toThrow(/not found or not accessible/)
+  })
+
+  it.each(['list_objects', 'describe_table', 'query', 'explain_query'])('checks the database for %s', async name => {
+    const p = await principal('tok-pure')
+    await expect(call(p, name, {
+      connection: 'prod', database: 'other', schema: 'public', table: 'orders', sql: 'SELECT 1',
+    })).rejects.toThrow(/not allowed/)
+  })
+
   it('rejects an unknown tool', async () => {
     const p = await principal('tok-pure')
     await expect(call(p, 'frobnicate', {})).rejects.toThrow(/Unknown tool/)
@@ -234,7 +248,7 @@ describe('selectToolNames', () => {
   })
 
   it('exposes discovery tools when a connection is accessible', () => {
-    expect(selectToolNames(true, perms())).toEqual(['list_connections', 'list_objects', 'describe_table'])
+    expect(selectToolNames(true, perms())).toEqual(['list_connections', 'list_databases', 'list_objects', 'describe_table'])
   })
 
   it('a read-only agent sees query/explain but not write/ddl', () => {

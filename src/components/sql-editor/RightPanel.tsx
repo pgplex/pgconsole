@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { cn } from '@/lib/utils'
 import { Chat } from './Chat'
 import { ContextPanel } from './ContextPanel'
@@ -11,7 +12,7 @@ interface RightPanelProps {
   width: number
   activeTab: PanelTab
   onActiveTabChange: (tab: PanelTab) => void
-  connectionId: string
+  target: DatabaseTarget
   selectedObject: SelectedObject | null
   onInsertSQL: (sql: string) => void
   onRunSQL: (sql: string) => void
@@ -21,7 +22,7 @@ interface RightPanelProps {
   onInitialPromptProcessed?: () => void
 }
 
-export function RightPanel({ open, onClose, width, activeTab, onActiveTabChange, connectionId, selectedObject, onInsertSQL, onRunSQL, onViewSchema, selectedSchema, initialPrompt, onInitialPromptProcessed }: RightPanelProps) {
+export function RightPanel({ open, onClose, width, activeTab, onActiveTabChange, target, selectedObject, onInsertSQL, onRunSQL, onViewSchema, selectedSchema, initialPrompt, onInitialPromptProcessed }: RightPanelProps) {
   if (!open) {
     return null
   }
@@ -66,9 +67,9 @@ export function RightPanel({ open, onClose, width, activeTab, onActiveTabChange,
       </div>
       <div className="flex-1 flex flex-col min-h-0">
         {activeTab === 'context' ? (
-          <ContextPanel connectionId={connectionId} selectedObject={selectedObject} onViewSchema={onViewSchema} />
+          <ContextPanel target={target} selectedObject={selectedObject} onViewSchema={onViewSchema} />
         ) : (
-          <Chat connectionId={connectionId} onInsertSQL={onInsertSQL} onRunSQL={onRunSQL} selectedSchema={selectedSchema} initialPrompt={initialPrompt} onInitialPromptProcessed={onInitialPromptProcessed} />
+          <Chat target={target} onInsertSQL={onInsertSQL} onRunSQL={onRunSQL} selectedSchema={selectedSchema} initialPrompt={initialPrompt} onInitialPromptProcessed={onInitialPromptProcessed} />
         )}
       </div>
     </div>

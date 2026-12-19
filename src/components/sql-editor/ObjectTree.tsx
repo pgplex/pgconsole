@@ -28,7 +28,6 @@ interface ObjectTreeProps {
   onViewSchema: (schema: string, objectName: string, objectType: ObjectType, args?: string) => void
   onGenerateSQL?: (schema: string, objectName: string, objectType: ObjectType, sqlType: 'select' | 'insert' | 'update' | 'delete' | 'create_table' | 'alter_add_column') => void
   schema: string
-  connectionId: string
 }
 
 function highlightMatch(text: string, query: string) {
@@ -44,7 +43,7 @@ function highlightMatch(text: string, query: string) {
   )
 }
 
-type ObjectSectionProps = Omit<ObjectTreeProps, 'tables' | 'views' | 'materializedViews' | 'functions' | 'procedures' | 'connectionId'> & {
+type ObjectSectionProps = Omit<ObjectTreeProps, 'tables' | 'views' | 'materializedViews' | 'functions' | 'procedures'> & {
   title: string
   icon: LucideIcon
   objects: NamedObject[]

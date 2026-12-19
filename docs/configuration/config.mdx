@@ -55,7 +55,7 @@ id = "local"
 name = "Local Dev"
 host = "localhost"
 port = 5432
-database = "postgres"
+databases = ["postgres"]
 username = "postgres"
 password = "postgres"
 ssl_mode = "prefer"
@@ -65,7 +65,7 @@ id = "production"
 name = "Production DB"
 host = "db.example.com"
 port = 5432
-database = "app"
+databases = ["app"]
 username = "readonly"
 password = "secret"
 ssl_mode = "verify-full"
@@ -223,7 +223,28 @@ color = "#ef4444"
 
 ## Connections
 
-Database connections. Repeat for multiple connections.
+Each `[[connections]]` entry defines a PostgreSQL login and the databases available through it.
+
+<Warning>
+**Breaking configuration change.** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection before upgrading. Keep the connection ID to preserve existing IAM rules.
+</Warning>
+
+| Configuration | Behavior | Initial database |
+| --- | --- | --- |
+| `databases = ["myapp"]` | Open a single database without a picker | `myapp` |
+| `databases = ["myapp", "billing"]` | Switch between the listed names | `myapp` |
+| `databases = ["*"]` | Discover databases that allow connections and grant the login `CONNECT` | `postgres` |
+
+Use the sidebar to search and switch databases. Refresh to discover newly accessible databases. Each database has its own SQL tabs, results and schema metadata. PostgreSQL checks access when pgconsole opens a connection.
+
+Set `default_database` to override the initial database used by the editor, startup tests, health checks and discovery. For an explicit list, the default must be in the list. For example, if your login cannot connect to `postgres`, use an accessible database for discovery.
+
+```toml
+databases = ["*"]
+default_database = "myapp"
+```
+
+**Access control.** All databases exposed through one connection share its [IAM rules](/features/database-access-control), including grants matching `connection = "*"`. Wildcard discovery extends those grants to newly accessible databases. Use separate connections for different permissions.
 
 <Note>
 If connecting to a database on your host machine from Docker, use `host.docker.internal` instead of `localhost`.
@@ -235,7 +256,8 @@ If connecting to a database on your host machine from Docker, use `host.docker.i
 | `name` | Display name | Yes | |
 | `host` | PostgreSQL host | Yes | |
 | `port` | PostgreSQL port | | `5432` |
-| `database` | Database name | Yes | |
+| `databases` | Non-empty list of unique names or `["*"]` alone | Yes | |
+| `default_database` | Initial database | | First list entry or `postgres` for discovery |
 | `username` | Database user | Yes | |
 | `password` | Database password | | |
 | `ssl_mode` | `disable`, `prefer`, `require`, or `verify-full` | | `prefer` |
@@ -254,7 +276,7 @@ id = "production"
 name = "Production DB"
 host = "db.example.com"
 port = 5432
-database = "app"
+databases = ["app"]
 username = "readonly"
 password = "secret"
 ssl_mode = "verify-full"

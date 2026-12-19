@@ -1,10 +1,11 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import type { ObjectType } from './ObjectTree'
 import { TableSchemaContent } from './schema/TableSchemaContent'
 import { ViewSchemaContent } from './schema/ViewSchemaContent'
 import { FunctionSchemaContent } from './schema/FunctionSchemaContent'
 
 interface SchemaTabContentProps {
-  connectionId: string
+  target: DatabaseTarget
   schema: string
   table: string
   objectType?: ObjectType
@@ -15,7 +16,7 @@ interface SchemaTabContentProps {
 }
 
 export function SchemaTabContent({
-  connectionId,
+  target,
   schema,
   table,
   objectType,
@@ -27,7 +28,7 @@ export function SchemaTabContent({
   if (objectType === 'function' || objectType === 'procedure') {
     return (
       <FunctionSchemaContent
-        connectionId={connectionId}
+        target={target}
         schema={schema}
         name={table}
         objectType={objectType}
@@ -41,7 +42,7 @@ export function SchemaTabContent({
   if (objectType === 'view' || objectType === 'materialized_view') {
     return (
       <ViewSchemaContent
-        connectionId={connectionId}
+        target={target}
         schema={schema}
         view={table}
         objectType={objectType}
@@ -52,7 +53,7 @@ export function SchemaTabContent({
 
   return (
     <TableSchemaContent
-      connectionId={connectionId}
+      target={target}
       schema={schema}
       table={table}
       onNewQuery={onNewQuery}

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { buildEditorUrl } from '@/lib/url'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Download, ScrollText } from 'lucide-react'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
@@ -400,6 +401,7 @@ function EntriesPanel({
 
 export default function AuditLog({ connectionId }: AuditLogProps) {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const isOwner = useOwner()
   const { data: connections, isLoading, error } = useConnections()
   const { hasAdmin } = useConnectionPermissions(connectionId)
@@ -483,7 +485,7 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
       <div className="p-8">
         <Button
           variant="ghost"
-          onClick={() => navigate(`/?connectionId=${connectionId}`)}
+          onClick={() => navigate(buildEditorUrl({ connectionId, database: searchParams.get('database') ?? undefined }))}
           className="-ml-2 mb-4"
         >
           <ArrowLeft />
@@ -513,7 +515,7 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
               <Label htmlFor="audit-connection">Connection</Label>
               <Select
                 value={connectionId}
-                onValueChange={(id) => navigate(`/audit-log?connectionId=${id}`)}
+                onValueChange={(id) => id && navigate(`/audit-log?connectionId=${encodeURIComponent(id)}`)}
               >
                 <SelectTrigger id="audit-connection">
                   <SelectValue placeholder="Select connection" />

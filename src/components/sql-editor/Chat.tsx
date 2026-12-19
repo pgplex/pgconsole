@@ -1,3 +1,6 @@
+import { getAISettings, saveAISettings, type SchemaMode } from '@/lib/ai/settings'
+import type { DatabaseTarget } from '@/lib/database-target'
+import { useSchemas } from '@/hooks/useQuery'
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard, Check, Sparkles, ChevronDown, Database, ArrowLeftToLine, Play, Eraser, Send } from 'lucide-react'
@@ -8,7 +11,7 @@ import { Sheet, SheetTrigger, SheetBackdrop, SheetPopup, SheetTitle, SheetHeader
 import { RadioGroup, RadioGroupItem } from '../ui/radio-group'
 import { Checkbox } from '../ui/checkbox'
 import { Tooltip, TooltipTrigger, TooltipPopup } from '../ui/tooltip'
-import { aiClient, queryClient } from '@/lib/connect-client'
+import { aiClient } from '@/lib/connect-client'
 import { tokenize, parseSql } from '@/lib/sql'
 import { SYNTAX_CORRECTION } from '@/lib/ai/prompts'
 import ReactMarkdown from 'react-markdown'
@@ -24,44 +27,12 @@ interface Message {
 }
 
 interface ChatProps {
-  connectionId: string
+  target: DatabaseTarget
   onInsertSQL: (sql: string) => void
   onRunSQL: (sql: string) => void
   selectedSchema?: string // Current selected schema from the UI
   initialPrompt?: { sql: string; action: 'explain' } | null // Initial prompt to start conversation
   onInitialPromptProcessed?: () => void // Callback when initial prompt is processed
-}
-
-const AI_STORAGE_KEY = 'pgconsole-ai'
-
-type SchemaMode = 'current' | 'all' | 'custom'
-
-interface PersistedConnectionAISettings {
-  provider: string
-  schemaMode: SchemaMode
-  customSchemas: string[]
-}
-
-interface PersistedAISettings {
-  byConnection: Record<string, PersistedConnectionAISettings>
-}
-
-function loadAISettingsFromStorage(): PersistedAISettings {
-  try {
-    const stored = localStorage.getItem(AI_STORAGE_KEY)
-    if (!stored) return { byConnection: {} }
-    return JSON.parse(stored)
-  } catch {
-    return { byConnection: {} }
-  }
-}
-
-function saveAISettingsToStorage(settings: PersistedAISettings) {
-  try {
-    localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(settings))
-  } catch {
-    // Ignore storage errors
-  }
 }
 
 // Truncate SQL for display in chat (keeps full SQL for API)
@@ -104,41 +75,26 @@ function abbreviateModelName(name: string, model: string): string {
   return name
 }
 
-export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, initialPrompt, onInitialPromptProcessed }: ChatProps) {
+export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPrompt, onInitialPromptProcessed }: ChatProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [schemaDrawerOpen, setSchemaDrawerOpen] = useState(false)
+  const [settings] = useState(() => getAISettings(target))
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [conversationMode, setConversationMode] = useState<'generate' | 'explain'>('generate')
 
-  const [selectedProvider, setSelectedProvider] = useState<string>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[connectionId]?.provider ?? ''
-  })
-
-  const [schemaMode, setSchemaMode] = useState<SchemaMode>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[connectionId]?.schemaMode ?? 'current'
-  })
-
-  const [customSchemas, setCustomSchemas] = useState<string[]>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[connectionId]?.customSchemas ?? []
-  })
+  const [selectedProvider, setSelectedProvider] = useState(settings?.provider ?? '')
+  const [schemaMode, setSchemaMode] = useState<SchemaMode>(settings?.schemaMode ?? 'current')
+  const [customSchemas, setCustomSchemas] = useState<string[]>(settings?.customSchemas ?? [])
 
   const { data: providersData, isLoading: isLoadingProviders } = useQuery({
     queryKey: ['ai', 'providers'],
     queryFn: () => aiClient.listAIProviders({}),
   })
 
-  const { data: schemasData } = useQuery({
-    queryKey: ['schemas', connectionId],
-    queryFn: () => queryClient.getSchemas({ connectionId }),
-  })
-
+  const { data: availableSchemas = [] } = useSchemas(target)
   const providers = providersData?.providers ?? []
-  const availableSchemas = schemasData?.schemas ?? []
 
   // Auto-select first provider if none selected
   useEffect(() => {
@@ -149,14 +105,8 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
 
   // Persist AI settings to storage
   useEffect(() => {
-    const settings = loadAISettingsFromStorage()
-    settings.byConnection[connectionId] = {
-      provider: selectedProvider,
-      schemaMode,
-      customSchemas,
-    }
-    saveAISettingsToStorage(settings)
-  }, [selectedProvider, schemaMode, customSchemas, connectionId])
+    saveAISettings(target, { provider: selectedProvider, schemaMode, customSchemas })
+  }, [selectedProvider, schemaMode, customSchemas, target])
 
   // Memoize custom schemas for deep comparison in effect
   const customSchemasKey = useMemo(
@@ -170,7 +120,7 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
     setMessages([])
     setSessionId(null)
     setConversationMode('generate')
-  }, [connectionId, selectedProvider, schemaMode, customSchemasKey])
+  }, [target, selectedProvider, schemaMode, customSchemasKey])
 
   // Handle initial prompt (e.g., from "Explain with AI")
   useEffect(() => {
@@ -209,7 +159,7 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
 
         try {
           const response = await aiClient.explainSQL({
-            connectionId,
+            ...target,
             providerId: selectedProvider,
             sql: initialPrompt.sql,
             schemas,
@@ -255,7 +205,7 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
     return () => {
       cancelled = true
     }
-  }, [initialPrompt, selectedProvider, connectionId, schemaMode, selectedSchema, availableSchemas, customSchemas, onInitialPromptProcessed])
+  }, [initialPrompt, selectedProvider, target, schemaMode, selectedSchema, availableSchemas, customSchemas, onInitialPromptProcessed])
 
   // Compute schemas to send to AI
   const schemasToSend = (() => {
@@ -306,7 +256,7 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
       if (conversationMode === 'explain') {
         // Use explainSQL endpoint for explanation conversations
         const response = await aiClient.explainSQL({
-          connectionId,
+          ...target,
           providerId: selectedProvider,
           sql: userMessage.content,
           schemas: schemasToSend,
@@ -335,7 +285,7 @@ export function Chat({ connectionId, onInsertSQL, onRunSQL, selectedSchema, init
 
         for (let attempt = 0; attempt <= MAX_AUTO_RETRIES; attempt++) {
           const response = await aiClient.generateSQL({
-            connectionId,
+            ...target,
             providerId: selectedProvider,
             prompt,
             schemas: schemasToSend,

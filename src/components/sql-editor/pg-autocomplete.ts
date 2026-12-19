@@ -305,15 +305,15 @@ function resolveTableAlias(sql: string, alias: string): string | null {
 
 // Fetch columns on-demand and update schemaStore
 async function ensureColumns(schema: string, table: string): Promise<void> {
-  const connectionId = schemaStore.getConnectionId()
-  if (!connectionId) return
+  const target = schemaStore.getTarget()
+  if (!target) return
 
   const cached = schemaStore.getColumns(schema, table)
   if (cached) return
 
   try {
-    const response = await rpcClient.getColumns({ connectionId, schema, table })
-    schemaStore.setColumns(schema, table, response.columns)
+    const response = await rpcClient.getColumns({ ...target, schema, table })
+    if (schemaStore.getTarget() === target) schemaStore.setColumns(schema, table, response.columns)
   } catch {
     // Ignore fetch errors
   }

@@ -12,7 +12,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { CallToolRequestSchema, ListToolsRequestSchema, ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import { getConnections, getAgentByToken, type AgentConfig } from './lib/config'
-import { withConnection, buildConnectionDetails, type ConnectionDetails } from './lib/db'
+import { withConnection, getConnectionDetails, isMultiDatabase, listDatabases, type ConnectionDetails } from './lib/db'
 import { getAgentPermissions, type Permission } from './lib/iam'
 import { detectRequiredPermissions } from './lib/sql-permissions'
 import { buildExecutableSql, formatExecutionError } from './lib/execute-sql'
@@ -118,6 +118,10 @@ const requires = (permission: Permission): Pick<ToolDef, 'visible' | 'permission
 })
 
 const connectionProp = { connection: { type: 'string', description: 'Connection ID (from list_connections)' } }
+const targetProps = {
+  ...connectionProp,
+  database: { type: 'string', description: 'Exact name from list_databases. Omit to use the configured default.' },
+}
 
 const TOOLS: ToolDef[] = [
   {
@@ -128,13 +132,24 @@ const TOOLS: ToolDef[] = [
     handler: listConnections,
   },
   {
+    name: 'list_databases',
+    description: 'List databases available through a connection.',
+    inputSchema: { type: 'object', properties: connectionProp, required: ['connection'], additionalProperties: false },
+    visible: (a) => a.hasConnection,
+    handler: async (principal, args) => {
+      const connection = reqStr(args, 'connection')
+      requireAny(principal, connection)
+      return { databases: await listDatabases(connection, principal.auditActor) }
+    },
+  },
+  {
     name: 'list_objects',
     description:
       'Browse a connection\'s catalog. Omit `schema` to list schemas with object counts. With `schema`, returns a paginated, filterable list of tables/views (name, kind, estimated rows, size, comment). Navigate top-down; pass the `nextCursor` from a prior response as `cursor` to fetch the next page.',
     inputSchema: {
       type: 'object',
       properties: {
-        ...connectionProp,
+        ...targetProps,
         schema: { type: 'string', description: 'Schema name. Omit to list schemas.' },
         kind: { type: 'string', enum: ['table', 'view', 'materialized_view'], description: 'Filter by object kind.' },
         nameFilter: { type: 'string', description: 'Case-insensitive substring match on object name.' },
@@ -152,7 +167,7 @@ const TOOLS: ToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...connectionProp,
+        ...targetProps,
         schema: { type: 'string', description: 'Schema name.' },
         table: { type: 'string', description: 'Table or view name.' },
       },
@@ -169,7 +184,7 @@ const TOOLS: ToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...connectionProp,
+        ...targetProps,
         sql: { type: 'string', description: 'A single SELECT statement (without the EXPLAIN prefix).' },
         analyze: { type: 'boolean', description: 'Run the statement and report actual timing (EXPLAIN ANALYZE).' },
         buffers: { type: 'boolean', description: 'Include buffer usage (requires analyze on most servers).' },
@@ -187,7 +202,7 @@ const TOOLS: ToolDef[] = [
     inputSchema: {
       type: 'object',
       properties: {
-        ...connectionProp,
+        ...targetProps,
         sql: { type: 'string', description: 'A read-only statement, e.g. SELECT or SHOW.' },
         maxRows: {
           type: 'integer',
@@ -207,7 +222,7 @@ const TOOLS: ToolDef[] = [
     description: 'Run a data-modifying statement (INSERT / UPDATE / DELETE / COPY). Returns affected row count and any RETURNING rows.',
     inputSchema: {
       type: 'object',
-      properties: { ...connectionProp, sql: { type: 'string', description: 'An INSERT, UPDATE, DELETE, or COPY statement.' } },
+      properties: { ...targetProps, sql: { type: 'string', description: 'An INSERT, UPDATE, DELETE, or COPY statement.' } },
       required: ['connection', 'sql'],
       additionalProperties: false,
     },
@@ -219,7 +234,7 @@ const TOOLS: ToolDef[] = [
     description: 'Run a schema-changing statement (CREATE / ALTER / DROP / GRANT / REVOKE / ...).',
     inputSchema: {
       type: 'object',
-      properties: { ...connectionProp, sql: { type: 'string', description: 'A DDL statement.' } },
+      properties: { ...targetProps, sql: { type: 'string', description: 'A DDL statement.' } },
       required: ['connection', 'sql'],
       additionalProperties: false,
     },
@@ -314,17 +329,23 @@ async function listConnections(principal: Principal) {
       name: c.name,
       host: c.host,
       port: c.port,
-      database: c.database,
+      database: c.default_database,
+      multiDatabase: isMultiDatabase(c),
       permissions: [...perms],
     }))
   return { connections }
 }
 
+function toolTarget(connectionId: string, database: unknown) {
+  if (database === undefined) return getConnectionDetails({ connectionId })
+  if (typeof database !== 'string') throw new Error("'database' must be a string")
+  return getConnectionDetails({ connectionId, database })
+}
+
 async function listObjects(principal: Principal, args: Record<string, unknown>) {
   const connection = reqStr(args, 'connection')
   requireAny(principal, connection)
-  const details = buildConnectionDetails(connection)
-  if (!details) throw new McpError(ErrorCode.InvalidParams, 'Connection not found')
+  const details = toolTarget(connection, args.database)
 
   const schema = optStr(args, 'schema')
   const kind = optStr(args, 'kind')
@@ -395,8 +416,7 @@ async function listObjects(principal: Principal, args: Record<string, unknown>) 
 async function describeTable(principal: Principal, args: Record<string, unknown>) {
   const connection = reqStr(args, 'connection')
   requireAny(principal, connection)
-  const details = buildConnectionDetails(connection)
-  if (!details) throw new McpError(ErrorCode.InvalidParams, 'Connection not found')
+  const details = toolTarget(connection, args.database)
 
   const schema = reqStr(args, 'schema')
   const table = reqStr(args, 'table')
@@ -501,8 +521,7 @@ async function execute(principal: Principal, tool: string, expectedPerm: Permiss
   requireAccessible(have)
   requireOne(have, expectedPerm, tool)
 
-  const details = buildConnectionDetails(connection)
-  if (!details) throw new McpError(ErrorCode.InvalidParams, 'Connection not found')
+  const details = toolTarget(connection, args.database)
 
   const analysis = await detectRequiredPermissions(rawSql)
   if (analysis.statementCount === 0) {
@@ -563,8 +582,7 @@ async function explainQuery(principal: Principal, args: Record<string, unknown>,
   requireAccessible(have)
   requireOne(have, toolPermission(def), def.name)
 
-  const details = buildConnectionDetails(connection)
-  if (!details) throw new McpError(ErrorCode.InvalidParams, 'Connection not found')
+  const details = toolTarget(connection, args.database)
 
   const analysis = await detectRequiredPermissions(innerSql)
   // Postgres EXPLAIN only accepts SELECT among read statements (SHOW/SET/VACUUM/BEGIN are

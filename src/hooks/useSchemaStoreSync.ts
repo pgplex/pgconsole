@@ -1,15 +1,16 @@
+import { databaseKey, type DatabaseTarget } from '@/lib/database-target'
 import { useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { useSchemas, queryKeys } from './useQuery'
+import { useQueryClient, type Query } from '@tanstack/react-query'
+import { useSchemas } from './useQuery'
 import { schemaStore } from '../lib/schema-store'
 
-export function useSchemaStoreSync(connectionId: string, selectedSchema: string | null) {
+export function useSchemaStoreSync(target: DatabaseTarget, selectedSchema: string | null) {
   const queryClient = useQueryClient()
 
-  // Sync connection ID
+  // Clear the singleton autocomplete store before syncing the new target.
   useEffect(() => {
-    schemaStore.setConnection(connectionId)
-  }, [connectionId])
+    schemaStore.setTarget(target)
+  }, [target])
 
   // Sync selected schema
   useEffect(() => {
@@ -19,78 +20,40 @@ export function useSchemaStoreSync(connectionId: string, selectedSchema: string 
   }, [selectedSchema])
 
   // Fetch and sync schemas
-  const { data: schemas } = useSchemas(connectionId)
+  const { data: schemas } = useSchemas(target)
 
-  useEffect(() => {
-    if (schemas && schemas.length > 0) {
-      schemaStore.setSchemas(schemas)
-
-      // Pre-fetch tables, functions, and procedures for all schemas
-      for (const schema of schemas) {
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.tables(connectionId, schema),
-        })
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.functions(connectionId, schema),
-        })
-        queryClient.prefetchQuery({
-          queryKey: queryKeys.procedures(connectionId, schema),
-        })
-      }
-    }
-  }, [schemas, connectionId, queryClient])
-
-  // Sync tables, functions, and procedures as they load
   useEffect(() => {
     if (!schemas) return
+    schemaStore.setSchemas(schemas)
+    const key = databaseKey(target)
+    const cache = queryClient.getQueryCache()
 
-    const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-      if (event.type === 'updated' && event.query.state.status === 'success') {
-        const queryKey = event.query.queryKey as string[]
-
-        // Check if this is a tables query
-        if (queryKey[1] === 'tables' && queryKey[2] === connectionId) {
-          const schema = queryKey[3] as string
-          const tables = event.query.state.data as Array<{ name: string; type: string }>
-          if (tables) {
-            schemaStore.setTables(schema, tables)
-            if (tables.length > 0) {
-              schemaStore.setLoaded(true)
-            }
-          }
+    function sync(query: Query) {
+      const [scope, kind, db, schema, table] = query.queryKey as string[]
+      if (scope !== 'query' || db !== key || query.state.status !== 'success') return
+      const data = query.state.data
+      switch (kind) {
+        case 'tables': {
+          const tables = data as Parameters<typeof schemaStore.setTables>[1]
+          schemaStore.setTables(schema, tables)
+          if (tables.length > 0) schemaStore.setLoaded(true)
+          break
         }
-
-        // Check if this is a functions query
-        if (queryKey[1] === 'functions' && queryKey[2] === connectionId) {
-          const schema = queryKey[3] as string
-          const functions = event.query.state.data as Array<{ name: string; arguments: string; returnType: string }>
-          if (functions) {
-            schemaStore.setFunctions(schema, functions, 'function')
-          }
-        }
-
-        // Check if this is a procedures query
-        if (queryKey[1] === 'procedures' && queryKey[2] === connectionId) {
-          const schema = queryKey[3] as string
-          const procedures = event.query.state.data as Array<{ name: string; arguments: string }>
-          if (procedures) {
-            schemaStore.setFunctions(schema, procedures, 'procedure')
-          }
-        }
-
-        // Check if this is a columns query
-        if (queryKey[1] === 'columns' && queryKey[2] === connectionId) {
-          const schema = queryKey[3] as string
-          const table = queryKey[4] as string
-          const columns = event.query.state.data as Array<{ name: string; type: string; nullable: boolean }>
-          if (columns) {
-            schemaStore.setColumns(schema, table, columns)
-          }
-        }
+        case 'functions':
+        case 'procedures':
+          schemaStore.setFunctions(schema, data as Parameters<typeof schemaStore.setFunctions>[1],
+            kind === 'functions' ? 'function' : 'procedure')
+          break
+        case 'columns':
+          schemaStore.setColumns(schema, table, data as Parameters<typeof schemaStore.setColumns>[2])
+          break
       }
+    }
+
+    // Rehydrate from prior visits. Let the sidebar hooks own fetching and their query functions.
+    cache.getAll().forEach(sync)
+    return cache.subscribe(event => {
+      if (event.type === 'updated') sync(event.query)
     })
-
-    return () => unsubscribe()
-  }, [schemas, connectionId, queryClient])
-
+  }, [schemas, target, queryClient])
 }

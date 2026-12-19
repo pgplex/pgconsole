@@ -1,3 +1,4 @@
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { ChevronDown, Activity } from 'lucide-react'
 import { EditorTabs } from './EditorTabs'
@@ -22,7 +23,7 @@ import { schemaStore } from '@/lib/schema-store'
 
 interface EditorAreaProps {
   editorTabs: ReturnType<typeof useEditorTabs>
-  connectionId: string
+  target: DatabaseTarget
   selectedSchema: string | null
   rightPanelOpen: boolean
   onRightPanelToggle: () => void
@@ -33,7 +34,7 @@ interface EditorAreaProps {
   onViewSchema: (schema: string, objectName: string, objectType: ObjectType, args?: string) => void
 }
 
-export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPanelOpen, onRightPanelToggle, onEditorReady, selectedObject, onGenerateSQL, onExplainWithAI, onViewSchema }: EditorAreaProps) {
+export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen, onRightPanelToggle, onEditorReady, selectedObject, onGenerateSQL, onExplainWithAI, onViewSchema }: EditorAreaProps) {
   const {
     tabs,
     activeTab,
@@ -56,7 +57,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
   const queryClient = useQueryClient()
   const executeSQL = useExecuteSQL()
   const cancelQuery = useCancelQuery()
-  const { hasExplain } = useConnectionPermissions(connectionId)
+  const { hasExplain } = useConnectionPermissions(target.connectionId)
   const editorRef = useRef<QueryEditorHandle>(null)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -68,12 +69,8 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       })
     }
   }, [onEditorReady])
-  const abortControllerRef = useRef<AbortController | null>(null)
-  const currentQueryIdRef = useRef<string | null>(null)
   const [cursorPosition, setCursorPosition] = useState<CursorPosition>({ line: 1, column: 1, offset: 0, length: 0 })
   const [isDragging, setIsDragging] = useState(false)
-  const [isCancelling, setIsCancelling] = useState(false)
-  const [executingPid, setExecutingPid] = useState<number | null>(null)
   const [processesOpen, setProcessesOpen] = useState(false)
   const [isRewriting, setIsRewriting] = useState(false)
   const [rewritingTooltipPos, setRewritingTooltipPos] = useState<number | null>(null)
@@ -125,21 +122,19 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
   }
 
   const handleExecute = async (sqlFromKeymap?: string) => {
-    if (!activeTab || activeTab.tab.type !== 'query') return
+    if (!activeTab || activeTab.tab.type !== 'query' || activeTab.isExecuting) return
 
     // Use SQL from keymap if provided, otherwise get from editor ref (for button click)
     const sql = sqlFromKeymap ?? editorRef.current?.getSqlToExecute() ?? activeTab.tab.content
     if (!sql.trim()) return
 
     // Create new abort controller for this execution
-    abortControllerRef.current = new AbortController()
-    const { signal } = abortControllerRef.current
+    const controller = new AbortController()
+    const { signal } = controller
 
     // Generate a unique query ID for this execution
     const queryId = `${activeTabId}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-    currentQueryIdRef.current = queryId
-
-    setTabExecuting(activeTabId, true)
+    setTabExecuting(activeTabId, true, { queryId, controller })
     editorRef.current?.setErrorLine(null)
     let ddlExecutedSuccessfully = false
 
@@ -166,11 +161,11 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
             : undefined
 
           const result = await executeSQL.mutateAsync({
-            connectionId,
+            target,
             sql: stmt,
-            queryId: currentQueryIdRef.current,
+            queryId,
             searchPath,
-            onPid: (pid) => setExecutingPid(pid),
+            onPid: (pid) => setTabExecuting(activeTabId, true, { queryId, controller, pid }),
           })
 
           if (result.error) {
@@ -228,7 +223,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
 
       // Refresh schema if any DDL statement executed successfully
       if (ddlExecutedSuccessfully) {
-        invalidateSchemaQueries(queryClient, connectionId)
+        invalidateSchemaQueries(queryClient, target)
       }
     } catch (err) {
       // If something went wrong before results could be set, show error and clear executing state
@@ -239,34 +234,19 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
         executionTime: 0,
         error: err instanceof Error ? err.message : 'Query execution failed',
       }], { isExecuting: false })
-    } finally {
-      abortControllerRef.current = null
-      currentQueryIdRef.current = null
-      setIsCancelling(false)
-      setExecutingPid(null)
     }
   }
 
-  const handleCancelQuery = useCallback(async () => {
-    setIsCancelling(true)
-
-    // Abort the local controller first for immediate UI feedback
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
+  const handleCancelQuery = async () => {
+    const running = activeTab?.runningQuery
+    if (!running) return
+    running.controller.abort()
+    try {
+      await cancelQuery.mutateAsync({ target, queryId: running.queryId })
+    } catch {
+      // The query may already have completed.
     }
-
-    // Also cancel on the backend
-    if (currentQueryIdRef.current) {
-      try {
-        await cancelQuery.mutateAsync({
-          connectionId,
-          queryId: currentQueryIdRef.current,
-        })
-      } catch {
-        // Ignore cancel errors - the query may have already completed
-      }
-    }
-  }, [connectionId, cancelQuery])
+  }
 
   const handleRefreshQuery = useCallback(async (sql: string) => {
     if (!activeTab || activeTab.tab.type !== 'query') return
@@ -362,7 +342,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       const schemas = selectedSchemaName ? [selectedSchemaName] : []
 
       const response = await aiClient.rewriteSQL({
-        connectionId,
+        ...target,
         providerId: selectedProvider,
         sql,
         schemas,
@@ -384,7 +364,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       setIsRewriting(false)
       setRewritingTooltipPos(null)
     }
-  }, [activeTab, connectionId, isRewriting])
+  }, [activeTab, target, isRewriting])
 
   const handleFixWithAI = useCallback(async (errorMessage: string, errorFrom: number) => {
     if (!activeTab || activeTab.tab.type !== 'query' || isRewriting) return
@@ -434,7 +414,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       const schemas = selectedSchemaName ? [selectedSchemaName] : []
 
       const response = await aiClient.fixSQL({
-        connectionId,
+        ...target,
         providerId: selectedProvider,
         sql,
         errorMessage,
@@ -457,7 +437,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       setIsRewriting(false)
       setRewritingTooltipPos(null)
     }
-  }, [activeTab, connectionId, isRewriting])
+  }, [activeTab, target, isRewriting])
 
 
   if (!activeTab) {
@@ -511,7 +491,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       {activeTab.tab.type === 'schema' ? (
         <div className="flex-1 min-h-0">
           <SchemaTabContent
-            connectionId={connectionId}
+            target={target}
             schema={activeTab.tab.schema}
             table={activeTab.tab.table}
             objectType={activeTab.tab.objectType}
@@ -678,10 +658,11 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
                 activeResultTabId={activeTab.activeResultTabId}
                 onResultTabChange={(resultTabId) => setActiveResultTab(activeTabId, resultTabId)}
                 isExecuting={activeTab.isExecuting}
-                isCancelling={isCancelling}
-                executingPid={executingPid}
+                onRowsChange={(id, update) => editorTabs.updateResultRows(activeTabId, id, update)}
+                isCancelling={activeTab.runningQuery?.controller.signal.aborted}
+                executingPid={activeTab.runningQuery?.pid}
                 onCancelQuery={handleCancelQuery}
-                connectionId={connectionId}
+                target={target}
                 onRefreshQuery={handleRefreshQuery}
               />
             </div>
@@ -691,7 +672,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
       <ProcessesModal
         open={processesOpen}
         onOpenChange={setProcessesOpen}
-        connectionId={connectionId}
+        target={target}
       />
     </div>
   )

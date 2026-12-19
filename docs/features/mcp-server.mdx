@@ -73,8 +73,11 @@ Available whenever the agent can access at least one connection.
 | Tool | Description |
 |------|-------------|
 | `list_connections` | Connections the agent can access, with the IAM permissions granted on each |
+| `list_databases` | Available database names for a given `connection` ID |
 | `list_objects` | Browse a connection's catalog. Omit `schema` to list schemas with counts; with `schema`, returns a paginated, filterable list of tables/views (name, kind, estimated rows, size, comment) |
 | `describe_table` | Full detail for one table/view: columns, primary/foreign keys, indexes, constraints, and comments |
+
+The `database` returned by `list_connections` is the default. If `multiDatabase` is true, call `list_databases` with the connection ID. Pass the exact `database` name to `list_objects`, `describe_table` or any execution tool to select it. Omitting it uses the configured default. The same connection permissions and agent caps apply to all databases.
 
 `list_objects` is paginated (pass the response's `nextCursor` back as `cursor`) and filterable (`nameFilter`), so agents navigate large schemas top-down instead of pulling a full dump.
 
