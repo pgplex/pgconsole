@@ -83,6 +83,33 @@ interface RunningQuery {
   queryId: string
   controller: AbortController
   pid?: number
+  cancellation?: 'pending' | 'failed'
+}
+
+export type RunningQueryUpdate = Pick<RunningQuery, 'pid' | 'cancellation'>
+
+// PID and cancellation responses may arrive in either order, even after the tab starts another query.
+export function applyRunningQueryUpdate(tabs: TabState[], queryId: string, update: RunningQueryUpdate) {
+  return tabs.map(t => t.runningQuery?.queryId === queryId
+    ? { ...t, runningQuery: { ...t.runningQuery, ...update } }
+    : t)
+}
+
+export async function cancelRunningQuery(
+  query: RunningQuery,
+  cancel: (queryId: string) => Promise<{ cancelled: boolean }>,
+  update: (queryId: string, change: RunningQueryUpdate) => void,
+) {
+  if (query.cancellation === 'pending') return
+  // Stop later statements but keep the current result stream open until SQL finishes.
+  query.controller.abort()
+  update(query.queryId, { cancellation: 'pending' })
+  try {
+    const { cancelled } = await cancel(query.queryId)
+    update(query.queryId, { cancellation: cancelled ? undefined : 'failed' })
+  } catch {
+    update(query.queryId, { cancellation: 'failed' })
+  }
 }
 
 export interface TabState {
@@ -364,6 +391,10 @@ export function useEditorTabs(workspace: string, connectionsReady: boolean) {
     )
   }, [setTabs])
 
+  const updateRunningQuery = useCallback((queryId: string, update: RunningQueryUpdate) => {
+    setTabs(prev => applyRunningQueryUpdate(prev, queryId, update))
+  }, [setTabs])
+
   const setEditorHeight = useCallback((id: string, height: number) => {
     setTabs((prev) =>
       prev.map((t) => (t.tab.id === id ? { ...t, editorHeight: height } : t))
@@ -457,6 +488,7 @@ export function useEditorTabs(workspace: string, connectionsReady: boolean) {
     setActiveResultTab,
     updateResultRows,
     setTabExecuting,
+    updateRunningQuery,
     setEditorHeight,
     setFoldedRanges,
     getFoldedRanges,

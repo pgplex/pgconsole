@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MutationObserver, QueryClient } from '@tanstack/react-query'
 import { getAISettings, migrateAISettings, saveAISettings } from '@/lib/ai/settings'
 import { databaseKey } from '@/lib/database-target'
 import { loadWorkspaces, migrateWorkspaces, saveWorkspaceChanges } from '@/components/sql-editor/hooks/editor-storage'
-import { applyRowUpdate, type ResultTab } from '@/components/sql-editor/hooks/useEditorTabs'
+import {
+  applyRowUpdate, applyRunningQueryUpdate, cancelRunningQuery, type ResultTab, type RunningQueryUpdate, type TabState,
+} from '@/components/sql-editor/hooks/useEditorTabs'
 
 const connection = { id: 'prod', database: 'billing', multiDatabase: true }
 const target = { connectionId: 'prod', database: 'billing' }
@@ -153,5 +156,64 @@ describe('staged commits', () => {
     const failed = applyRowUpdate(applyRowUpdate(result, 'commit'), 'failure')
     expect(failed.displayRows).toBe(result.displayRows)
     expect(applyRowUpdate(failed, rows => rows.slice(1)).displayRows).toHaveLength(2)
+  })
+})
+
+describe('query cancellation', () => {
+  const runningTab = (id: string): TabState => ({
+    tab: { type: 'query', id, name: id, content: 'SELECT 1' },
+    runningQuery: { queryId: id, controller: new AbortController() },
+    isExecuting: true, resultTabs: [], activeResultTabId: null, editorHeight: 0,
+  })
+
+  it('keeps overlapping cancellations and retries independent across tabs', async () => {
+    let tabs = [runningTab('a'), runningTab('b')]
+    const update = (id: string, change: RunningQueryUpdate) => {
+      tabs = applyRunningQueryUpdate(tabs, id, change)
+    }
+    const a = Promise.withResolvers<{ cancelled: boolean }>()
+    const b = Promise.withResolvers<{ cancelled: boolean }>()
+    const retry = Promise.withResolvers<{ cancelled: boolean }>()
+    const request = vi.fn()
+      .mockReturnValueOnce(a.promise)
+      .mockReturnValueOnce(b.promise)
+      .mockReturnValueOnce(retry.promise)
+    // Both tabs share a mutation observer, which exposes only the latest request's status.
+    const observer = new MutationObserver<{ cancelled: boolean }, Error, string>(new QueryClient(), { mutationFn: request })
+    const cancel = (index: number) => cancelRunningQuery(tabs[index].runningQuery!, observer.mutate, update)
+    const states = () => tabs.map(t => t.runningQuery?.cancellation)
+
+    const first = cancel(0)
+    expect(states()).toEqual(['pending', undefined])
+    expect(tabs[1].runningQuery?.controller.signal.aborted).toBe(false)
+    const second = cancel(1)
+    update('a', { pid: 42 })
+    expect(states()).toEqual(['pending', 'pending'])
+    await cancel(0)
+    expect(request).toHaveBeenCalledTimes(2)
+
+    a.resolve({ cancelled: false })
+    await first
+    expect(states()).toEqual(['failed', 'pending'])
+    const retried = cancel(0)
+    expect(states()).toEqual(['pending', 'pending'])
+    b.reject(new Error('connection failed'))
+    await second
+    expect(states()).toEqual(['pending', 'failed'])
+    retry.resolve({ cancelled: true })
+    await retried
+    expect(states()).toEqual([undefined, 'failed'])
+    expect(tabs[0].runningQuery?.pid).toBe(42)
+    expect(request.mock.calls.map(([id]) => id)).toEqual(['a', 'b', 'a'])
+  })
+
+  it('ignores late cancellation and PID updates after completion or a new execution', () => {
+    const tab = runningTab('a')
+    const finished = { ...tab, isExecuting: false, runningQuery: undefined }
+    const next = { ...tab, runningQuery: { queryId: 'next', controller: new AbortController() } }
+    for (const state of [finished, next]) {
+      expect(applyRunningQueryUpdate([state], 'a', { cancellation: 'failed' })[0]).toBe(state)
+      expect(applyRunningQueryUpdate([state], 'a', { pid: 42 })[0]).toBe(state)
+    }
   })
 })

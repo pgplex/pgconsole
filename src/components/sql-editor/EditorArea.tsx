@@ -11,7 +11,7 @@ import { Kbd } from '../ui/kbd'
 import { ResizeHandle } from '../ui/resize-handle'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from '../ui/menu'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
-import type { useEditorTabs, QueryResult } from './hooks/useEditorTabs'
+import { cancelRunningQuery, type useEditorTabs, type QueryResult } from './hooks/useEditorTabs'
 import type { SelectedObject } from './SQLEditorLayout'
 import type { ObjectType } from './ObjectTree'
 import { useQueryClient } from '@tanstack/react-query'
@@ -49,6 +49,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
     setTabResults,
     setActiveResultTab,
     setTabExecuting,
+    updateRunningQuery,
     setEditorHeight,
     setFoldedRanges,
     getFoldedRanges,
@@ -57,8 +58,6 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const queryClient = useQueryClient()
   const executeSQL = useExecuteSQL()
   const cancelQuery = useCancelQuery()
-  const cancellingThisQuery = !!activeTab?.runningQuery &&
-    cancelQuery.variables?.queryId === activeTab.runningQuery.queryId
   const { hasExplain } = useConnectionPermissions(target.connectionId)
   const editorRef = useRef<QueryEditorHandle>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -167,7 +166,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
             sql: stmt,
             queryId,
             searchPath,
-            onPid: (pid) => setTabExecuting(activeTabId, true, { queryId, controller, pid }),
+            onPid: (pid) => updateRunningQuery(queryId, { pid }),
           })
 
           if (result.error) {
@@ -242,14 +241,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const handleCancelQuery = async () => {
     const running = activeTab?.runningQuery
     if (!running) return
-    // Stop the remaining statements, but keep listening for the current result.
-    // Even after pg_cancel_backend succeeds the server must confirm how the SQL ended.
-    running.controller.abort()
-    try {
-      await cancelQuery.mutateAsync({ target, queryId: running.queryId })
-    } catch {
-      // The mutation exposes the failure below while the current query is still active.
-    }
+    await cancelRunningQuery(running, queryId => cancelQuery.mutateAsync({ target, queryId }), updateRunningQuery)
   }
 
   const handleRefreshQuery = useCallback(async (sql: string) => {
@@ -663,8 +655,8 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                 onResultTabChange={(resultTabId) => setActiveResultTab(activeTabId, resultTabId)}
                 isExecuting={activeTab.isExecuting}
                 onRowsChange={(id, update) => editorTabs.updateResultRows(activeTabId, id, update)}
-                isCancelling={cancellingThisQuery && cancelQuery.isPending}
-                cancelFailed={cancellingThisQuery && (cancelQuery.isError || cancelQuery.data?.cancelled === false)}
+                isCancelling={activeTab.runningQuery?.cancellation === 'pending'}
+                cancelFailed={activeTab.runningQuery?.cancellation === 'failed'}
                 executingPid={activeTab.runningQuery?.pid}
                 onCancelQuery={handleCancelQuery}
                 target={target}
