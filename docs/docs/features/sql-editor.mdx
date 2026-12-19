@@ -76,6 +76,18 @@ When changes are pending, a floating bar lets you **Preview** the generated SQL 
 
 ![Staged changes preview](/images/features/sql-editor/sql-editor-staged-changes.webp)
 
+### Import CSV
+
+Right-click an existing table in the schema browser and choose **Import data…**, or use the same action on the table's schema tab. You need `write` permission on the connection. PostgreSQL also checks the configured login's privileges, constraints, and row policies.
+
+1. **File** — Drop a UTF-8 CSV file up to 10 MiB or click **Choose file…**. Check the detected delimiter (comma, semicolon, tab, or pipe) and whether the first row is a header. The preview shows up to five data rows. Unquoted empty fields become SQL NULL. Quoted empty fields (`""`) stay empty strings.
+2. **Map columns** — pgconsole matches unique headers to identical table column names. Choose the CSV field for each remaining required column, marked with an asterisk. Without headers, select fields by position. Unmapped table columns use their defaults or NULL. PostgreSQL supplies identity and generated columns.
+3. **Review** — Check the connection, database, table, row count, and skipped CSV columns. The preview uses destination column names. Click **Import** with the displayed row count to upload the file and insert the mapped fields.
+
+The file stays in your browser until you confirm the import. The wizard only inserts new rows. A duplicate key or any other failed row rolls back the whole import. A data row number counts records starting at 1 after the optional header, even when a field contains line breaks. Choose **Edit mapping** to keep the file or **Change file** to load a corrected copy.
+
+Use **Cancel import** during insertion and wait for the result. If the connection drops and pgconsole cannot confirm the outcome, check the destination before retrying. Run your query again to see newly committed rows.
+
 ### Data Export
 
 To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, JSON, Excel, or SQL INSERT, and click **Export**. Use your browser's downloads list to track or cancel the transfer.

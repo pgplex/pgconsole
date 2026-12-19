@@ -14,6 +14,7 @@ import { dispatchTool, Principal } from '../../server/mcp'
 import { connectRouter } from '../../server/connect'
 import { createTableExportRouter } from '../../server/table-export'
 import { checkTableExports } from './table-export'
+import { checkCsvImports } from './csv-import'
 import { loadConfigFromString } from '../../server/lib/config'
 import { getConnectionDetails } from '../../server/lib/db'
 import { getSchemaCache, invalidateSchemaCache, refreshSchemaCache } from '../../server/lib/schema-cache'
@@ -144,6 +145,7 @@ local all all trust
   assert.deepEqual(JSON.parse(list.content[0].text).databases, ['a', 'b'])
   const result = await dispatchTool(agent, 'query', { connection: 'pair', database: 'b', sql: 'SELECT current_database()' })
   assert.deepEqual(JSON.parse(result.content[0].text).rows, [{ current_database: 'b' }])
+  await checkCsvImports(query, dir, sql, config)
   await checkTableExports(`http://127.0.0.1:${address.port}`, dir, sql, config)
 
   // Use a real helper and SCRAM on the private socket. A counter records every refresh.

@@ -1,7 +1,7 @@
 import { useContext, useState, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ChevronRight, Grid3x3, Eye, Info, Layers, FunctionSquare, Code } from 'lucide-react'
-import { TableExportContext } from './table-export'
+import { TableActionsContext } from './table-actions'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '../ui/collapsible'
 import { ScrollArea } from '../ui/scroll-area'
 import { ChevronRight as ChevronRightIcon } from 'lucide-react'
@@ -129,7 +129,7 @@ function ObjectItem({
 }) {
   const isFunction = objectType === 'function' || objectType === 'procedure'
   const isTableLike = objectType === 'table' || objectType === 'view' || objectType === 'materialized_view'
-  const openExport = useContext(TableExportContext)
+  const { openImport, openExport } = useContext(TableActionsContext)
   const infoButton = useRef<HTMLButtonElement>(null)
   const isTable = objectType === 'table'
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
@@ -166,7 +166,7 @@ function ObjectItem({
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => {
           e.preventDefault()
-          setContextMenu({ x: e.clientX, y: Math.max(0, Math.min(e.clientY, window.innerHeight - 150)) })
+          setContextMenu({ x: e.clientX, y: Math.max(0, Math.min(e.clientY, window.innerHeight - 180)) })
         }}
       >
         <span className="flex-1 truncate">{highlightMatch(objectName, searchQuery)}</span>
@@ -214,17 +214,18 @@ function ObjectItem({
             >
               {isFunction ? 'View Definition' : 'View Schema'}
             </button>
-            {isTable && openExport && (
+            {isTable && ([['Import data…', openImport], ['Export data…', openExport]] as const).map(([label, open]) => open && (
               <button
+                key={label}
                 className="flex w-full min-h-7 cursor-default select-none items-center px-2 py-1 text-sm hover:bg-accent"
                 onClick={() => {
-                  if (infoButton.current) openExport(schema, objectName, infoButton.current)
+                  if (infoButton.current) open(schema, objectName, infoButton.current)
                   closeMenu()
                 }}
               >
-                Export data…
+                {label}
               </button>
-            )}
+            ))}
             {isTableLike && onGenerateSQL && (
               <>
                 <div className="mx-2 my-1 h-px bg-border" />

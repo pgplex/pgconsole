@@ -1,10 +1,6 @@
-import { createContext } from 'react'
 import { createId } from '@/lib/create-id'
 import { exportStartupTimeoutMs, tableFilename, type TableFormat, type TableTarget } from '@/lib/table-export'
 import { toastManager } from '../ui/toast'
-
-export type OpenTableExport = (schema: string, table: string, trigger: HTMLElement) => void
-export const TableExportContext = createContext<OpenTableExport | undefined>(undefined)
 
 // A native attachment goes directly to the browser download manager. Each
 // request has its own target outside the dialog so a workspace switch or a
