@@ -84,6 +84,10 @@ export function previewCsv(text: string, delimiter: string, header: boolean): Cs
     if (count++ < 5) rows.push(row)
   }
   if (!first || !count) throw new CsvError('No data rows. Check the header setting or choose a different file.')
+  return { ...columnNames(first, header), rows, count }
+}
+
+export function columnNames(first: CsvRow, header: boolean, label = (i: number) => String(i + 1)) {
   const matches: Mapping = new Map()
   const duplicates = new Set<string>()
   if (header) first.forEach((name, i) => {
@@ -93,10 +97,10 @@ export function previewCsv(text: string, delimiter: string, header: boolean): Cs
   })
   for (const name of duplicates) matches.delete(name)
   const names = first.map((name, i) => {
-    if (!header || !name) return `Column ${i + 1}`
-    return duplicates.has(name) ? `${name} [${i + 1}]` : name
+    if (!header || !name) return `Column ${label(i)}`
+    return duplicates.has(name) ? `${name} [${label(i)}]` : name
   })
-  return { names, matches, rows, count }
+  return { names, matches }
 }
 
 export function rowCount(n: number) {

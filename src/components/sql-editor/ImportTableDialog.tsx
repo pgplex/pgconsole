@@ -6,11 +6,12 @@ import { queryKeys, useColumns, useConnections } from '@/hooks/useQuery'
 import { queryClient } from '@/lib/connect-client'
 import { createId } from '@/lib/create-id'
 import { csvRecords, detectDelimiter, maxCsvBytes, previewCsv, rowCount, type Mapping } from '@/lib/csv-import'
+import { selectedCsv, selectSheets, sourceAddress, type Workbook } from '@/lib/excel-import'
 import type { TableTarget } from '@/lib/table-export'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from '../ui/dialog'
-import { CsvFileStep, CsvMappingStep, CsvReviewStep } from './CsvImportSteps'
+import { FileStep, MappingStep, ReviewStep } from './ImportSteps'
 
 interface Props {
   target: TableTarget
@@ -29,7 +30,15 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   const connection = connections?.find(c => c.id === target.connectionId)
   const { data: columns = [], isError, isLoading, refetch } = useColumns(target, target.schema, target.table)
   const [step, setStep] = useState<Step>('File')
-  const [file, setFile] = useState<{ name: string; text: string; detected: string }>()
+  const [file, setFile] = useState<{ name: string; text: string; detected: string } | { name: string; book: Workbook }>()
+  const [sheet, setSheet] = useState(0)
+  const [combine, setCombine] = useState(false)
+  const worker = useRef<Worker | null>(null)
+  const reader = useRef(0)
+  useEffect(() => () => {
+    reader.current++
+    worker.current?.terminate()
+  }, [])
   const [reading, setReading] = useState(false)
   const [fileError, setFileError] = useState('')
   const [header, setHeader] = useState<boolean>()
@@ -37,7 +46,6 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   const [custom, setCustom] = useState<Mapping>()
   const [outcome, setOutcome] = useState<Outcome>()
   const [message, setMessage] = useState('')
-  const reader = useRef(0)
   const active = useRef('')
   const title = useRef<HTMLHeadingElement>(null)
   const panel = useRef<HTMLDivElement>(null)
@@ -50,6 +58,8 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   }, [step, outcome])
 
   async function chooseFile(next?: File) {
+    worker.current?.terminate()
+    worker.current = null
     const id = ++reader.current
     setStep('File')
     setOutcome(undefined)
@@ -57,28 +67,62 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
     setFileError('')
     setReading(false)
     setHeader(undefined)
+    setCombine(false)
+    setSheet(0)
     setCustom(undefined)
     if (!next) return
+    if (/\.(xls|xlsm|xlsb|ods)$/i.test(next.name)) {
+      setFileError('Save this spreadsheet as an .xlsx workbook or UTF-8 CSV and try again.')
+      return
+    }
     if (next.size > maxCsvBytes) {
-      setFileError(`Choose a CSV file up to ${maxCsvBytes / 1024 / 1024} MiB.`)
+      setFileError(`Choose a file up to ${maxCsvBytes / 1024 / 1024} MiB.`)
       return
     }
     setReading(true)
+    const excel = /\.xlsx$/i.test(next.name)
     try {
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(await next.arrayBuffer())
+      const bytes = new Uint8Array(await next.arrayBuffer())
       if (reader.current !== id) return
+      if (excel) {
+        const task = new Worker(new URL('../../lib/workbook.worker.ts', import.meta.url), { type: 'module' })
+        worker.current = task
+        const finish = (book?: Workbook, error?: string) => {
+          task.terminate()
+          if (reader.current !== id) return
+          worker.current = null
+          setReading(false)
+          if (!book) {
+            setFileError(error || 'Could not read this Excel workbook.')
+            return
+          }
+          setSheet(Math.max(0, book.sheets.findIndex(s => s.rowNumbers.length > 0)))
+          setFile({ name: next.name, book })
+        }
+        task.onmessage = e => finish(e.data.workbook, e.data.error)
+        task.onerror = () => finish()
+        task.postMessage(bytes, [bytes.buffer])
+        return
+      }
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
       const detected = detectDelimiter(text)
       setDelimiter(detected)
       setFile({ name: next.name, text, detected })
     } catch {
-      if (reader.current === id) setFileError('Could not read this file. Save it as UTF-8 and try again.')
+      if (reader.current === id) setFileError(excel ? 'Could not read this Excel workbook.' : 'Could not read this file. Save it as UTF-8 and try again.')
     } finally {
-      if (reader.current === id) setReading(false)
+      if (reader.current === id && !worker.current) setReading(false)
     }
   }
 
-  const { preview, hasHeader, parseError } = useMemo(() => {
+  const { preview, hasHeader, parseError, selection } = useMemo(() => {
     if (!file) return {}
+    if ('book' in file) {
+      const first = file.book.sheets[sheet].sample[0]
+      const hasHeader = header ?? columns.some(c => first?.includes(c.name))
+      const selection = selectSheets(file.book, sheet, hasHeader, combine)
+      return { preview: selection.preview, selection, hasHeader, parseError: selection.error }
+    }
     let hasHeader = header ?? false
     try {
       const first = csvRecords(file.text, delimiter).next().value
@@ -87,7 +131,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
     } catch (error) {
       return { hasHeader, parseError: (error as Error).message }
     }
-  }, [file, delimiter, header, columns])
+  }, [file, delimiter, header, columns, sheet, combine])
 
   const mapping: Mapping = new Map()
   const missing: string[] = []
@@ -99,7 +143,9 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   }
   const used = new Set(mapping.values())
   const skipped = preview?.names.filter((_, i) => !used.has(i)) ?? []
-  const ready = preview && !isError && mapping.size > 0 && !missing.length
+  const blocked = selection?.issues.find(issue => used.has(issue.column))
+  const ready = preview && !parseError && !blocked && !isError && mapping.size > 0 && !missing.length
+  const count = selection?.count ?? preview?.count ?? 0
 
   async function submit() {
     if (!file || !preview || !ready || active.current) return
@@ -109,7 +155,10 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
     setOutcome('uploading')
     try {
       const stream = queryClient.importCsv({
-        ...target, queryId, csv: file.text, header: hasHeader, delimiter, rowCount: preview.count,
+        ...target, queryId, rowCount: count,
+        ...('book' in file
+          ? { csv: selectedCsv(selection!), header: false, delimiter: ',' }
+          : { csv: file.text, header: hasHeader, delimiter }),
         mapping: [...mapping].map(([column, source]) => ({ column, source })),
       })
       for await (const result of stream) {
@@ -118,7 +167,8 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
           continue
         }
         if (result.error) {
-          setMessage(result.error)
+          const address = selection && sourceAddress(selection, result.failedRow, result.failedSource)
+          setMessage(address ? `${address} — ${result.error}` : result.error)
           setOutcome(result.uncertain ? 'uncertain' : result.cancelled ? 'cancelled' : 'failed')
         } else {
           setMessage(rowCount(result.rowCount) + ' imported')
@@ -159,7 +209,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   }
 
   const status = {
-    uploading: 'Uploading CSV…', running: 'Importing rows…', cancelling: 'Cancelling import…',
+    uploading: 'Uploading data…', running: 'Importing rows…', cancelling: 'Cancelling import…',
     success: message, failed: 'Import failed. No rows inserted.', cancelled: 'Import cancelled. No rows inserted.',
     uncertain: 'Import status unknown',
   }
@@ -200,30 +250,35 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
                 ? <CheckCircle2 className="size-7 text-green-700" /> : <AlertCircle className="size-7 text-amber-700" />}
               <strong className="text-base">{status[outcome]}</strong>
               {outcome !== 'success' && outcome !== 'cancelled' && message && <p>{message}</p>}
-              {outcome === 'failed' && <p className="text-muted-foreground">Check the mapping or correct the CSV and choose it again.</p>}
+              {outcome === 'failed' && <p className="text-muted-foreground">Check the mapping or correct the file and choose it again.</p>}
             </div>
           ) : (
             <>
-              {step === 'File' && <CsvFileStep file={file?.name} onFile={chooseFile} preview={preview} error={fileError || parseError}
-                detected={file?.detected ?? ''} delimiter={delimiter} setDelimiter={d => { setDelimiter(d); setCustom(undefined) }}
-                header={header ?? hasHeader ?? false} setHeader={checked => { setHeader(checked); setCustom(undefined) }} />}
-              {step === 'Map columns' && preview && <CsvMappingStep {...{ columns, preview, mapping, skipped, missing }} onChange={setCustom} />}
-              {step === 'Review' && preview && file && <CsvReviewStep file={file.name} {...{ columns, preview, mapping, skipped }} />}
-              {reading && <p role="status">Reading CSV…</p>}
+              {step === 'File' && <FileStep file={file?.name} onFile={chooseFile} preview={preview} error={fileError || parseError}
+                selection={selection} combine={combine} setCombine={setCombine}
+                onSheet={index => { setSheet(index); setHeader(undefined); setCustom(undefined); setCombine(false) }}
+                detected={file && 'detected' in file ? file.detected : ''} delimiter={delimiter} setDelimiter={d => { setDelimiter(d); setCustom(undefined) }}
+                header={header ?? hasHeader ?? false} setHeader={checked => { setHeader(checked); setCustom(undefined); setCombine(false) }} />}
+              {step === 'Map columns' && preview && <MappingStep {...{ columns, preview, mapping, skipped, missing, selection, blocked }} onChange={setCustom} />}
+              {step === 'Review' && preview && file && <ReviewStep file={file.name} {...{ columns, preview, mapping, skipped, selection }} />}
+              {reading && <p role="status">Reading file… <Button variant="link" onClick={() => chooseFile()}>Cancel reading</Button></p>}
               {isError && <p role="alert">Could not load the columns. <Button variant="link" onClick={() => refetch()}>Retry</Button></p>}
               {!isLoading && !isError && !columns.some(c => !c.automatic) && <p role="alert">This table has no writable columns.</p>}
               {step === 'Map columns' && !missing.length && !mapping.size && <p role="alert">Map at least one column to continue.</p>}
             </>
           )}
         </div>
-        <DialogFooter className="flex-row justify-end max-sm:px-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs">
+        <DialogFooter className="flex-row flex-wrap items-center justify-end max-sm:px-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs">
+          {!outcome && step === 'File' && selection && selection.selected.length > 1 && (
+            <span role="status" className="self-center text-xs text-primary max-sm:mr-auto">{rowCount(count)} selected</span>
+          )}
           {!outcome && <DialogClose render={<Button variant="ghost" className="mr-auto" />}>Cancel</DialogClose>}
           {!outcome && step !== 'File' && <Button variant="outline" onClick={() => setStep(steps[index - 1])}>Back</Button>}
           {!outcome && step === 'File' && (
-            <Button disabled={!preview || isError || !columns.some(c => !c.automatic)} onClick={() => setStep('Map columns')}>Map columns <ArrowRight /></Button>
+            <Button disabled={!preview || !!parseError || isError || !columns.some(c => !c.automatic)} onClick={() => setStep('Map columns')}>Map columns <ArrowRight /></Button>
           )}
           {!outcome && step === 'Map columns' && <Button disabled={!ready} onClick={() => setStep('Review')}>Review <ArrowRight /></Button>}
-          {!outcome && step === 'Review' && preview && <Button disabled={!ready} onClick={submit}><Upload />Import {rowCount(preview.count)}</Button>}
+          {!outcome && step === 'Review' && preview && <Button disabled={!ready} onClick={submit}><Upload />Import {rowCount(count)}</Button>}
           {busy && <Button variant="outline" disabled={outcome !== 'running'} onClick={cancel}>Cancel import</Button>}
           {(outcome === 'failed' || outcome === 'cancelled') && (
             <>

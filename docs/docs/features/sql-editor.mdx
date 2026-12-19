@@ -88,6 +88,18 @@ The file stays in your browser until you confirm the import. The wizard only ins
 
 Use **Cancel import** during insertion and wait for the result. If the connection drops and pgconsole cannot confirm the outcome, check the destination before retrying. Run your query again to see newly committed rows.
 
+### Import Excel
+
+Choose **Import data…** on an existing table and select an unencrypted `.xlsx` workbook. Excel imports use the same permissions and column mapping as [CSV imports](#import-csv). Save older `.xls` files and macro-enabled workbooks as `.xlsx` first.
+
+1. **File** — pgconsole selects the first visible worksheet with data. Check the worksheet and **First row is a header**. The preview shows the original Excel column letters and row numbers. Hidden worksheets and empty rows are skipped. Check **Also import** to include all other visible worksheets with identical headers in the same order. Headers must be unique and nonempty. This is useful when pgconsole split a large export across several sheets.
+2. **Map columns** — Choose a worksheet column for each required table column. The same mapping applies to every selected sheet. Blank cells become SQL NULL. Numbers use their stored values, and dates and times keep their local values without a time zone conversion.
+3. **Review** — Select each sheet to check its preview and row count. Click **Import** to insert all selected rows in one transaction. If any row fails, every sheet rolls back. When PostgreSQL identifies the source column, the error includes the original cell address, such as `February!C4`.
+
+pgconsole reads saved formula results without running formulas. Recalculate and save the workbook in Excel to refresh stale values. If a mapped column contains an Excel error or a formula without a saved result, correct the workbook or leave the column unmapped.
+
+The workbook stays in your browser. Only the selected sheets' data is uploaded after confirmation. Both the workbook and the selected data converted to CSV must fit within 10 MiB each. The reader also limits expanded XML to 128 MiB, visible worksheets to 256, total nonempty rows to 2.1 million, and columns to 1,600 per sheet.
+
 ### Data Export
 
 To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, JSON, Excel, or SQL INSERT, and click **Export**. Use your browser's downloads list to track or cancel the transfer.
