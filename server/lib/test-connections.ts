@@ -1,5 +1,5 @@
 import { getConnections } from './config'
-import { createClient, getConnectionDetails } from './db'
+import { withConnection, getConnectionDetails } from './db'
 import { testAndCacheConnection } from './connection-cache'
 
 /**
@@ -28,15 +28,9 @@ export async function testAllConnections(): Promise<void> {
 
   const results = await Promise.allSettled(
     eagerConnections.map(async (conn) => {
-      const client = createClient(getConnectionDetails({ connectionId: conn.id }))
-
-      try {
-        // Test connection and cache PostgreSQL version
-        const version = await testAndCacheConnection(client, conn.id)
-        console.log(`  ✓ ${conn.name} (PostgreSQL ${version})`)
-      } finally {
-        await client.end()
-      }
+      const details = getConnectionDetails({ connectionId: conn.id })
+      const version = await withConnection(details, client => testAndCacheConnection(client, conn.id))
+      console.log(`  ✓ ${conn.name} (PostgreSQL ${version})`)
     })
   )
 

@@ -11,7 +11,7 @@ import { Kbd } from '../ui/kbd'
 import { ResizeHandle } from '../ui/resize-handle'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from '../ui/menu'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
-import type { useEditorTabs, QueryResult } from './hooks/useEditorTabs'
+import { cancelRunningQuery, type useEditorTabs, type QueryResult } from './hooks/useEditorTabs'
 import type { SelectedObject } from './SQLEditorLayout'
 import type { ObjectType } from './ObjectTree'
 import { useQueryClient } from '@tanstack/react-query'
@@ -49,6 +49,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
     setTabResults,
     setActiveResultTab,
     setTabExecuting,
+    updateRunningQuery,
     setEditorHeight,
     setFoldedRanges,
     getFoldedRanges,
@@ -165,7 +166,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
             sql: stmt,
             queryId,
             searchPath,
-            onPid: (pid) => setTabExecuting(activeTabId, true, { queryId, controller, pid }),
+            onPid: (pid) => updateRunningQuery(queryId, { pid }),
           })
 
           if (result.error) {
@@ -240,12 +241,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const handleCancelQuery = async () => {
     const running = activeTab?.runningQuery
     if (!running) return
-    running.controller.abort()
-    try {
-      await cancelQuery.mutateAsync({ target, queryId: running.queryId })
-    } catch {
-      // The query may already have completed.
-    }
+    await cancelRunningQuery(running, queryId => cancelQuery.mutateAsync({ target, queryId }), updateRunningQuery)
   }
 
   const handleRefreshQuery = useCallback(async (sql: string) => {
@@ -659,7 +655,8 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                 onResultTabChange={(resultTabId) => setActiveResultTab(activeTabId, resultTabId)}
                 isExecuting={activeTab.isExecuting}
                 onRowsChange={(id, update) => editorTabs.updateResultRows(activeTabId, id, update)}
-                isCancelling={activeTab.runningQuery?.controller.signal.aborted}
+                isCancelling={activeTab.runningQuery?.cancellation === 'pending'}
+                cancelFailed={activeTab.runningQuery?.cancellation === 'failed'}
                 executingPid={activeTab.runningQuery?.pid}
                 onCancelQuery={handleCancelQuery}
                 target={target}

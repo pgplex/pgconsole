@@ -259,7 +259,9 @@ If connecting to a database on your host machine from Docker, use `host.docker.i
 | `databases` | Non-empty list of unique names or `["*"]` alone | Yes | |
 | `default_database` | Initial database | | First list entry or `postgres` for discovery |
 | `username` | Database user | Yes | |
-| `password` | Database password | | |
+| `password` | Static database password. Omit when using `password_command`. | | |
+| `password_command` | [Executable and arguments](#dynamic-database-passwords) that return a password | | |
+| `password_cache_ttl` | Maximum reuse time for a command result, such as `"10m"`. Requires `password_command`. | | `"0s"` |
 | `ssl_mode` | `disable`, `prefer`, `require`, or `verify-full` | | `prefer` |
 | `ssl_ca` | Path to CA certificate | | |
 | `ssl_cert` | Path to client certificate | | |
@@ -288,6 +290,68 @@ color = "#dc2626"
 lock_timeout = "5s"
 statement_timeout = "30s"
 ```
+
+### Dynamic database passwords
+
+Use `password_command` to sign in with a short-lived token or a password from a secret manager. Remove the static `password` field, including an empty one. All users and databases on a connection share the configured PostgreSQL identity.
+
+<Warning>
+Only trusted operators should have write access to the configuration. A command runs with the pgconsole server's permissions. Install the helper in the server environment or container and grant it access to the correct identity. Keep secrets out of arguments and use TLS with server verification for remote databases.
+</Warning>
+
+For [AWS RDS IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html), use the same endpoint, port and username in the command and the connection. Configure the runtime to trust your RDS certificate authority.
+
+```toml pgconsole.toml
+[[connections]]
+id = "reporting"
+name = "Reporting"
+host = "reporting.abc123.us-east-1.rds.amazonaws.com"
+port = 5432
+username = "report_reader"
+databases = ["sales", "inventory"]
+ssl_mode = "verify-full"
+password_command = [
+  "aws", "rds", "generate-db-auth-token",
+  "--hostname", "reporting.abc123.us-east-1.rds.amazonaws.com",
+  "--port", "5432", "--region", "us-east-1", "--username", "report_reader",
+]
+password_cache_ttl = "10m"
+```
+
+For [Google Cloud SQL IAM](https://docs.cloud.google.com/sql/docs/postgres/iam-logins), configure the IAM database username and application default credentials. Add these fields to the connection when using direct login.
+
+```toml
+password_command = ["gcloud", "sql", "generate-login-token", "--application-default-credential"]
+password_cache_ttl = "50m"
+```
+
+If the Cloud SQL Auth Proxy already handles automatic IAM authentication, omit the command and let the proxy refresh credentials.
+
+#### When credentials refresh
+
+pgconsole runs the helper before opening a client. The startup test runs it unless you set `lazy = true`. Listing connections never runs a command. Concurrent requests for the same connection share an in-progress command, even with caching disabled.
+
+Use a whole number followed by `s`, `m` or `h`. With the default `"0s"`, each subsequent client pays the cost of running the helper. Set a positive TTL shorter than the token's remaining lifetime. The examples assume freshly issued tokens. Each pgconsole process keeps its own in-memory cache per connection. The first request after expiry refreshes the password. Idle connections do no background work.
+
+A failed command stops the request. pgconsole never uses an expired value. A fatal PostgreSQL authorization error (SQLSTATE class 28) clears the rejected credential. The next request fetches a new one. pgconsole never replays SQL.
+
+#### Helper requirements
+
+- Supply an executable followed by literal arguments. Use an absolute path or a trusted `PATH`. There is no shell expansion, interpolation or interactive input.
+- Exit successfully within 10 seconds. Write one nonempty UTF-8 line to stdout, at most 64 KiB including the optional final LF or CRLF. Other spaces are preserved. Extra lines, invalid UTF-8 and NUL bytes cause an error. pgconsole discards stderr.
+- On Linux and macOS, keep child processes in the helper's process group. On Windows, install PowerShell 7 in `%ProgramFiles%\PowerShell\7`, allow it to create a Job Object with `Add-Type`, and use an executable for the helper. Timeouts and excess output terminate the group or job.
+- If a command works in your terminal but fails in pgconsole, check the server's mounted credential files, their permissions and the environment below. pgconsole reports the failure category without including command output.
+
+Disable Node's `child_process` debug logging before enabling `password_command`. pgconsole rejects the configuration when `NODE_DEBUG` enables that category (including via a wildcard), because Node prints arguments and environment values before launch.
+
+Only these environment variables are forwarded when present.
+
+| Purpose | Variables |
+| --- | --- |
+| Runtime | `PATH`, `HOME`, `LANG`, `TMPDIR`, `SystemRoot`, `USERPROFILE`, `TEMP` |
+| Google Cloud | `GOOGLE_APPLICATION_CREDENTIALS`, `CLOUDSDK_CONFIG` |
+| AWS profiles and web identity | `AWS_PROFILE`, `AWS_CONFIG_FILE`, `AWS_SHARED_CREDENTIALS_FILE`, `AWS_ROLE_ARN`, `AWS_ROLE_SESSION_NAME`, `AWS_WEB_IDENTITY_TOKEN_FILE` |
+| AWS container credentials | `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`, `AWS_CONTAINER_CREDENTIALS_FULL_URI`, `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`, `AWS_CONTAINER_AUTHORIZATION_TOKEN` |
 
 ## Authentication
 

@@ -1,5 +1,6 @@
 import { Code, ConnectError } from "@connectrpc/connect";
 import postgres from "postgres";
+import { passwordResolver, type PasswordCommand } from "./password-command";
 import { getConnectionById, type ConnectionConfig } from "./config";
 
 export interface ConnectionDetails {
@@ -8,6 +9,7 @@ export interface ConnectionDetails {
   database: string;
   username: string;
   password: string | undefined;
+  passwordCommand?: PasswordCommand;
   sslMode: NonNullable<ConnectionConfig["ssl_mode"]>;
   lockTimeout?: string;
   statementTimeout?: string;
@@ -36,6 +38,7 @@ export function getConnectionDetails({ connectionId, database }: {
     database: target,
     username: conn.username,
     password: conn.password,
+    passwordCommand: conn.password_command,
     sslMode: conn.ssl_mode || "prefer",
     lockTimeout: conn.lock_timeout,
     statementTimeout: conn.statement_timeout,
@@ -50,36 +53,50 @@ export function formatAppName(appUser?: string): string {
   return `pgconsole/${truncated}`;
 }
 
-export function createClient(details: ConnectionDetails, appUser?: string) {
+export async function createClient(details: ConnectionDetails, appUser?: string) {
+  // Resolve before creating the driver. Postgres.js 3.4.8 drops rejected password callbacks.
+  const resolver = details.passwordCommand && passwordResolver(details.passwordCommand);
+  const credential = await resolver?.get();
   // PostgreSQL accepts duration strings such as "5s" as startup parameters.
   const connection: Record<string, string> = { application_name: formatAppName(appUser) };
   if (details.lockTimeout) connection.lock_timeout = details.lockTimeout;
   if (details.statementTimeout) connection.statement_timeout = details.statementTimeout;
-  return postgres({
+  const sql = postgres({
     host: details.host,
     port: details.port,
     database: details.database,
     username: details.username,
-    password: details.password,
+    password: credential?.password ?? details.password,
     ssl: details.sslMode === "disable" ? false : details.sslMode,
     connect_timeout: 10,
     max: 1,
     onnotice: () => {},
     connection,
   });
+
+  return {
+    sql,
+    onError(error: unknown) {
+      if (credential) resolver?.onError(credential.generation, error);
+    },
+  };
 }
+
+export type Client = Awaited<ReturnType<typeof createClient>>;
 
 export async function withConnection<T>(
   details: ConnectionDetails,
-  fn: (sql: ReturnType<typeof postgres>) => Promise<T>,
+  fn: (sql: Client["sql"]) => Promise<T>,
   appUser?: string
 ): Promise<T> {
-  const client = createClient(details, appUser);
-
+  const client = await createClient(details, appUser);
   try {
-    return await fn(client);
+    return await fn(client.sql);
+  } catch (error) {
+    client.onError(error);
+    throw error;
   } finally {
-    await client.end();
+    await client.sql.end();
   }
 }
 

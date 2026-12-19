@@ -47,5 +47,28 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Run unit tests
+        run: pnpm exec vitest run
+
+      - name: Test database connections on a private PostgreSQL cluster
+        run: |
+          export PATH="$(pg_config --bindir):$PATH"
+          pnpm test:databases
+
       - name: Run API tests
         run: pnpm test:api
+
+  windows-password-commands:
+    name: Windows password commands
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run tests/password-command.test.ts

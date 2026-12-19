@@ -39,6 +39,7 @@ interface QueryResultsProps {
   onResultTabChange: (resultTabId: string) => void
   isExecuting: boolean
   isCancelling?: boolean
+  cancelFailed?: boolean
   executingPid?: number | null
   onCancelQuery?: () => void
   target: DatabaseTarget
@@ -712,6 +713,7 @@ export function QueryResults({
   onResultTabChange,
   isExecuting,
   isCancelling,
+  cancelFailed,
   executingPid,
   onCancelQuery,
   target,
@@ -1381,7 +1383,7 @@ export function QueryResults({
           className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
         >
           <X className="w-3 h-3 mr-1" />
-          {isCancelling ? 'Cancelling...' : 'Cancel'}
+          {isCancelling ? 'Cancelling...' : cancelFailed ? 'Retry cancellation' : 'Cancel'}
         </Button>
       )}
     </>
