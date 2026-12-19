@@ -3,7 +3,7 @@ import { databaseKey } from '@/lib/database-target'
 import type { Connection } from '@/gen/connection_pb'
 import type { EditorTab, PanelTab, RightPanelState, TabState } from './useEditorTabs'
 
-type WorkspaceConnection = Pick<Connection, 'id' | 'database' | 'multiDatabase'>
+type WorkspaceConnection = Pick<Connection, 'id' | 'database'>
 export type Workspaces = Record<string, ConnectionTabsState>
 
 // Defaults
@@ -51,8 +51,8 @@ interface PersistedLayout {
   byTarget: Record<string, PersistedConnectionLayout>
 }
 
-// Migrate connection-only storage to one-element keys. Multi-database workspaces
-// use [connectionId, database], so even IDs containing punctuation cannot collide.
+// Keep a one-element key for legacy entries until their connection's default
+// database is known. Active workspaces always use [connectionId, database].
 function readWorkspaceStorage(stored: string) {
   const data = JSON.parse(stored)
   if (data.byTarget) return data
@@ -110,14 +110,12 @@ function mergeDrafts(current: PersistedConnectionContent, legacy: PersistedConne
 }
 
 export function migrateWorkspaces(connections: WorkspaceConnection[]) {
-  if (!connections.some(c => c.multiDatabase)) return
   const content = loadContentFromStorage()
   const layout = loadLayoutFromStorage()
   // Move connection-only drafts once, regardless of the database in the initial URL.
   let movedContent = false
   let movedLayout = false
-  for (const { id, database, multiDatabase } of connections) {
-    if (!multiDatabase) continue
+  for (const { id, database } of connections) {
     const oldKey = JSON.stringify([id])
     const key = databaseKey({ connectionId: id, database })
     const legacy = content.byTarget[oldKey]

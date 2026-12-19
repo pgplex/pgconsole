@@ -49,7 +49,7 @@ function AppLayout() {
   const validTarget = !!connection && connectionIdFromUrl === selectedConnectionId &&
     (multi ? databases.data?.includes(database) : database === connection.database);
   const navigation = useEditorNavigation(target, isEditorRoute && !!validTarget);
-  const workspace = multi ? databaseKey(target) : JSON.stringify([selectedConnectionId]);
+  const workspace = databaseKey(target);
   const editorTabs = useEditorTabs(workspace, !!connections?.length);
 
   // Validate connection ID and redirect if invalid

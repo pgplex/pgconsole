@@ -35,16 +35,14 @@ describe('workspace storage', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('moves old drafts and dimensions once to the resolved default when switching becomes available', () => {
+  it.each([false, true])('migrates legacy drafts and layout to the resolved default (multi = %s)', multiDatabase => {
     localStorage.setItem('pgconsole-editor', JSON.stringify({ byConnection: { prod: draft('select 1') } }))
     localStorage.setItem('pgconsole-layout', JSON.stringify({
       rightPanelActiveTab: 'chat',
       byConnection: { prod: { editorHeight: 245, leftSidebarWidth: 205, rightPanelWidth: 370 } },
     }))
-    migrateWorkspaces([{ ...connection, multiDatabase: false }])
-    expect(loadWorkspaces()[legacyKey].tabs[0].tab).toMatchObject({ content: 'select 1' })
-
-    migrateWorkspaces([connection])
+    const connections = [{ ...connection, multiDatabase }]
+    migrateWorkspaces(connections)
     migrateWorkspaces([{ ...connection, database: 'another' }])
     const restored = loadWorkspaces()
     expect(Object.keys(restored)).toEqual([key])
@@ -52,6 +50,25 @@ describe('workspace storage', () => {
       activeTabId: 'q', leftSidebarWidth: 205, rightPanel: { open: false, activeTab: 'chat', width: 370 },
       tabs: [{ tab: { content: 'select 1' }, editorHeight: 245 }],
     })
+  })
+
+  it('keeps database drafts and dimensions when narrowing and expanding the database list', () => {
+    const crm = databaseKey({ connectionId: connection.id, database: 'crm' })
+    const single = { ...connection, multiDatabase: false }
+    localStorage.setItem('pgconsole-editor', JSON.stringify({
+      byTarget: { [key]: draft('billing query'), [crm]: draft('crm query') },
+    }))
+    localStorage.setItem('pgconsole-layout', JSON.stringify({
+      byTarget: { [key]: { editorHeight: 280 }, [crm]: { editorHeight: 360 } },
+    }))
+
+    migrateWorkspaces([single])
+    const narrowed = loadWorkspaces()
+    expect(narrowed[key].tabs[0]).toMatchObject({ tab: { content: 'billing query' }, editorHeight: 280 })
+    expect(narrowed[legacyKey]).toBeUndefined()
+
+    migrateWorkspaces([connection])
+    expect(loadWorkspaces()[crm].tabs[0]).toMatchObject({ tab: { content: 'crm query' }, editorHeight: 360 })
   })
 
   it('preserves existing database drafts and recovers divergent SQL with the same tab id', () => {
