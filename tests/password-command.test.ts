@@ -165,10 +165,6 @@ describe('password helper', () => {
     expect(await run('process.stdout.write("x".repeat(65536))')).toHaveLength(65536)
   }, 20000)
 
-  it.each(['""', '"a\\nb"', '"a\\r"', '"a\\0b"', '"a\\n\\n"', 'Buffer.from([0xff])'])('rejects invalid output %s', async output => {
-    await expect(run(`process.stdout.write(${output})`)).rejects.toThrow('invalid output')
-  })
-
   it('redacts arguments, both output streams and spawn errors', async () => {
     const attempts = [
       runPasswordCommand({ ...command, argv: ['missing-CANARY-program'] }),
@@ -193,7 +189,7 @@ describe('password helper', () => {
     expect(JSON.parse(result)).toEqual(names.slice(0, 4))
   })
 
-  it.each(['waiting', 'inherited pipe', 'overflow'])('cleans up descendants on %s', async scenario => {
+  it.concurrent.for(['waiting', 'inherited pipe', 'overflow'])('cleans up descendants on %s', async (scenario, { expect }) => {
     const dir = mkdtempSync(join(tmpdir(), 'pgconsole-helper-'))
     const pidFile = join(dir, 'pid')
     const script = `
@@ -219,4 +215,8 @@ describe('password helper', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   }, 12000)
+
+  it.concurrent.for(['""', '"a\\nb"', '"a\\r"', '"a\\0b"', '"a\\n\\n"', 'Buffer.from([0xff])'])('rejects invalid output %s', async (output, { expect }) => {
+    await expect(run(`process.stdout.write(${output})`)).rejects.toThrow('invalid output')
+  })
 })

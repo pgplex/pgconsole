@@ -12,6 +12,10 @@ on:
       - "docs/**"
       - "worker/**"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   api-tests:
     name: API Tests
@@ -38,8 +42,11 @@ jobs:
 
       - name: Install Hurl
         run: |
-          curl --location --remote-name https://github.com/Orange-OpenSource/hurl/releases/download/5.0.1/hurl_5.0.1_amd64.deb
-          sudo apt update && sudo apt install ./hurl_5.0.1_amd64.deb
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o hurl.deb https://github.com/Orange-OpenSource/hurl/releases/download/5.0.1/hurl_5.0.1_amd64.deb
+          echo "61455704d51b347ce48dfff7fe97d01e88e1f0086b7eee2bd9db44e6e0ac8b70  hurl.deb" | sha256sum --check
+          dpkg-deb --extract hurl.deb hurl
+          echo "$RUNNER_TEMP/hurl/usr/bin" >> "$GITHUB_PATH"
 
       - name: Check Docker runtime deps
         run: node scripts/check-docker-deps.mjs
@@ -51,9 +58,10 @@ jobs:
         run: pnpm exec vitest run
 
       - name: Test database connections on a private PostgreSQL cluster
+        # The build already generated the protobuf bindings.
         run: |
           export PATH="$(pg_config --bindir):$PATH"
-          pnpm test:databases
+          pnpm exec tsx tests/integration/databases.ts
 
       - name: Run API tests
         run: pnpm test:api
@@ -66,9 +74,9 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9
+      # Restoring the pnpm store on Windows takes longer than a fresh install.
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "pnpm"
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run tests/password-command.test.ts
