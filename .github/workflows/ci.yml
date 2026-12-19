@@ -71,4 +71,5 @@ jobs:
           node-version: "22"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
+      - run: node tests/integration/windows-launch.mjs
       - run: pnpm exec vitest run tests/password-command.test.ts
