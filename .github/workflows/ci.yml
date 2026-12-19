@@ -66,8 +66,36 @@ jobs:
       - name: Run API tests
         run: pnpm test:api
 
+  windows-changes:
+    name: Check Windows test inputs
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.diff.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Include the base of the PR merge or a single-commit push.
+          fetch-depth: 2
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # A multi-commit push can start outside the shallow checkout.
+          if ! git cat-file -e "$BASE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BASE" || exit 0
+          fi
+          # Only skip on a successful, empty diff. Check both sides of renames.
+          if git diff --quiet --no-renames "$BASE" HEAD -- \
+            server/ scripts/ 'tests/password-command*' .github/workflows/ci.yml \
+            package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc \
+            'tsconfig*.json' 'vitest.config.*' 'vite.config.*'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
   windows-password-commands:
     name: Windows password commands
+    needs: windows-changes
+    if: ${{ !cancelled() && needs.windows-changes.outputs.skip != 'true' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
