@@ -136,6 +136,11 @@ labels = ["staging"]
 # databases = ["myapp"]
 # username = "app_user"
 # password = "prod_password"
+# Alternatively, omit password and run a helper as the pgconsole service account.
+# Only trusted operators should edit this file. Install the CLI and configure
+# its identity on the server. Print one UTF-8 line within 10 seconds (64 KiB max).
+# password_command = ["gcloud", "sql", "generate-login-token", "--application-default-credential"]
+# password_cache_ttl = "50m"  # Optional, defaults to "0s". Keep below remaining token lifetime.
 # ssl_mode = "verify-full"
 # ssl_ca = "/path/to/ca.crt"
 # ssl_cert = "/path/to/client.crt"

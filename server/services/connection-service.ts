@@ -3,7 +3,7 @@ import type { ServiceImpl } from "@connectrpc/connect"
 import { ConnectionService } from "../../src/gen/connection_connect"
 import { getConnections, getConnectionById, getLabels } from "../lib/config"
 import type { ConnectionConfig } from "../lib/config"
-import { createClient, getConnectionDetails, isMultiDatabase, listDatabases } from "../lib/db"
+import { withConnection, getConnectionDetails, isMultiDatabase, listDatabases } from "../lib/db"
 import { tryGetConnectionInfo, testAndCacheConnection } from "../lib/connection-cache"
 import { getUserFromContext } from "../connect"
 import { getAccessibleConnectionIds, getUserPermissions, requireAnyPermission, type Permission } from "../lib/iam"
@@ -26,7 +26,7 @@ function toConnectionResponse(conn: ConnectionConfig, userPermissions: Set<Permi
     database: conn.default_database,
     multiDatabase: isMultiDatabase(conn),
     username: conn.username,
-    hasPassword: !!conn.password,
+    hasPassword: !!conn.password || !!conn.password_command,
     sslMode: conn.ssl_mode || 'prefer',
     labels: hydratedLabels,
     version: info.version || '',
@@ -102,11 +102,9 @@ export const connectionServiceHandlers: ServiceImpl<typeof ConnectionService> = 
     requireAnyPermission(user, req.id)
 
     const start = Date.now()
-    const client = createClient(getConnectionDetails({ connectionId: conn.id }), user?.email)
-
     try {
-      // Test connection and cache PostgreSQL version
-      await testAndCacheConnection(client, req.id)
+      const details = getConnectionDetails({ connectionId: conn.id })
+      await withConnection(details, client => testAndCacheConnection(client, req.id), user?.email)
 
       const latencyMs = Date.now() - start
 
@@ -118,8 +116,6 @@ export const connectionServiceHandlers: ServiceImpl<typeof ConnectionService> = 
         error: err instanceof Error ? err.message : 'Unknown error',
         latencyMs,
       }
-    } finally {
-      await client.end()
     }
   },
 }

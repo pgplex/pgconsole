@@ -2,8 +2,7 @@ import { ConnectError, Code } from "@connectrpc/connect";
 import type { ServiceImpl } from "@connectrpc/connect";
 import { QueryService } from "../../src/gen/query_connect";
 import { isOwner } from "../lib/config";
-import { createClient, formatAppName, getConnectionDetails, type ConnectionDetails } from "../lib/db";
-import type postgres from "postgres";
+import { createClient, formatAppName, getConnectionDetails, withConnection as withDbConnection, type Client, type ConnectionDetails } from "../lib/db";
 import { getUserFromContext } from "../connect";
 import { hasPermission, requirePermission, requirePermissions, requireAnyPermission } from "../lib/iam";
 import { detectRequiredPermissions } from "../lib/sql-permissions";
@@ -12,7 +11,13 @@ import { auditSQL, auditExport, listAuditEvents, listSystemAuditEvents, type Aud
 import { AUDIT_LOG_FETCH_LIMIT, AUDIT_LOG_DEFAULT_LIMIT } from "../../src/lib/constants";
 
 // Query IDs are supplied by the client. Scope them to the original target.
-const activeQueries = new Map<string, { pid: number; details: ConnectionDetails; email: string }>();
+interface ActiveQuery {
+  details: ConnectionDetails;
+  email: string;
+  cancelled: boolean;
+  pid?: number; // Set only when we are about to send user SQL.
+}
+const activeQueries = new Map<string, ActiveQuery>();
 
 // Map an in-memory audit event to the wire AuditLogEntry. Fields absent on a given
 // event kind map to undefined (numbers, so presence is preserved) or '' (strings).
@@ -39,19 +44,15 @@ function toAuditLogEntry(event: AuditEvent) {
 
 async function withConnection<T>(
   details: ConnectionDetails,
-  fn: (sql: ReturnType<typeof postgres>) => Promise<T>,
+  fn: (sql: Client["sql"]) => Promise<T>,
   appUser?: string
 ): Promise<T> {
-  const client = createClient(details, appUser);
-
   try {
-    return await fn(client);
+    return await withDbConnection(details, fn, appUser);
   } catch (err) {
     // Re-throw as ConnectError to preserve the error message
     const message = err instanceof Error ? err.message : "Connection failed";
     throw new ConnectError(message, Code.Unavailable);
-  } finally {
-    await client.end();
   }
 }
 
@@ -66,7 +67,7 @@ interface ColumnMeta {
 }
 
 async function getColumnMetadata(
-  client: ReturnType<typeof postgres>,
+  client: Client["sql"],
   columns: { name: string; type: number; table?: number }[]
 ): Promise<ColumnMeta[]> {
   if (columns.length === 0) return [];
@@ -168,7 +169,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
 
     const details = getConnectionDetails(req);
     const queryKey = req.queryId && JSON.stringify([req.connectionId, details.database, req.queryId]);
-    const client = createClient(details, user.email);
+    let connection: Client | undefined;
 
     const start = Date.now();
     let backendPid = 0;
@@ -178,14 +179,27 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     // index into this string, not the raw req.sql.
     const executableSql = buildExecutableSql(req.sql, analysis);
 
+    // A credential refresh can take seconds. Track each waiter independently so
+    // cancelling one request never stops the shared helper or another request.
+    const active: ActiveQuery = { details, email: user.email, cancelled: false };
+    if (queryKey) {
+      if (activeQueries.has(queryKey)) throw new ConnectError("Query ID already in use", Code.AlreadyExists);
+      activeQueries.set(queryKey, active);
+    }
+    function checkCancelled() {
+      if (active.cancelled || context.signal.aborted) throw new Error("Query cancelled");
+    }
+
     try {
+      checkCancelled();
+      connection = await createClient(details, user.email);
+      checkCancelled();
+      const client = connection.sql;
       // Get backend PID for cancellation support and monitoring correlation
       const pidResult = await client`SELECT pg_backend_pid() as pid`;
       backendPid = pidResult[0]?.pid as number ?? 0;
 
-      if (queryKey && backendPid) {
-        activeQueries.set(queryKey, { pid: backendPid, details, email: user.email });
-      }
+      checkCancelled();
 
       // Set search_path if provided
       if (req.searchPath) {
@@ -207,6 +221,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
         backendPid,
       };
 
+      checkCancelled();
+      active.pid = backendPid;
       const result = await client.unsafe(executableSql);
 
       const executionTimeMs = Date.now() - start;
@@ -268,6 +284,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
         backendPid,
       };
     } catch (err) {
+      connection?.onError(err);
       const errorMessage = err instanceof Error ? err.message : "Query execution failed";
       const executionTimeMs = Date.now() - start;
 
@@ -286,10 +303,10 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       };
     } finally {
       // Clean up
-      if (queryKey && activeQueries.get(queryKey)?.pid === backendPid) {
+      if (queryKey && activeQueries.get(queryKey) === active) {
         activeQueries.delete(queryKey);
       }
-      await client.end();
+      await connection?.sql.end();
     }
   },
 
@@ -308,7 +325,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
 
     requireAnyPermission(user, req.connectionId);
     const { database } = getConnectionDetails(req);
-    const queryInfo = activeQueries.get(JSON.stringify([req.connectionId, database, req.queryId]));
+    const queryKey = JSON.stringify([req.connectionId, database, req.queryId]);
+    const queryInfo = activeQueries.get(queryKey);
     if (!queryInfo) {
       return {
         cancelled: false,
@@ -322,10 +340,17 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       throw new ConnectError("Permission denied: cancelling others' queries requires admin permission", Code.PermissionDenied);
     }
 
+    const pid = queryInfo.pid;
+    if (!pid) {
+      queryInfo.cancelled = true;
+      return { cancelled: true, error: "" };
+    }
+
     try {
-      // Use a separate connection to cancel the query
+      // The query may finish while the cancellation connection obtains credentials.
       const result = await withConnection(queryInfo.details, async (sql) => {
-        const cancelResult = await sql`SELECT pg_cancel_backend(${queryInfo.pid}) as cancelled`;
+        if (activeQueries.get(queryKey) !== queryInfo) return false;
+        const cancelResult = await sql`SELECT pg_cancel_backend(${pid}) as cancelled`;
         return cancelResult[0]?.cancelled as boolean;
       }, user.email);
 

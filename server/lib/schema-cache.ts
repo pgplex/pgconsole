@@ -1,4 +1,4 @@
-import { createClient, type ConnectionDetails } from './db'
+import { withConnection, type ConnectionDetails } from './db'
 
 export interface CachedSchemaInfo {
   formatted: string // Formatted string for AI context
@@ -94,9 +94,7 @@ async function buildSchemaContext(
   version: string,
   appUser?: string
 ): Promise<string> {
-  const client = createClient(details, appUser)
-
-  try {
+  return withConnection(details, async client => {
     // Get tables with columns, constraints, and comments
     const tables = await client`
       SELECT
@@ -291,7 +289,5 @@ async function buildSchemaContext(
     }
 
     return lines.join('\n')
-  } finally {
-    await client.end()
-  }
+  }, appUser)
 }

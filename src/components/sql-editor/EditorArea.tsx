@@ -165,6 +165,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
             sql: stmt,
             queryId,
             searchPath,
+            signal,
             onPid: (pid) => setTabExecuting(activeTabId, true, { queryId, controller, pid }),
           })
 

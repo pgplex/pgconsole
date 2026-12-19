@@ -1,6 +1,7 @@
-import { parse } from 'smol-toml'
+import { parse, TomlError } from 'smol-toml'
 import { readFileSync } from 'fs'
 import type { Vendor } from '../ai/vendors'
+import { parsePasswordCommand, type PasswordCommand } from './password-command'
 
 export interface LabelConfig {
   id: string
@@ -17,6 +18,7 @@ export interface ConnectionConfig {
   default_database: string
   username: string
   password?: string
+  password_command?: PasswordCommand
   ssl_mode?: SslMode
   ssl_ca?: string
   ssl_cert?: string
@@ -177,10 +179,22 @@ export async function loadConfig(configPath: string): Promise<void> {
   return loadConfigFromString(content)
 }
 
+function parseConfig(content: string) {
+  try {
+    return parse(content)
+  } catch (error) {
+    // smol-toml embeds source lines in parse errors, including secrets and command arguments.
+    if (error instanceof TomlError) {
+      throw new Error(`Invalid TOML at line ${error.line}, column ${error.column}`)
+    }
+    throw error
+  }
+}
+
 export async function loadConfigFromString(content: string): Promise<void> {
   demoMode = false
 
-  const parsed = parse(content) as { general?: Record<string, unknown>, branding?: Record<string, unknown>, users?: unknown[], groups?: unknown[], labels?: unknown[], connections?: unknown[], auth?: Record<string, unknown>, ai?: Record<string, unknown>, agents?: unknown[] }
+  const parsed = parseConfig(content) as { general?: Record<string, unknown>, branding?: Record<string, unknown>, users?: unknown[], groups?: unknown[], labels?: unknown[], connections?: unknown[], auth?: Record<string, unknown>, ai?: Record<string, unknown>, agents?: unknown[] }
 
   // Parse [general] section
   let external_url: string | undefined = undefined
@@ -507,6 +521,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
       default_database: defaultDatabase,
       username: c.username,
       password: typeof c.password === 'string' ? c.password : undefined,
+      password_command: parsePasswordCommand(c.id, c),
       ssl_mode: sslMode,
       ssl_ca: typeof c.ssl_ca === 'string' ? c.ssl_ca : undefined,
       ssl_cert: typeof c.ssl_cert === 'string' ? c.ssl_cert : undefined,

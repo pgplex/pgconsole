@@ -227,12 +227,14 @@ export function useExecuteSQL() {
       sql,
       queryId,
       searchPath,
+      signal,
       onPid,
     }: {
       target: DatabaseTarget
       sql: string
       queryId?: string
       searchPath?: string  // PostgreSQL search_path (e.g., "myschema, public")
+      signal?: AbortSignal
       onPid?: (pid: number) => void
     }) => {
       let lastResponse: {
@@ -245,7 +247,7 @@ export function useExecuteSQL() {
       } | null = null;
 
       // Iterate over the stream
-      for await (const response of queryClient.executeSQL({ ...target, sql, queryId, searchPath })) {
+      for await (const response of queryClient.executeSQL({ ...target, sql, queryId, searchPath }, { signal })) {
         // First message contains just the PID
         if (response.backendPid && onPid && response.columns.length === 0 && !response.error) {
           onPid(response.backendPid);
