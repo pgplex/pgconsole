@@ -229,6 +229,25 @@ local all all trust
   assert.deepEqual(await execute('SELECT 1'), [])
   assert.equal(calls(), 3)
 
+  // A separate login for cancellation may fail. Keep reading the original stream
+  // and retry cancellation against the same query once the credential is valid.
+  await loadConfigFromString(dynamic.replace('password_cache_ttl = "1h"', 'password_cache_ttl = "0s"'))
+  const retryId = 'retry-cancel'
+  const slow = query.executeSQL({ ...target, queryId: retryId, sql: 'SELECT pg_sleep(8)' })
+  const stream = slow[Symbol.asyncIterator]()
+  const running = await stream.next()
+  assert(!running.done && running.value.backendPid)
+  writeFileSync(passwordFile, 'wrong')
+  const failed = await query.cancelQuery({ ...target, queryId: retryId })
+  assert.equal(failed.cancelled, false)
+  assert.match(failed.error, /password authentication failed/)
+  writeFileSync(passwordFile, 'second')
+  assert.equal((await query.cancelQuery({ ...target, queryId: retryId })).cancelled, true)
+  const stopped = await stream.next()
+  assert(!stopped.done)
+  assert.match(stopped.value.error, /canceling statement/)
+  assert.equal((await stream.next()).done, true)
+
   const failing = [process.execPath, '-e', 'console.log("CANARY-out"); console.error("CANARY-err"); process.exitCode=1', 'CANARY-arg']
   await loadConfigFromString(config('failing', ['a']) + `password_command = ${JSON.stringify(failing)}`)
   const safeError = 'Connection failing: password command exited unsuccessfully'

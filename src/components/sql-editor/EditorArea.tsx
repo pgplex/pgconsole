@@ -57,6 +57,8 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const queryClient = useQueryClient()
   const executeSQL = useExecuteSQL()
   const cancelQuery = useCancelQuery()
+  const cancellingThisQuery = !!activeTab?.runningQuery &&
+    cancelQuery.variables?.queryId === activeTab.runningQuery.queryId
   const { hasExplain } = useConnectionPermissions(target.connectionId)
   const editorRef = useRef<QueryEditorHandle>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -165,7 +167,6 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
             sql: stmt,
             queryId,
             searchPath,
-            signal,
             onPid: (pid) => setTabExecuting(activeTabId, true, { queryId, controller, pid }),
           })
 
@@ -241,11 +242,13 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const handleCancelQuery = async () => {
     const running = activeTab?.runningQuery
     if (!running) return
+    // Stop the remaining statements, but keep listening for the current result.
+    // Even after pg_cancel_backend succeeds the server must confirm how the SQL ended.
     running.controller.abort()
     try {
       await cancelQuery.mutateAsync({ target, queryId: running.queryId })
     } catch {
-      // The query may already have completed.
+      // The mutation exposes the failure below while the current query is still active.
     }
   }
 
@@ -660,7 +663,8 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                 onResultTabChange={(resultTabId) => setActiveResultTab(activeTabId, resultTabId)}
                 isExecuting={activeTab.isExecuting}
                 onRowsChange={(id, update) => editorTabs.updateResultRows(activeTabId, id, update)}
-                isCancelling={activeTab.runningQuery?.controller.signal.aborted}
+                isCancelling={cancellingThisQuery && cancelQuery.isPending}
+                cancelFailed={cancellingThisQuery && (cancelQuery.isError || cancelQuery.data?.cancelled === false)}
                 executingPid={activeTab.runningQuery?.pid}
                 onCancelQuery={handleCancelQuery}
                 target={target}
