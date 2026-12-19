@@ -2,6 +2,8 @@ import { databaseKey, type DatabaseTarget } from '@/lib/database-target';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { queryClient, connectionClient, aiClient } from '../lib/connect-client';
 import { AUDIT_LOG_FETCH_LIMIT, LIVE_QUERY_REFETCH_INTERVAL_MS } from '../lib/constants';
+import { migrateAISettings } from '@/lib/ai/settings';
+import { migrateWorkspaces } from '../components/sql-editor/hooks/editor-storage';
 import type { ColumnMetadata } from '../components/sql-editor/hooks/useEditorTabs';
 
 // Query keys
@@ -304,6 +306,9 @@ export function useConnections() {
     queryKey: connectionKeys.list(),
     queryFn: async () => {
       const response = await connectionClient.listConnections({});
+      // Resolve legacy storage against configured defaults before any editor mounts.
+      migrateWorkspaces(response.connections);
+      migrateAISettings(response.connections);
       return response.connections;
     },
   });

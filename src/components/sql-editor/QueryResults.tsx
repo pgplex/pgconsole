@@ -7,7 +7,7 @@ import { TabBar } from '../ui/tab-bar'
 import { SearchInput } from '../ui/search-input'
 import { Button } from '../ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
-import type { QueryResult, ResultTab, DisplayRow, RowStatus } from './hooks/useEditorTabs'
+import type { QueryResult, ResultTab, DisplayRow, RowStatus, RowUpdate } from './hooks/useEditorTabs'
 import { EXPORT_FORMATS, exportRows, type ExportFormat } from '@/lib/export-csv'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from '../ui/menu'
 import { queryClient } from '@/lib/connect-client'
@@ -34,7 +34,7 @@ const updateRow = (rows: DisplayRow[], idx: number, update: Partial<DisplayRow>)
 
 interface QueryResultsProps {
   resultTabs: ResultTab[]
-  onRowsChange: (id: string, update: (rows: DisplayRow[]) => DisplayRow[]) => void
+  onRowsChange: (id: string, update: RowUpdate) => void
   activeResultTabId: string | null
   onResultTabChange: (resultTabId: string) => void
   isExecuting: boolean
@@ -717,7 +717,7 @@ export function QueryResults({
   target,
   onRefreshQuery,
 }: QueryResultsProps) {
-  const { hasWrite, hasExport } = useConnectionPermissions(target.connectionId)
+  const { hasWrite: canWrite, hasExport } = useConnectionPermissions(target.connectionId)
   const [filterInput, setFilterInput] = useState('')
   const [debouncedFilter, setDebouncedFilter] = useState('')
   const [elapsedTime, setElapsedTime] = useState(0)
@@ -738,6 +738,8 @@ export function QueryResults({
   const [pendingNewRow, setPendingNewRow] = useState<Record<string, unknown> | null>(null)
 
   const activeResult = resultTabs.find(rt => rt.id === activeResultTabId)
+  const isCommitting = !!activeResult?.isCommitting
+  const hasWrite = canWrite && !isCommitting
   const displayRows = useMemo<DisplayRow[]>(() => activeResult?.displayRows ??
     activeResult?.result.rows.map(data => ({ data, status: 'normal' })) ?? [], [activeResult])
   const setDisplayRows = useCallback((update: (rows: DisplayRow[]) => DisplayRow[]) => {
@@ -1167,6 +1169,7 @@ export function QueryResults({
 
   // Execute all staged changes
   const handleExecuteAll = useCallback(async () => {
+    if (!activeResult || activeResult.isCommitting) return
     const statements = stagedChanges
       .map(change =>
         change.type === 'delete' ? generateDeleteSQL(change)
@@ -1178,24 +1181,18 @@ export function QueryResults({
     if (statements.length === 0) return
 
     const sql = statements.join('\n')
-    const result = await executeSQL.mutateAsync({ target, sql })
-    if (result.error) {
-      throw new Error(result.error)
+    onRowsChange(activeResult.id, 'commit')
+    try {
+      const result = await executeSQL.mutateAsync({ target, sql })
+      if (result.error) throw new Error(result.error)
+    } catch (error) {
+      onRowsChange(activeResult.id, 'failure')
+      throw error
     }
 
-    // Remove committed edits from the originating result even if the user switched databases.
-    setDisplayRows(rows => rows.filter(row => row.status !== 'staged-delete')
-      .map(row => ({ data: row.data, status: 'normal', pinned: row.pinned })))
-
-    // Close the preview modal
-    setPreviewModalOpen(false)
-
-    // Refresh the query if we have the original SQL
-    const activeResult = resultTabs.find((rt) => rt.id === activeResultTabId)
-    if (activeResult?.sql && onRefreshQuery) {
-      onRefreshQuery(activeResult.sql)
-    }
-  }, [stagedChanges, executeSQL, target, resultTabs, activeResultTabId, onRefreshQuery, setDisplayRows])
+    onRowsChange(activeResult.id, 'success')
+    if (activeResult.sql) onRefreshQuery?.(activeResult.sql)
+  }, [stagedChanges, executeSQL, target, activeResult, onRefreshQuery, onRowsChange])
 
   // Discard all staged changes
   const handleDiscardAll = useCallback(() => {
@@ -1415,7 +1412,7 @@ export function QueryResults({
         </div>
       )}
       {/* Staged changes buttons - above tabs */}
-      {hasStagedChanges && (
+      {hasStagedChanges && !isCommitting && (
         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 p-1.5 bg-white/80 backdrop-blur-sm rounded-lg shadow-sm border border-gray-200/50 text-xs">
           <button
             className="px-2 py-1 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-100 border border-gray-300 rounded shadow-sm"
@@ -1499,7 +1496,11 @@ export function QueryResults({
         </div>
       </div>
       <div className="flex-1 min-h-0 relative">
-        {activeResult && (
+        {isCommitting ? (
+          <div className="h-full flex items-center justify-center gap-2 text-sm text-gray-500">
+            <Spinner className="size-4" /> Saving changes…
+          </div>
+        ) : activeResult && (
           <ResultContent
             result={activeResult.result}
             filter={debouncedFilter}
@@ -1551,7 +1552,7 @@ export function QueryResults({
           />
         )}
       </div>
-      {selectedRow && activeResult && !isExplainResult && (() => {
+      {selectedRow && activeResult && !isCommitting && !isExplainResult && (() => {
         // Handle pending new row (add or duplicate)
         if (pendingNewRow) {
           return (
@@ -1664,6 +1665,7 @@ export function QueryResults({
         onClose={() => setPreviewModalOpen(false)}
         target={target}
         stagedChanges={stagedChanges}
+        executingAll={isCommitting}
         onExecuteAll={handleExecuteAll}
       />
     </div>

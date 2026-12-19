@@ -9,7 +9,8 @@ import { createConnectTransport } from '@connectrpc/connect-node'
 import { dispatchTool, Principal } from '../../server/mcp'
 import { connectRouter } from '../../server/connect'
 import { loadConfigFromString } from '../../server/lib/config'
-import { getSchemaCache } from '../../server/lib/schema-cache'
+import { getConnectionDetails } from '../../server/lib/db'
+import { getSchemaCache, invalidateSchemaCache, refreshSchemaCache } from '../../server/lib/schema-cache'
 import { testAllConnections } from '../../server/lib/test-connections'
 import { ConnectionService } from '../../src/gen/connection_connect'
 import { QueryService } from '../../src/gen/query_connect'
@@ -86,6 +87,28 @@ try {
   assert.match(getSchemaCache('wild', 'a', ['public'])!.formatted, /a_id/)
   assert.match(getSchemaCache('wild', 'b', ['public'])!.formatted, /b_id/)
   assert.equal(getSchemaCache('wild', 'a', ['other']), undefined)
+
+  const wildA = { connectionId: 'wild', database: 'a' }
+  const details = getConnectionDetails(wildA)
+  await refreshSchemaCache('wild', details, [], '17')
+  await refreshSchemaCache('wild', details, ['public', 'other'], '17')
+  await refreshSchemaCache('pair', getConnectionDetails({ ...wildA, connectionId: 'pair' }), [], '17')
+  assert.match(getSchemaCache('wild', 'a', [])!.formatted, /a_id/)
+  assert.match(getSchemaCache('wild', 'a', ['other', 'public'])!.formatted, /a_id/)
+  sql('\\c a\nALTER TABLE orders ADD COLUMN after_refresh text')
+  const refreshed = await ai.refreshSchemaCache({ ...wildA, schemas: ['public'] })
+  assert(refreshed.success, refreshed.error)
+  assert.match(getSchemaCache('wild', 'a', ['public'])!.formatted, /after_refresh/)
+  assert.equal(getSchemaCache('wild', 'a', []), undefined)
+  assert.equal(getSchemaCache('wild', 'a', ['public', 'other']), undefined)
+  assert.match(getSchemaCache('wild', 'b', ['public'])!.formatted, /b_id/)
+  assert.match(getSchemaCache('pair', 'a', [])!.formatted, /a_id/)
+
+  const pending = refreshSchemaCache('wild', details, [], '17')
+  invalidateSchemaCache('wild', 'a')
+  await pending
+  assert.equal(getSchemaCache('wild', 'a', []), undefined)
+
   await query.auditExport({ connectionId: 'pair', database: 'b', sql: 'SELECT 1', format: 'csv', rowCount: 1 })
   const { entries } = await query.getAuditLogEntries({ connectionId: 'pair' })
   assert.equal(entries.find(e => e.action === 'data.export')?.database, 'b')

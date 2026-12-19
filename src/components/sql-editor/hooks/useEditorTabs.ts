@@ -1,6 +1,11 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { ObjectType } from '../ObjectTree' // Used for SchemaTab.objectType
 import { createId } from '@/lib/create-id'
+import {
+  DEFAULT_EDITOR_HEIGHT, DEFAULT_RIGHT_PANEL_WIDTH, DEFAULT_LEFT_SIDEBAR_WIDTH,
+  loadWorkspaces, saveWorkspaceChanges,
+  type ConnectionTabsState, type Workspaces,
+} from './editor-storage'
 
 export interface QueryTab {
   type: 'query'
@@ -50,11 +55,28 @@ export interface DisplayRow {
 }
 
 export interface ResultTab {
+  isCommitting?: boolean
   displayRows?: DisplayRow[]
   id: string
   title: string // e.g., "10:30:45" or "10:30:45 (1)" for multi-statement
   result: QueryResult
   sql?: string // Original SQL query for refresh
+}
+
+export type RowUpdate = ((rows: DisplayRow[]) => DisplayRow[]) | 'commit' | 'success' | 'failure'
+
+// Keep the lock on the result so it survives closing the preview or switching databases.
+export function applyRowUpdate(result: ResultTab, update: RowUpdate): ResultTab {
+  if (update === 'commit') return { ...result, isCommitting: true }
+  if (update === 'failure') return { ...result, isCommitting: false }
+  if (update === 'success') {
+    const displayRows = result.displayRows?.filter(row => row.status !== 'staged-delete')
+      .map(row => ({ data: row.data, status: 'normal' as const, pinned: row.pinned }))
+    return { ...result, isCommitting: false, displayRows }
+  }
+  if (result.isCommitting) return result
+  const rows = result.displayRows ?? result.result.rows.map(data => ({ data, status: 'normal' as const }))
+  return { ...result, displayRows: update(rows) }
 }
 
 interface RunningQuery {
@@ -81,158 +103,6 @@ export interface RightPanelState {
   width: number
 }
 
-// Defaults
-const DEFAULT_EDITOR_HEIGHT = 0 // 0 means equal split (50/50)
-const DEFAULT_RIGHT_PANEL_WIDTH = 320
-const DEFAULT_LEFT_SIDEBAR_WIDTH = 240
-
-interface ConnectionTabsState {
-  tabs: TabState[]
-  activeTabId: string
-  tabCounter: number
-  rightPanel: RightPanelState
-  leftSidebarWidth: number
-}
-
-// ============ Content Storage (tabs, active states) ============
-const CONTENT_STORAGE_KEY = 'pgconsole-editor'
-
-interface PersistedTabContent {
-  tab: EditorTab
-}
-
-interface PersistedConnectionContent {
-  tabs: PersistedTabContent[]
-  activeTabId: string
-  tabCounter: number
-  rightPanelOpen: boolean
-}
-
-interface PersistedContent {
-  byTarget: Record<string, PersistedConnectionContent>
-}
-
-// ============ Layout Storage (dimensions) ============
-const LAYOUT_STORAGE_KEY = 'pgconsole-layout'
-
-interface PersistedConnectionLayout {
-  editorHeight: number
-  rightPanelWidth: number
-  leftSidebarWidth: number
-}
-
-interface PersistedLayout {
-  rightPanelActiveTab?: PanelTab // Global setting
-  byTarget: Record<string, PersistedConnectionLayout>
-}
-
-// Migrate connection-only storage to one-element keys. Multi-database workspaces
-// use [connectionId, database], so even IDs containing punctuation cannot collide.
-function readWorkspaceStorage(stored: string) {
-  const data = JSON.parse(stored)
-  if (data.byTarget) return data
-  const byTarget = Object.fromEntries(
-    Object.entries(data.byConnection ?? {}).map(([id, value]) => [JSON.stringify([id]), value])
-  )
-  return { rightPanelActiveTab: data.rightPanelActiveTab, byTarget }
-}
-
-function loadContentFromStorage(): PersistedContent {
-  try {
-    const stored = localStorage.getItem(CONTENT_STORAGE_KEY)
-    if (!stored) return { byTarget: {} }
-    return readWorkspaceStorage(stored)
-  } catch {
-    return { byTarget: {} }
-  }
-}
-
-function loadLayoutFromStorage(): PersistedLayout {
-  try {
-    const stored = localStorage.getItem(LAYOUT_STORAGE_KEY)
-    if (!stored) return { byTarget: {} }
-    return readWorkspaceStorage(stored)
-  } catch {
-    return { byTarget: {} }
-  }
-}
-
-function loadFromStorage(): Record<string, ConnectionTabsState> {
-  const content = loadContentFromStorage()
-  const layout = loadLayoutFromStorage()
-  const restored: Record<string, ConnectionTabsState> = {}
-  const globalActiveTab = layout.rightPanelActiveTab ?? 'context'
-
-  for (const [connId, connContent] of Object.entries(content.byTarget ?? {})) {
-    const connLayout = layout.byTarget?.[connId]
-    const editorHeight = connLayout?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
-    restored[connId] = {
-      activeTabId: connContent.activeTabId,
-      tabCounter: connContent.tabCounter || 0,
-      rightPanel: {
-        open: connContent.rightPanelOpen ?? true,
-        activeTab: globalActiveTab,
-        width: connLayout?.rightPanelWidth ?? DEFAULT_RIGHT_PANEL_WIDTH,
-      },
-      leftSidebarWidth: connLayout?.leftSidebarWidth ?? DEFAULT_LEFT_SIDEBAR_WIDTH,
-      tabs: connContent.tabs.map((t) => ({
-        tab: t.tab,
-        resultTabs: [],
-        activeResultTabId: null,
-        isExecuting: false,
-        editorHeight,
-      })),
-    }
-  }
-  return restored
-}
-
-function saveContentToStorage(tabsByConnection: Record<string, ConnectionTabsState>) {
-  try {
-    const toSave = loadContentFromStorage()
-
-    for (const [connId, connState] of Object.entries(tabsByConnection)) {
-      toSave.byTarget[connId] = {
-        activeTabId: connState.activeTabId,
-        tabCounter: connState.tabCounter,
-        rightPanelOpen: connState.rightPanel.open,
-        tabs: connState.tabs.map((t) => ({ tab: t.tab })),
-      }
-    }
-
-    localStorage.setItem(CONTENT_STORAGE_KEY, JSON.stringify(toSave))
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function saveLayoutToStorage(tabsByConnection: Record<string, ConnectionTabsState>) {
-  try {
-    const toSave = loadLayoutFromStorage()
-
-    // Save global right panel active tab from any connection (they're all the same)
-    const firstConnection = Object.values(tabsByConnection)[0]
-    if (firstConnection) {
-      toSave.rightPanelActiveTab = firstConnection.rightPanel.activeTab
-    }
-
-    for (const [connId, connState] of Object.entries(tabsByConnection)) {
-      // Use the active tab's editor height, or the first tab's, or default
-      const activeTab = connState.tabs.find((t) => t.tab.id === connState.activeTabId)
-      const editorHeight = activeTab?.editorHeight ?? connState.tabs[0]?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
-      toSave.byTarget[connId] = {
-        editorHeight,
-        rightPanelWidth: connState.rightPanel.width,
-        leftSidebarWidth: connState.leftSidebarWidth ?? DEFAULT_LEFT_SIDEBAR_WIDTH,
-      }
-    }
-
-    localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(toSave))
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 function getEmptyState(workspaces: Record<string, ConnectionTabsState>): ConnectionTabsState {
   return {
     tabs: [],
@@ -247,23 +117,21 @@ function getEmptyState(workspaces: Record<string, ConnectionTabsState>): Connect
   }
 }
 
-export function useEditorTabs(workspace: string) {
-  const [workspaces, setWorkspaces] = useState<Record<string, ConnectionTabsState>>(loadFromStorage)
-  const previous = useRef(workspaces)
+const uninitialized: Workspaces = {}
 
-  // Merge only changed workspaces so another browser tab's drafts aren't overwritten.
+export function useEditorTabs(workspace: string, connectionsReady: boolean) {
+  const [workspaces, setWorkspaces] = useState<Workspaces>(uninitialized)
+  const previous = useRef(uninitialized)
+
+  // Restore once, after the connection list has supplied the migration defaults.
+  if (connectionsReady && workspaces === uninitialized) {
+    setWorkspaces(loadWorkspaces())
+  }
+
   useEffect(() => {
-    const changed = Object.entries(workspaces).filter(([key, state]) => {
-      const old = previous.current[key]
-      // The active panel is global. Changing it also updates every inactive workspace.
-      return old !== state && (key === workspace || !old || old.tabs !== state.tabs)
-    })
+    if (previous.current !== uninitialized) saveWorkspaceChanges(previous.current, workspaces)
     previous.current = workspaces
-    if (!changed.length) return
-    const updates = Object.fromEntries(changed)
-    saveContentToStorage(updates)
-    saveLayoutToStorage(updates)
-  }, [workspaces, workspace])
+  }, [workspaces])
 
   const currentState = workspaces[workspace] ?? getEmptyState(workspaces)
   const tabs = currentState.tabs
@@ -427,7 +295,8 @@ export function useEditorTabs(workspace: string) {
   const updateTabContent = useCallback((id: string, content: string) => {
     setTabs((prev) =>
       prev.map((t) =>
-        t.tab.id === id ? { ...t, tab: { ...t.tab, content } } : t
+        t.tab.id === id && t.tab.type === 'query' && t.tab.content !== content
+          ? { ...t, tab: { ...t.tab, content } } : t
       )
     )
   }, [setTabs])
@@ -482,14 +351,10 @@ export function useEditorTabs(workspace: string) {
   }, [setTabs])
 
   // Staged edits and cancellation handles are in-memory only, just like results.
-  const updateResultRows = useCallback((tabId: string, resultId: string, update: (rows: DisplayRow[]) => DisplayRow[]) => {
+  const updateResultRows = useCallback((tabId: string, resultId: string, update: RowUpdate) => {
     setTabs(prev => prev.map(t => t.tab.id !== tabId ? t : {
       ...t,
-      resultTabs: t.resultTabs.map(rt => {
-        if (rt.id !== resultId) return rt
-        const rows = rt.displayRows ?? rt.result.rows.map(data => ({ data, status: 'normal' as const }))
-        return { ...rt, displayRows: update(rows) }
-      }),
+      resultTabs: t.resultTabs.map(rt => rt.id === resultId ? applyRowUpdate(rt, update) : rt),
     }))
   }, [setTabs])
 

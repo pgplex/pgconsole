@@ -7,7 +7,7 @@ import { getUserFromContext } from '../connect'
 import { requireAnyPermission } from '../lib/iam'
 import { generateWithVendor } from '../ai/vendors'
 import { tryGetConnectionInfo, testAndCacheConnection } from '../lib/connection-cache'
-import { getSchemaCache, refreshSchemaCache } from '../lib/schema-cache'
+import { getSchemaCache, invalidateSchemaCache, refreshSchemaCache } from '../lib/schema-cache'
 import {
   TEXT_TO_SQL,
   EXPLAIN_SQL,
@@ -36,7 +36,8 @@ async function schemaContext(
     ?? await withConnection(details, client => testAndCacheConnection(client, connectionId))
   if (req.sessionId) return { version, schema: '' }
 
-  const cached = !refresh && getSchemaCache(connectionId, details.database, schemas)
+  if (refresh) invalidateSchemaCache(connectionId, details.database)
+  const cached = getSchemaCache(connectionId, details.database, schemas)
   const info = cached || await refreshSchemaCache(connectionId, details, schemas, version)
   return { version, schema: info.formatted }
 }

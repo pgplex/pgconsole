@@ -6,7 +6,7 @@ export interface CachedSchemaInfo {
 }
 
 // Bound the cache as tenants and requested schema combinations change.
-const schemaCache = new Map<string, CachedSchemaInfo>()
+const schemaCache = new Map<string, { info?: CachedSchemaInfo }>()
 const MAX_CACHED_SCHEMAS = 100
 
 function schemaKey(connectionId: string, database: string, schemas: string[]) {
@@ -14,7 +14,14 @@ function schemaKey(connectionId: string, database: string, schemas: string[]) {
 }
 
 export function getSchemaCache(connectionId: string, database: string, schemas: string[]) {
-  return schemaCache.get(schemaKey(connectionId, database, schemas))
+  return schemaCache.get(schemaKey(connectionId, database, schemas))?.info
+}
+
+export function invalidateSchemaCache(connectionId: string, database: string) {
+  for (const key of schemaCache.keys()) {
+    const [id, db] = JSON.parse(key)
+    if (id === connectionId && db === database) schemaCache.delete(key)
+  }
 }
 
 export async function refreshSchemaCache(
@@ -24,18 +31,22 @@ export async function refreshSchemaCache(
   version: string,
   appUser?: string
 ): Promise<CachedSchemaInfo> {
-  const formatted = await buildSchemaContext(connectionDetails, schemas, version, appUser)
-  const cached: CachedSchemaInfo = {
-    formatted,
-    lastUpdated: Date.now(),
-  }
+  // Register before querying so an invalidated in-flight read can't repopulate the cache.
+  const entry: { info?: CachedSchemaInfo } = {}
   const key = schemaKey(connectionId, connectionDetails.database, schemas)
   schemaCache.delete(key)
-  schemaCache.set(key, cached)
+  schemaCache.set(key, entry)
   if (schemaCache.size > MAX_CACHED_SCHEMAS) {
     schemaCache.delete(schemaCache.keys().next().value!)
   }
-  return cached
+  try {
+    const formatted = await buildSchemaContext(connectionDetails, schemas, version, appUser)
+    entry.info = { formatted, lastUpdated: Date.now() }
+    return entry.info
+  } catch (error) {
+    if (schemaCache.get(key) === entry) schemaCache.delete(key)
+    throw error
+  }
 }
 
 // Internal types for schema building

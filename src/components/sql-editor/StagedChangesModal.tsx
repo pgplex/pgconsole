@@ -1,4 +1,5 @@
-import { databaseKey, type DatabaseTarget } from '@/lib/database-target'
+import { getAISettings } from '@/lib/ai/settings'
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react'
 import { Play, X, Sparkles, Clipboard, Check } from 'lucide-react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -30,24 +31,8 @@ interface StagedChangesModalProps {
   onClose: () => void
   target: DatabaseTarget
   stagedChanges: StagedChange[]
+  executingAll: boolean
   onExecuteAll: () => Promise<void>
-}
-
-const AI_STORAGE_KEY = 'pgconsole-ai'
-
-interface PersistedAISettings {
-  byConnection: Record<string, { provider: string }>
-}
-
-function getAIProvider(target: DatabaseTarget): string | null {
-  try {
-    const stored = localStorage.getItem(AI_STORAGE_KEY)
-    if (!stored) return null
-    const settings: PersistedAISettings = JSON.parse(stored)
-    return settings.byConnection[databaseKey(target)]?.provider || null
-  } catch {
-    return null
-  }
 }
 
 function SQLPreview({ sql }: { sql: string }) {
@@ -95,19 +80,13 @@ export function StagedChangesModal({
   onClose,
   target,
   stagedChanges,
+  executingAll,
   onExecuteAll,
 }: StagedChangesModalProps) {
-  const [executingAll, setExecutingAll] = useState(false)
   const [riskModalOpen, setRiskModalOpen] = useState(false)
-  const [aiProviderId, setAiProviderId] = useState<string | null>(null)
+  const aiProviderId = useMemo(() => open ? getAISettings(target)?.provider : undefined, [open, target])
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // Detect AI provider on mount
-  useEffect(() => {
-    const provider = getAIProvider(target)
-    setAiProviderId(provider)
-  }, [target])
 
   // Auto-close when no staged changes remain
   useEffect(() => {
@@ -156,7 +135,6 @@ export function StagedChangesModal({
   }, [stagedChanges])
 
   const handleExecuteAll = useCallback(async () => {
-    setExecutingAll(true)
     try {
       await onExecuteAll()
       toastManager.add({ type: 'success', title: 'All changes executed successfully' })
@@ -166,8 +144,6 @@ export function StagedChangesModal({
         title: 'Failed to execute changes',
         description: error instanceof Error ? error.message : 'Unknown error',
       })
-    } finally {
-      setExecutingAll(false)
     }
   }, [onExecuteAll])
 

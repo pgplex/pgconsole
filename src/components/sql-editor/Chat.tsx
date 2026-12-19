@@ -1,4 +1,5 @@
-import { databaseKey, type DatabaseTarget } from '@/lib/database-target'
+import { getAISettings, saveAISettings, type SchemaMode } from '@/lib/ai/settings'
+import type { DatabaseTarget } from '@/lib/database-target'
 import { useSchemas } from '@/hooks/useQuery'
 import { useState, useEffect, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -32,38 +33,6 @@ interface ChatProps {
   selectedSchema?: string // Current selected schema from the UI
   initialPrompt?: { sql: string; action: 'explain' } | null // Initial prompt to start conversation
   onInitialPromptProcessed?: () => void // Callback when initial prompt is processed
-}
-
-const AI_STORAGE_KEY = 'pgconsole-ai'
-
-type SchemaMode = 'current' | 'all' | 'custom'
-
-interface PersistedConnectionAISettings {
-  provider: string
-  schemaMode: SchemaMode
-  customSchemas: string[]
-}
-
-interface PersistedAISettings {
-  byConnection: Record<string, PersistedConnectionAISettings>
-}
-
-function loadAISettingsFromStorage(): PersistedAISettings {
-  try {
-    const stored = localStorage.getItem(AI_STORAGE_KEY)
-    if (!stored) return { byConnection: {} }
-    return JSON.parse(stored)
-  } catch {
-    return { byConnection: {} }
-  }
-}
-
-function saveAISettingsToStorage(settings: PersistedAISettings) {
-  try {
-    localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(settings))
-  } catch {
-    // Ignore storage errors
-  }
 }
 
 // Truncate SQL for display in chat (keeps full SQL for API)
@@ -111,24 +80,13 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [schemaDrawerOpen, setSchemaDrawerOpen] = useState(false)
-  const settingsKey = databaseKey(target)
+  const [settings] = useState(() => getAISettings(target))
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [conversationMode, setConversationMode] = useState<'generate' | 'explain'>('generate')
 
-  const [selectedProvider, setSelectedProvider] = useState<string>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[settingsKey]?.provider ?? ''
-  })
-
-  const [schemaMode, setSchemaMode] = useState<SchemaMode>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[settingsKey]?.schemaMode ?? 'current'
-  })
-
-  const [customSchemas, setCustomSchemas] = useState<string[]>(() => {
-    const settings = loadAISettingsFromStorage()
-    return settings.byConnection[settingsKey]?.customSchemas ?? []
-  })
+  const [selectedProvider, setSelectedProvider] = useState(settings?.provider ?? '')
+  const [schemaMode, setSchemaMode] = useState<SchemaMode>(settings?.schemaMode ?? 'current')
+  const [customSchemas, setCustomSchemas] = useState<string[]>(settings?.customSchemas ?? [])
 
   const { data: providersData, isLoading: isLoadingProviders } = useQuery({
     queryKey: ['ai', 'providers'],
@@ -147,14 +105,8 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
 
   // Persist AI settings to storage
   useEffect(() => {
-    const settings = loadAISettingsFromStorage()
-    settings.byConnection[settingsKey] = {
-      provider: selectedProvider,
-      schemaMode,
-      customSchemas,
-    }
-    saveAISettingsToStorage(settings)
-  }, [selectedProvider, schemaMode, customSchemas, settingsKey])
+    saveAISettings(target, { provider: selectedProvider, schemaMode, customSchemas })
+  }, [selectedProvider, schemaMode, customSchemas, target])
 
   // Memoize custom schemas for deep comparison in effect
   const customSchemasKey = useMemo(
