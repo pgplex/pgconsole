@@ -1,6 +1,7 @@
 import { ConnectError, Code } from "@connectrpc/connect";
 import type { ServiceImpl } from "@connectrpc/connect";
 import { QueryService } from "../../src/gen/query_connect";
+import { importCsv, validImport } from "../lib/csv-import";
 import { isOwner } from "../lib/config";
 import { createClient, formatAppName, getConnectionDetails, withConnection as withDbConnection, type Client, type ConnectionDetails } from "../lib/db";
 import { getUserFromContext } from "../connect";
@@ -15,6 +16,7 @@ interface ActiveQuery {
   details: ConnectionDetails;
   email: string;
   cancelled: boolean;
+  controller?: AbortController;
   pid?: number; // Set only when we are about to send user SQL.
 }
 const activeQueries = new Map<string, ActiveQuery>();
@@ -310,6 +312,25 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     }
   },
 
+  async *importCsv(req, context) {
+    const user = await getUserFromContext(context.values);
+    if (!user) throw new ConnectError("Authentication required", Code.Unauthenticated);
+    requirePermission(user, req.connectionId, "write", "import CSV");
+    if (!validImport(req)) throw new ConnectError("Invalid CSV file or column mapping.", Code.InvalidArgument);
+    const details = getConnectionDetails(req);
+    const key = JSON.stringify([req.connectionId, details.database, req.queryId]);
+    if (activeQueries.has(key)) throw new ConnectError("Query ID already in use", Code.AlreadyExists);
+    const controller = new AbortController();
+    activeQueries.set(key, { details, email: user.email, cancelled: false, controller });
+    try {
+      yield { started: true };
+      const signal = AbortSignal.any([controller.signal, context.signal]);
+      yield await importCsv(req, details, user.email, signal);
+    } finally {
+      activeQueries.delete(key);
+    }
+  },
+
   async cancelQuery(req, context) {
     if (!req.connectionId) {
       throw new ConnectError("connection_id is required", Code.InvalidArgument);
@@ -343,6 +364,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const pid = queryInfo.pid;
     if (!pid) {
       queryInfo.cancelled = true;
+      queryInfo.controller?.abort();
       return { cancelled: true, error: "" };
     }
 
@@ -437,7 +459,16 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
     const columns = await withConnection(details, async (sql) => {
       // Use pg_attribute directly to support tables, views, AND materialized views
       // information_schema.columns doesn't include materialized views
-      const rows = await sql`
+      const rows = await sql<{
+        column_name: string;
+        data_type: string;
+        is_nullable: boolean;
+        is_primary_key: boolean;
+        automatic: boolean;
+        display_type: string;
+        default_value: string | null;
+        comment: string | null;
+      }[]>`
         SELECT
           a.attname as column_name,
           CASE WHEN t.typtype = 'b' AND t.typelem != 0 AND t.typname LIKE '\\_%'
@@ -453,6 +484,8 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
             false
           ) as is_primary_key,
           pg_catalog.pg_get_expr(d.adbin, d.adrelid) as default_value,
+          (a.attidentity <> '' OR a.attgenerated <> '') as automatic,
+          pg_catalog.format_type(a.atttypid, a.atttypmod) as display_type,
           col_description(c.oid, a.attnum) as comment
         FROM pg_catalog.pg_attribute a
         JOIN pg_catalog.pg_class c ON c.oid = a.attrelid
@@ -465,18 +498,13 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
           AND NOT a.attisdropped
         ORDER BY a.attnum
       `;
-      return rows.map((r: {
-        column_name: string;
-        data_type: string;
-        is_nullable: boolean;
-        is_primary_key: boolean;
-        default_value: string | null;
-        comment: string | null;
-      }) => ({
+      return rows.map(r => ({
         name: r.column_name,
         type: r.data_type,
         nullable: r.is_nullable,
         isPrimaryKey: r.is_primary_key,
+        automatic: r.automatic,
+        displayType: r.display_type,
         defaultValue: r.default_value ?? '',
         comment: r.comment ?? '',
       }));

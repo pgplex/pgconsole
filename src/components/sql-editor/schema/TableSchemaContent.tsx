@@ -1,6 +1,6 @@
 import type { DatabaseTarget } from '@/lib/database-target'
-import { Download } from 'lucide-react'
-import { TableExportContext } from '../table-export'
+import { Download, Upload } from 'lucide-react'
+import { TableActionsContext } from '../table-actions'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { renderMermaid } from 'beautiful-mermaid'
 import { useColumns, useConstraints, useGrants, useIndexes, usePolicies, useTableInfo, useTriggers } from '../../../hooks/useQuery'
@@ -21,7 +21,7 @@ interface TableSchemaContentProps {
 type TabValue = 'columns' | 'indexes' | 'constraints' | 'triggers' | 'policies' | 'grants'
 
 export function TableSchemaContent({ target, schema, table, onNewQuery }: TableSchemaContentProps) {
-  const openExport = useContext(TableExportContext)
+  const { openImport, openExport } = useContext(TableActionsContext)
   const [visitedTabs, setVisitedTabs] = useState<Set<TabValue>>(new Set(['columns']))
 
   const handleTabChange = (value: TabValue) => {
@@ -117,10 +117,7 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
   const [erSvg, setErSvg] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!erDiagram) {
-      setErSvg(null)
-      return
-    }
+    if (!erDiagram) return
     let cancelled = false
     const style = getComputedStyle(document.documentElement)
     const fg = style.getPropertyValue('--foreground').trim()
@@ -143,6 +140,11 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
           <Button variant="outline" size="xs" onClick={handleNewQuery}>
             New Query
           </Button>
+          {openImport && (kind === 'table' || kind === 'partitioned_table') && (
+            <Button variant="outline" size="xs" onClick={event => openImport(schema, table, event.currentTarget)}>
+              <Upload /> Import data…
+            </Button>
+          )}
           {openExport && (kind === 'table' || kind === 'partitioned_table') && (
             <Button variant="outline" size="xs" onClick={event => openExport(schema, table, event.currentTarget)}>
               <Download /> Export data…
@@ -172,7 +174,7 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
           ) : null}
         </section>
 
-        {erSvg && (
+        {erDiagram && erSvg && (
           <section>
             <h3 className="text-sm font-semibold text-foreground mb-2">Entity Diagram</h3>
             <div

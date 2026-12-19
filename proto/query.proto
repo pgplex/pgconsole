@@ -4,6 +4,7 @@ package query.v1;
 
 service QueryService {
   rpc ExecuteSQL(ExecuteSQLRequest) returns (stream ExecuteSQLResponse);
+  rpc ImportCsv(ImportCsvRequest) returns (stream ImportCsvResponse);
   rpc CancelQuery(CancelQueryRequest) returns (CancelQueryResponse);
   rpc GetSchemas(GetSchemasRequest) returns (GetSchemasResponse);
   rpc GetTables(GetTablesRequest) returns (GetTablesResponse);
@@ -55,6 +56,33 @@ message ColumnMetadata {
   bool is_primary_key = 5;   // Whether column is part of PK
   bool is_nullable = 6;      // Whether column allows NULL values
   bool has_default = 7;      // Whether column has a default value
+}
+
+message CsvMapping {
+  string column = 1;
+  uint32 source = 2; // Zero-based field index, even for duplicate headers
+}
+
+message ImportCsvRequest {
+  string connection_id = 1;
+  string database = 2;
+  string schema = 3;
+  string table = 4;
+  string query_id = 5;
+  string csv = 6;
+  string delimiter = 7;
+  bool header = 8;
+  repeated CsvMapping mapping = 9;
+  uint32 row_count = 10;
+}
+
+// First acknowledge the cancellable query ID, then report the transaction outcome.
+message ImportCsvResponse {
+  bool started = 1;
+  uint32 row_count = 2;
+  string error = 3;
+  bool cancelled = 4;
+  bool uncertain = 5;
 }
 
 message CancelQueryRequest {
@@ -110,6 +138,8 @@ message ColumnInfo {
   bool is_primary_key = 4;
   string default_value = 5;   // Default value expression (empty if none)
   string comment = 6;         // Column comment/description
+  bool automatic = 7;         // Generated expression or identity column
+  string display_type = 8;    // PostgreSQL type including modifiers, e.g. numeric(10,2)
 }
 
 message GetTableInfoRequest {

@@ -1,10 +1,11 @@
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
-import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
 import { ExportTableDialog } from './ExportTableDialog'
-import { TableExportContext, type OpenTableExport } from './table-export'
+import { TableActionsContext } from './table-actions'
+import { ImportTableDialog } from './ImportTableDialog'
 import { ObjectSidebar } from './ObjectSidebar'
 import { EditorArea } from './EditorArea'
 import { RightPanel } from './RightPanel'
@@ -62,11 +63,21 @@ export function SQLEditorLayout({
   schemasError,
   tablesError,
 }: SQLEditorLayoutProps) {
-  const { hasRead, hasExport } = useConnectionPermissions(target.connectionId)
-  const [exportSelection, setExportSelection] = useState<{ target: TableTarget; trigger: HTMLElement } | null>(null)
-  const openExport = useCallback<OpenTableExport>((schema, table, trigger) => {
-    setExportSelection({ target: { ...target, schema, table }, trigger })
-  }, [target])
+  const { hasRead, hasWrite, hasExport } = useConnectionPermissions(target.connectionId)
+  const [selection, setSelection] = useState<{
+    action: 'export' | 'import'
+    target: TableTarget
+    trigger: HTMLElement
+  } | null>(null)
+  const tableActions = useMemo(() => {
+    const open = (action: 'export' | 'import') => (schema: string, table: string, trigger: HTMLElement) => {
+      setSelection({ action, target: { ...target, schema, table }, trigger })
+    }
+    return {
+      openExport: hasRead && hasExport ? open('export') : undefined,
+      openImport: hasWrite ? open('import') : undefined,
+    }
+  }, [target, hasRead, hasWrite, hasExport])
 
   const [isDraggingPanel, setIsDraggingPanel] = useState(false)
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false)
@@ -455,11 +466,14 @@ export function SQLEditorLayout({
   )
 
   return (
-    <TableExportContext.Provider value={hasRead && hasExport ? openExport : undefined}>
+    <TableActionsContext.Provider value={tableActions}>
       {workspace}
-      {exportSelection && (
-        <ExportTableDialog {...exportSelection} onClose={() => setExportSelection(null)} />
+      {selection?.action === 'export' && (
+        <ExportTableDialog {...selection} onClose={() => setSelection(null)} />
       )}
-    </TableExportContext.Provider>
+      {selection?.action === 'import' && (
+        <ImportTableDialog {...selection} onClose={() => setSelection(null)} />
+      )}
+    </TableActionsContext.Provider>
   )
 }
