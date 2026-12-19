@@ -6,17 +6,13 @@ import { AIService } from "../src/gen/ai_connect";
 import { connectionServiceHandlers } from "./services/connection-service";
 import { queryServiceHandlers } from "./services/query-service";
 import { aiServiceHandlers } from "./services/ai-service";
-import { getCurrentUser, type User } from "./lib/auth";
-import { isAuthEnabled } from "./lib/config";
+import { getRequestUser, type User } from "./lib/auth";
 
 const userKey = createContextKey<Promise<User | null>>(Promise.resolve(null));
 
 export function getUserFromContext(values: ContextValues) {
   return values.get(userKey);
 }
-
-// Guest user when auth is disabled
-const GUEST_USER: User = { email: 'guest', name: 'Guest' }
 
 /**
  * ConnectRPC router - registers all RPC services
@@ -32,6 +28,6 @@ export const connectRouter = expressConnectMiddleware({
   readMaxBytes: 0xffffffff,
   writeMaxBytes: 0xffffffff,
   contextValues: (req) => createContextValues().set(
-    userKey, isAuthEnabled() ? getCurrentUser(req) : Promise.resolve(GUEST_USER)
+    userKey, getRequestUser(req)
   ),
 });

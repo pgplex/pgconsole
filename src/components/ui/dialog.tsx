@@ -54,14 +54,16 @@ function DialogPopup({
   className,
   children,
   showCloseButton = true,
+  portalClassName,
   bottomStickOnMobile = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  portalClassName?: string;
   bottomStickOnMobile?: boolean;
 }) {
   return (
-    <DialogPortal>
+    <DialogPortal className={portalClassName}>
       <DialogBackdrop />
       <DialogViewport
         className={cn(

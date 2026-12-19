@@ -124,6 +124,8 @@ All audit events are JSON objects with a common structure:
 
 ### data.export
 
+For whole-table downloads the server records one event per authorized attempt. A successful event means the server finished streaming the file. The browser controls where the file is saved. If the download is interrupted, `row_count` records the partial number of rows streamed.
+
 ```json
 {
   "type": "audit",
@@ -145,6 +147,9 @@ All audit events are JSON objects with a common structure:
 | `database` | Database name |
 | `sql` | SQL query that produced the exported data |
 | `row_count` | Number of rows exported |
+| `success` | Whether the server completed the table export |
+| `duration_ms` | Elapsed time for the table export |
+| `error` | Reason for a failed or cancelled table export |
 | `format` | Export format (`csv`, `tsv`, `json`, or `markdown`) |
 | `source` | Export origin: currently `"web"` |
 

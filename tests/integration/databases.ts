@@ -6,11 +6,14 @@ import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import express from 'express'
 import cookieParser from 'cookie-parser'
+import { auditExport } from '../../server/lib/audit'
 import { createToken } from '../../server/lib/auth'
 import { createPromiseClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-node'
 import { dispatchTool, Principal } from '../../server/mcp'
 import { connectRouter } from '../../server/connect'
+import { tableExportRouter } from '../../server/table-export'
+import { checkTableExports } from './table-export'
 import { loadConfigFromString } from '../../server/lib/config'
 import { getConnectionDetails } from '../../server/lib/db'
 import { getSchemaCache, invalidateSchemaCache, refreshSchemaCache } from '../../server/lib/schema-cache'
@@ -22,7 +25,7 @@ import { AIService } from '../../src/gen/ai_connect'
 const dir = mkdtempSync('/tmp/pgconsole-')
 const data = `${dir}/data`
 let started = false
-const server = express().use(cookieParser()).use(connectRouter).listen(0, '127.0.0.1')
+const server = express().use(cookieParser()).use(tableExportRouter).use(connectRouter).listen(0, '127.0.0.1')
 try {
   await once(server, 'listening')
   const address = server.address()
@@ -121,14 +124,23 @@ local all all trust
   assert.equal(getSchemaCache('wild', 'a', []), undefined)
 
   await query.auditExport({ connectionId: 'pair', database: 'b', sql: 'SELECT 1', format: 'csv', rowCount: 1 })
+  auditExport('guest', 'pair', 'b', 'SELECT * FROM large_table', 3_000_000_000, 'csv', { success: false, duration_ms: 1200, error: 'Export cancelled.' })
   const { entries } = await query.getAuditLogEntries({ connectionId: 'pair' })
-  assert.equal(entries.find(e => e.action === 'data.export')?.database, 'b')
+  const large = entries.find(e => e.sql === 'SELECT * FROM large_table')
+  assert.equal(large?.rowCount, 3_000_000_000n)
+  assert.equal(large?.success, false)
+  assert.equal(large?.error, 'Export cancelled.')
+  const grid = entries.find(e => e.action === 'data.export' && e.sql === 'SELECT 1')
+  assert.equal(grid?.database, 'b')
+  assert.equal(grid?.success, true)
   assert.deepEqual(entries.filter(e => e.action === 'sql.execute').map(e => e.database).sort(), ['a', 'b'])
   const agent = new Principal({ id: 'test', name: 'Test', token: 'fixture' })
   const list = await dispatchTool(agent, 'list_databases', { connection: 'wild' })
   assert.deepEqual(JSON.parse(list.content[0].text).databases, ['a', 'b'])
   const result = await dispatchTool(agent, 'query', { connection: 'pair', database: 'b', sql: 'SELECT current_database()' })
   assert.deepEqual(JSON.parse(result.content[0].text).rows, [{ current_database: 'b' }])
+  await checkTableExports(`http://127.0.0.1:${address.port}`, dir, sql, config)
+
   // Use a real helper and SCRAM on the private socket. A counter records every refresh.
   const counter = `${dir}/calls`
   const passwordFile = `${dir}/password`

@@ -124,7 +124,7 @@ function csvRows(entries: AuditLogEntry[]) {
     Database: entry.database,
     Provider: entry.provider,
     IP: entry.ip,
-    Rows: entry.rowCount ?? '',
+    Rows: entry.rowCount?.toString() ?? '',
     'Duration ms': entry.durationMs ?? '',
     SQL: entry.sql,
     Error: entry.error,
@@ -323,7 +323,7 @@ function ConnectionAuditTable({ entries }: { entries: AuditLogEntry[] }) {
               <TableCell>{entry.actor}</TableCell>
               <TableCell><ActionCell action={entry.action} source={entry.source} /></TableCell>
               <TableCell><StatusBadge success={entry.success} /></TableCell>
-              <TableCell>{entry.rowCount !== undefined ? entry.rowCount : '—'}</TableCell>
+              <TableCell>{entry.rowCount !== undefined ? entry.rowCount.toLocaleString() : '—'}</TableCell>
               <TableCell>{entry.durationMs !== undefined ? `${entry.durationMs}ms` : '—'}</TableCell>
               <TableCell className="max-w-xl">
                 <div className="truncate font-mono text-xs" title={entry.error || entry.sql}>

@@ -393,7 +393,7 @@ message AuditLogEntry {
   string sql = 6;
   bool success = 7;
   optional int32 duration_ms = 8;
-  optional int32 row_count = 9;
+  optional int64 row_count = 9;
   string error = 10;
   string format = 11;
   string source = 12;

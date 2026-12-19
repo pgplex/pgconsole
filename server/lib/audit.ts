@@ -45,6 +45,9 @@ interface DataExportEvent extends BaseEvent {
   sql: string
   row_count: number
   format: string
+  success?: boolean
+  duration_ms?: number
+  error?: string
   source: 'web'
 }
 
@@ -154,7 +157,8 @@ export function auditExport(
   database: string,
   sql: string,
   row_count: number,
-  format: string
+  format: string,
+  outcome?: { success: boolean; duration_ms: number; error?: string }
 ): void {
   emit({
     type: 'audit',
@@ -166,6 +170,7 @@ export function auditExport(
     sql,
     row_count,
     format,
+    ...outcome,
     source: 'web',
   })
 }
