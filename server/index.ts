@@ -3,7 +3,7 @@ import express from 'express'
 import cookieParser from 'cookie-parser'
 import { authRouter } from './auth-routes'
 import { connectRouter } from './connect'
-import { tableExportRouter } from './table-export'
+import { createTableExportRouter } from './table-export'
 import { mcpRouter, MCP_PATH } from './mcp'
 import { loadConfig, loadConfigFromString, loadDemoConfig, isDemoMode, getBanner, getBranding, getExternalUrl, getAgents, isAuthEnabled, getIAMRules } from './lib/config'
 import { startDemoDatabase, stopDemoDatabase } from './lib/demo'
@@ -35,7 +35,7 @@ app.use(cookieParser())
 
 app.use('/api/auth', authRouter)
 app.use(mcpRouter)
-app.use(tableExportRouter)
+app.use(createTableExportRouter())
 app.use(connectRouter)
 
 // Public settings endpoint (no auth required)
