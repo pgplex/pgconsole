@@ -4,7 +4,7 @@ import { getAISettings, migrateAISettings, saveAISettings } from '@/lib/ai/setti
 import { databaseKey } from '@/lib/database-target'
 import { loadWorkspaces, migrateWorkspaces, saveWorkspaceChanges } from '@/components/sql-editor/hooks/editor-storage'
 import {
-  applyRowUpdate, applyRunningQueryUpdate, cancelRunningQuery, type ResultTab, type RunningQueryUpdate, type TabState,
+  applyRowUpdate, applyRunningQueryUpdate, cancelRunningQuery, prependFileTabs, type ResultTab, type RunningQueryUpdate, type TabState,
 } from '@/components/sql-editor/hooks/useEditorTabs'
 
 const connection = { id: 'prod', database: 'billing', multiDatabase: true }
@@ -37,6 +37,37 @@ describe('workspace storage', () => {
     })
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('opens files in order without replacing drafts, results or the SQL tab counter', () => {
+    localStorage.setItem('pgconsole-editor', JSON.stringify({ byTarget: { [key]: draft('original') } }))
+    const before = loadWorkspaces()
+    const existing = before[key].tabs[0]
+    existing.editorHeight = 0.6
+    existing.resultTabs = [result]
+    const files = ['a', 'b'].map(id => ({ type: 'query' as const, id, name: 'report.sql', content: id }))
+    const opened = prependFileTabs(before[key], files)
+    expect(opened.tabs[2]).toBe(existing)
+    expect(opened.tabs[2].resultTabs[0]).toBe(result)
+    expect(opened.tabs[0]).toMatchObject({ editorHeight: 0.6, resultTabs: [], isExecuting: false })
+    expect(saveWorkspaceChanges(before, { [key]: opened })).toBe(true)
+    const restored = loadWorkspaces()[key]
+    expect(restored.activeTabId).toBe('a')
+    expect(restored.tabCounter).toBe(1)
+    expect(restored.tabs.map(t => t.tab)).toEqual([
+      files[0], { ...files[1], name: 'report (2).sql' }, existing.tab,
+    ])
+    const reopened = prependFileTabs(restored, [{ ...files[0], id: 'c' }])
+    expect(reopened.tabs[0].tab.name).toBe('report (3).sql')
+  })
+
+  it('reports a failed file save without losing previously stored drafts', () => {
+    localStorage.setItem('pgconsole-editor', JSON.stringify({ byTarget: { [key]: draft('original') } }))
+    const before = loadWorkspaces()
+    const opened = prependFileTabs(before[key], [{ type: 'query', id: 'a', name: 'new.sql', content: '' }])
+    vi.mocked(localStorage.setItem).mockImplementationOnce(() => { throw new Error('quota') })
+    expect(saveWorkspaceChanges(before, { [key]: opened })).toBe(false)
+    expect(loadWorkspaces()).toEqual(before)
+  })
 
   it.each([false, true])('migrates legacy drafts and layout to the resolved default (multi = %s)', multiDatabase => {
     localStorage.setItem('pgconsole-editor', JSON.stringify({ byConnection: { prod: draft('select 1') } }))
