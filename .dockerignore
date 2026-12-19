@@ -19,6 +19,5 @@ vitest.config.ts
 *.spec.ts
 coverage
 .DS_Store
-website
 worker
 plans

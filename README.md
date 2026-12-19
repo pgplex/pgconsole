@@ -6,7 +6,7 @@
 ![](https://raw.githubusercontent.com/pgplex/website/refs/heads/main/public/banner-pgconsole.png)
 
 <table align="center"><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/website/public/sql-editor-overview.webp" alt="pgconsole SQL editor" />
+  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-overview.webp" alt="pgconsole SQL editor" />
 </td></tr></table>
 
 **pgconsole** is a web-based PostgreSQL editor. Single binary, single config file, no database required. Connect your team to PostgreSQL with access control and audit logging built in.
@@ -21,7 +21,7 @@
 
 ## Installation
 
-Visit https://docs.pgconsole.com/getting-started/quickstart
+Visit https://www.pgconsole.com/getting-started/quickstart
 
 ### Prerequisites
 
@@ -182,7 +182,9 @@ api_key = "sk-ant-..."
 
 ## Getting Help
 
-- [Docs](https://www.pgconsole.com)
+- [Website](https://www.pgconsole.com)
+- [Docs](https://www.pgconsole.com/getting-started/introduction)
+- [Blog](https://www.pgconsole.com/blog)
 - [GitHub Issues](https://github.com/pgplex/pgconsole/issues)
 
 ## Development
@@ -198,6 +200,13 @@ pnpm dev        # Start dev server (frontend + backend)
 pnpm build      # Production build
 pnpm test       # Run all tests
 ```
+
+### Website and documentation
+
+Mintlify serves the homepage, guides, and blog from `docs/`. Run `cd docs && npx mint dev` to preview the site.
+
+To publish a post, add `docs/blog/<slug>.mdx`, link it from `docs/blog.mdx`, and add `blog/<slug>` to the Blog group in `docs/docs.json`.
+
 ## Sponsor
 
 [Bytebase](https://www.bytebase.com?utm_sourcepgconsole) - open source, web-based database DevSecOps platform.
