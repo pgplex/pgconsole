@@ -81,11 +81,96 @@ export async function checkTableExports(
   assert.equal((await download({ sql: 'SELECT 1' })).status, 400)
   assert.equal((await download({}, { origin: 'https://other.example' })).status, 403)
 
+  const beforeSql = events().length
+  const inserts = await download({ format: 'sql' })
+  assert.equal(inserts.status, 200)
+  assert.match(inserts.headers.get('content-type')!, /^application\/sql; charset=utf-8$/i)
+  assert.match(inserts.headers.get('content-disposition')!, /filename="b.public.sales.sql"/)
+  const script = await inserts.text()
+  assert.equal(script.match(/^INSERT INTO "public"\."sales" \("id", "total"\)/gm)?.length, 3)
+  assert.equal(script.match(/9007199254740993\.123/g)?.length, 256)
+  assert.match(script, /-- 256 rows\. End of export\.\n$/)
+  const exported = await waitForAudit(beforeSql)
+  assert.equal(exported.format, 'sql')
+  assert.equal(exported.row_count, 256)
+  assert.equal(exported.success, true)
+  assert(!JSON.stringify(exported).includes('9007199254740993'))
+
+  const empty = await (await download({ table: 'empty_table', format: 'sql' })).text()
+  assert.match(empty, /-- 0 rows/)
+  assert.doesNotMatch(empty, /INSERT INTO/)
+  const quoted = await (await download({ ...special, format: 'sql' })).text()
+  assert.match(quoted, /INSERT INTO "with\.dot"\."a""b" \("=id"/)
+  assert(quoted.includes("-42, NULL, '',"))
+  assert(quoted.includes("' =SUM(B1)'"))
+
+  sql(String.raw`
+    \c b
+    CREATE TABLE typed (
+      id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+      removed text,
+      "Mixed""Name" text,
+      computed bigint GENERATED ALWAYS AS (id + 1) STORED,
+      payload bytea, tags text[], document jsonb, active boolean, stamp timestamptz,
+      period interval, amount numeric, f double precision, day date
+    );
+    ALTER TABLE typed DROP COLUMN removed;
+    INSERT INTO typed OVERRIDING SYSTEM VALUE VALUES
+      (9007199254740993, E'O''Neil\\x\r\n\t雪' || $$'); DELETE FROM typed; --$$, DEFAULT,
+       decode('00ff10', 'hex'), ARRAY['NULL', NULL, 'a,b', E'x\\y'], '{"value":true}', true,
+       '2025-03-10 23:15:11.123456+05:30', '1 year 2 mons -3 days 04:05:06.789',
+       12345678901234567890.0123456789, '1.2345678901234567', '2024-11-12'),
+      (4, '', DEFAULT, NULL, '{}', NULL, false, 'infinity', NULL, 'NaN', '-Infinity', NULL);
+    -- The restore search path shadows the source table and its composite type.
+    CREATE SCHEMA archive;
+    CREATE TABLE archive.sales (id int);
+    ALTER TABLE typed ADD COLUMN relation_ref regclass, ADD COLUMN type_ref regtype;
+    UPDATE typed SET relation_ref = 'public.sales', type_ref = 'public.sales';
+    CREATE TABLE computed_only (n integer GENERATED ALWAYS AS (42) STORED);
+    INSERT INTO computed_only DEFAULT VALUES;
+    GRANT SELECT ON typed, computed_only TO app;
+  `)
+  const typed = await (await download({ table: 'typed', format: 'sql' })).text()
+  assert.match(typed, /"id", "Mixed""Name", "payload"/)
+  assert(typed.includes('OVERRIDING SYSTEM VALUE'))
+  assert(!typed.includes('"computed"'))
+  const computed = await (await download({ table: 'computed_only', format: 'sql' })).text()
+  assert(computed.includes('INSERT INTO "public"."computed_only" DEFAULT VALUES;'))
+  // Replay the actual downloads in psql under different input settings. Compare
+  // both directions so a dropped, changed or duplicated row fails the test.
+  sql(String.raw`
+    \c b
+    BEGIN;
+    CREATE TEMP TABLE original AS SELECT * FROM typed;
+    CREATE TEMP TABLE special AS SELECT * FROM "with.dot"."a""b";
+    TRUNCATE typed, computed_only, "with.dot"."a""b";
+    SET LOCAL search_path = archive, public;
+    SET LOCAL DateStyle = 'SQL, DMY';
+    SET LOCAL IntervalStyle = 'sql_standard';
+    SET LOCAL TimeZone = 'Asia/Tokyo';
+    SET LOCAL standard_conforming_strings = off;
+    ${typed}
+    ${quoted}
+    ${computed}
+    DO $$ BEGIN
+      IF EXISTS ((TABLE typed EXCEPT ALL TABLE original) UNION ALL (TABLE original EXCEPT ALL TABLE typed))
+        OR EXISTS ((TABLE "with.dot"."a""b" EXCEPT ALL TABLE special) UNION ALL (TABLE special EXCEPT ALL TABLE "with.dot"."a""b"))
+        OR (SELECT count(*) FROM computed_only WHERE n = 42) <> 1
+      THEN RAISE EXCEPTION 'SQL export did not round-trip'; END IF;
+    END $$;
+    ROLLBACK;
+  `)
+
   // The second fetch fails after the first batch has been written. The client
   // must see an interrupted response, never a successful truncated file.
   await assert.rejects(async () => (await download({ table: 'interrupted' })).text())
   assert.equal(events()[0].success, false)
   assert.equal(events()[0].row_count, 128)
+
+  // Only complete SQL batches count when a cursor fails mid-export.
+  await assert.rejects(async () => (await download({ table: 'interrupted', format: 'sql' })).text())
+  assert.equal(events()[0].success, false)
+  assert.equal(events()[0].row_count, 126) // Two 63-row batches of 4 KiB values.
 
   // Stop a slow reader while the server is under backpressure.
   sql(String.raw`\c b
@@ -140,7 +225,7 @@ export async function checkTableExports(
 
     // Don't read the body until the total deadline has interrupted a blocked write.
     const beforeStall = events().length
-    const stalled = await download({ table: 'interrupted' }, {}, undefined, true)
+    const stalled = await download({ table: 'interrupted', format: 'sql' }, {}, undefined, true)
     assert.equal(stalled.status, 200)
     const event = await waitForAudit(beforeStall)
     assert.equal(event.success, false)
@@ -171,9 +256,11 @@ export async function checkTableExports(
   for (const name of ['reader', 'exporter', 'both']) {
     const email = name + '@example.com'
     const token = await createToken({ email, name })
-    const response = await download({}, { cookie: 'pgconsole_token=' + token })
-    assert.equal(response.status, name === 'both' ? 200 : 403)
-    await response.text()
+    for (const format of ['csv', 'sql']) {
+      const response = await download({ format }, { cookie: 'pgconsole_token=' + token })
+      assert.equal(response.status, name === 'both' ? 200 : 403)
+      await response.text()
+    }
   }
   assert.equal(events()[0].actor, 'both@example.com')
   console.log('Whole-table exports passed.')

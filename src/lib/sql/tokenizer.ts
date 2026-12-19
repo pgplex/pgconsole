@@ -1,5 +1,5 @@
 import { scanSync, type ScanToken } from '@libpg-query/parser'
-import { isModuleLoaded } from './core'
+import { createSqlOffsetMapper, isModuleLoaded } from './core'
 
 export interface TokenRange {
   from: number
@@ -60,7 +60,10 @@ function mapTokenToClass(token: ScanToken, sql: string): string | null {
 
 function tokensToRanges(tokens: ScanToken[], sql: string): TokenRange[] {
   const ranges: TokenRange[] = []
+  const offset = createSqlOffsetMapper(sql)
   for (const token of tokens) {
+    token.start = offset(token.start)
+    token.end = offset(token.end)
     const tokenClass = mapTokenToClass(token, sql)
     if (tokenClass) {
       ranges.push({ from: token.start, to: token.end, class: tokenClass })
