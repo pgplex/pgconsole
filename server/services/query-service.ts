@@ -483,7 +483,10 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
                AND a.attnum = ANY(con.conkey)),
             false
           ) as is_primary_key,
-          pg_catalog.pg_get_expr(d.adbin, d.adrelid) as default_value,
+          COALESCE(
+            pg_catalog.pg_get_expr(d.adbin, d.adrelid),
+            pg_catalog.pg_get_expr(t.typdefaultbin, 0)
+          ) as default_value,
           (a.attidentity <> '' OR a.attgenerated <> '') as automatic,
           pg_catalog.format_type(a.atttypid, a.atttypmod) as display_type,
           col_description(c.oid, a.attnum) as comment

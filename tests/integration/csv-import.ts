@@ -13,7 +13,18 @@ export async function checkCsvImports(
   query: PromiseClient<typeof QueryService>, dir: string, sql: (input: string) => void, config: (id: string, names: string[]) => string,
 ) {
   sql(String.raw`\c b
-    CREATE TABLE contacts (email text NOT NULL, private_note text DEFAULT 'hidden');
+    CREATE DOMAIN note_default AS text DEFAULT 'hidden';
+    CREATE TABLE contacts (
+      email text NOT NULL UNIQUE DEFERRABLE INITIALLY DEFERRED,
+      private_note note_default NOT NULL
+    );
+    CREATE FUNCTION uncertain_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'unknown outcome' USING ERRCODE = '40003';
+    END $$;
+    CREATE CONSTRAINT TRIGGER report_uncertain AFTER INSERT ON contacts
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.email = 'unknown@example.com')
+      EXECUTE FUNCTION uncertain_commit();
     GRANT INSERT (email) ON contacts TO app;
     CREATE TABLE "csv.orders" (
       id bigint GENERATED ALWAYS AS IDENTITY, "Order" bigint UNIQUE NOT NULL,
@@ -44,7 +55,16 @@ export async function checkCsvImports(
   const audit = () => listAuditEvents('pair', 1)[0]
   try {
     const contacts = { table: 'contacts', csv: 'test@example.com', mapping: [{ column: 'email', source: 0 }] }
+    const info = await query.getColumns({ ...target, table: 'contacts' })
+    assert.match(info.columns.find(c => c.name === 'private_note')!.defaultValue, /hidden/)
     assert.equal((await run(contacts)).error, '')
+    const duplicate = await run(contacts)
+    assert.match(duplicate.error, /duplicate/)
+    assert.equal(duplicate.uncertain, false)
+    const uncertain = await run({ ...contacts, csv: 'unknown@example.com' })
+    assert.equal(uncertain.uncertain, true)
+    assert.match(uncertain.error, /Check the table/)
+    assert(!('row_count' in audit()))
     const denied = await run({
       ...contacts, csv: 'other@example.com,private',
       mapping: [...contacts.mapping, { column: 'private_note', source: 1 }],

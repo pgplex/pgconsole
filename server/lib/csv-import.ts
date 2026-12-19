@@ -79,10 +79,11 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
           // column-level writers don't need a table-level LOCK privilege.
           await run(tx.unsafe(`INSERT INTO ${relation} DEFAULT VALUES`).describe())
           const writable = await run(tx.unsafe(`
-            SELECT a.attname AS name, a.attnotnull AND NOT a.atthasdef AS required
+            SELECT a.attname AS name, a.attnotnull AND NOT a.atthasdef AND t.typdefaultbin IS NULL AS required
             FROM pg_catalog.pg_class c
             JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
             JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+            JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
             WHERE n.nspname::text = $1 AND c.relname::text = $2 AND c.relkind IN ('r', 'p')
               AND a.attnum > 0 AND NOT a.attisdropped AND a.attidentity = '' AND a.attgenerated = ''
           `, [req.schema, req.table]))
@@ -128,7 +129,9 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
     }, actor)
   } catch (err) {
     // A lost acknowledgement during COMMIT must never invite a blind retry.
-    uncertain = committing && !(err instanceof postgres.PostgresError)
+    const rejected = err instanceof postgres.PostgresError && err.severity === 'ERROR' &&
+      !err.code.startsWith('08') && err.code !== '40003'
+    uncertain = committing && !rejected
     cancelled = signal.aborted && !committing
     error = uncertain ? 'Could not confirm the import. Check the table before retrying.'
       : cancelled ? 'Import cancelled.'
