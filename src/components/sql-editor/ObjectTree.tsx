@@ -1,6 +1,7 @@
-import { useState, useRef } from 'react'
+import { useContext, useState, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ChevronRight, Grid3x3, Eye, Info, Layers, FunctionSquare, Code } from 'lucide-react'
+import { TableExportContext } from './table-export'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '../ui/collapsible'
 import { ScrollArea } from '../ui/scroll-area'
 import { ChevronRight as ChevronRightIcon } from 'lucide-react'
@@ -85,6 +86,7 @@ function ObjectSection({ title, icon: Icon, objects, searchQuery, selectedObject
             return (
               <ObjectItem
                 key={objectKey}
+                schema={schema}
                 objectName={obj.name}
                 searchQuery={searchQuery}
                 isSelected={isSelected}
@@ -105,6 +107,7 @@ function ObjectSection({ title, icon: Icon, objects, searchQuery, selectedObject
 }
 
 function ObjectItem({
+  schema,
   objectName,
   searchQuery,
   isSelected,
@@ -114,6 +117,7 @@ function ObjectItem({
   onGenerateSQL,
   objectType,
 }: {
+  schema: string
   objectName: string
   searchQuery: string
   isSelected: boolean
@@ -125,6 +129,8 @@ function ObjectItem({
 }) {
   const isFunction = objectType === 'function' || objectType === 'procedure'
   const isTableLike = objectType === 'table' || objectType === 'view' || objectType === 'materialized_view'
+  const openExport = useContext(TableExportContext)
+  const infoButton = useRef<HTMLButtonElement>(null)
   const isTable = objectType === 'table'
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [submenuOpen, setSubmenuOpen] = useState(false)
@@ -160,7 +166,7 @@ function ObjectItem({
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => {
           e.preventDefault()
-          setContextMenu({ x: e.clientX, y: e.clientY })
+          setContextMenu({ x: e.clientX, y: Math.max(0, Math.min(e.clientY, window.innerHeight - 150)) })
         }}
       >
         <span className="flex-1 truncate">{highlightMatch(objectName, searchQuery)}</span>
@@ -171,6 +177,7 @@ function ObjectItem({
             e.stopPropagation()
             onViewSchema()
           }}
+          ref={infoButton}
           title={isFunction ? "View definition" : "View schema"}
         >
           <Info className="size-3.5" />
@@ -207,6 +214,17 @@ function ObjectItem({
             >
               {isFunction ? 'View Definition' : 'View Schema'}
             </button>
+            {isTable && openExport && (
+              <button
+                className="flex w-full min-h-7 cursor-default select-none items-center px-2 py-1 text-sm hover:bg-accent"
+                onClick={() => {
+                  if (infoButton.current) openExport(schema, objectName, infoButton.current)
+                  closeMenu()
+                }}
+              >
+                Export data…
+              </button>
+            )}
             {isTableLike && onGenerateSQL && (
               <>
                 <div className="mx-2 my-1 h-px bg-border" />

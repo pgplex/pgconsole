@@ -1,4 +1,5 @@
 import Papa from 'papaparse'
+import { sanitizeCsvString } from './table-export'
 import type { ColumnMetadata } from '@/components/sql-editor/hooks/useEditorTabs'
 
 export type ExportFormat = 'csv' | 'tsv' | 'json' | 'markdown'
@@ -14,10 +15,6 @@ export const EXPORT_FORMATS: Array<{
   { value: 'json', label: 'JSON', extension: 'json', mimeType: 'application/json;charset=utf-8;' },
   { value: 'markdown', label: 'Markdown', extension: 'md', mimeType: 'text/markdown;charset=utf-8;' },
 ]
-
-function sanitizeCsvString(value: string): string {
-  return /^[\s]*[=+\-@\t\r]/.test(value) ? `'${value}` : value
-}
 
 function sanitizeCsvCell(value: unknown): unknown {
   return typeof value === 'string' ? sanitizeCsvString(value) : value

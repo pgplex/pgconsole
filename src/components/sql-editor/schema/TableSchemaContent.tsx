@@ -1,5 +1,7 @@
 import type { DatabaseTarget } from '@/lib/database-target'
-import { useEffect, useMemo, useState } from 'react'
+import { Download } from 'lucide-react'
+import { TableExportContext } from '../table-export'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { renderMermaid } from 'beautiful-mermaid'
 import { useColumns, useConstraints, useGrants, useIndexes, usePolicies, useTableInfo, useTriggers } from '../../../hooks/useQuery'
 import { Badge } from '../../ui/badge'
@@ -19,6 +21,7 @@ interface TableSchemaContentProps {
 type TabValue = 'columns' | 'indexes' | 'constraints' | 'triggers' | 'policies' | 'grants'
 
 export function TableSchemaContent({ target, schema, table, onNewQuery }: TableSchemaContentProps) {
+  const openExport = useContext(TableExportContext)
   const [visitedTabs, setVisitedTabs] = useState<Set<TabValue>>(new Set(['columns']))
 
   const handleTabChange = (value: TabValue) => {
@@ -133,13 +136,18 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
   return (
     <ScrollArea className="h-full">
       <div className="p-4 space-y-6">
-        <div className="flex items-center gap-2">
-          <h1 className="text-lg font-semibold">{table}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="break-all text-lg font-semibold">{table}</h1>
           <Badge variant="secondary">{schema}</Badge>
           <Badge variant="muted">{getKindLabel(kind)}</Badge>
           <Button variant="outline" size="xs" onClick={handleNewQuery}>
             New Query
           </Button>
+          {openExport && (kind === 'table' || kind === 'partitioned_table') && (
+            <Button variant="outline" size="xs" onClick={event => openExport(schema, table, event.currentTarget)}>
+              <Download /> Export data…
+            </Button>
+          )}
         </div>
 
         <section>

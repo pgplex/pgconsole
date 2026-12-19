@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify, type JWTPayload } from 'jose'
 import type { Request } from 'express'
-import { getAuthConfig, getUserByEmail } from './config'
+import { getAuthConfig, getUserByEmail, isAuthEnabled } from './config'
 
 export interface TokenPayload extends JWTPayload {
   sub: string // email
@@ -96,6 +96,10 @@ export async function authenticateBasic(
     email: user.email,
     name: user.email,
   }
+}
+
+export async function getRequestUser(req: Request): Promise<User | null> {
+  return isAuthEnabled() ? getCurrentUser(req) : { email: 'guest', name: 'Guest' }
 }
 
 const COOKIE_NAME = 'pgconsole_token'

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { tableFilename } from '../src/lib/table-export'
 import { serializeExport } from '../src/lib/export-csv'
 
 const columns = [
@@ -39,5 +40,14 @@ describe('serializeExport', () => {
       '| 2 | pipe\\|name | line break |',
       '',
     ].join('\n'))
+  })
+})
+
+describe('tableFilename', () => {
+  it('keeps the format and Unicode names while removing unsafe path characters', () => {
+    const target = { connectionId: 'id', database: 'store', schema: '../public', table: '雪"\n/2026' }
+    expect(tableFilename(target, 'json')).toBe('store.__public.雪___2026.json')
+    const long = { ...target, table: 'x'.repeat(300) }
+    expect(tableFilename(long, 'tsv')).toBe('store.__public.' + 'x'.repeat(63) + '.tsv')
   })
 })

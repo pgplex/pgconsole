@@ -1,0 +1,25 @@
+import type { DatabaseTarget } from './database-target'
+
+export const tableFormats = {
+  csv: 'Comma-separated values with a header row.',
+  tsv: 'Tab-separated values with a header row.',
+  json: 'An array of objects, one per row.',
+}
+
+export type TableFormat = keyof typeof tableFormats
+export interface TableTarget extends DatabaseTarget {
+  schema: string
+  table: string
+}
+
+export function tableFilename({ database, schema, table }: TableTarget, format: TableFormat) {
+  const name = [database, schema, table].map(part =>
+    Array.from(part).slice(0, 63).join('').replace(/[^\p{L}\p{N}_.-]/gu, '_').replace(/^\.+/, '_')
+  ).join('.')
+  return `${name}.${format}`
+}
+
+// Protect spreadsheet readers without mistaking signed numeric columns for formulas.
+export function sanitizeCsvString(value: string): string {
+  return /^[\s]*[=+\-@\t\r]/.test(value) ? `'${value}` : value
+}

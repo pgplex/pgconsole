@@ -1,6 +1,10 @@
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect, useRef } from 'react'
+import { useConnectionPermissions } from '@/hooks/usePermissions'
+import type { TableTarget } from '@/lib/table-export'
+import { ExportTableDialog } from './ExportTableDialog'
+import { TableExportContext, type OpenTableExport } from './table-export'
 import { ObjectSidebar } from './ObjectSidebar'
 import { EditorArea } from './EditorArea'
 import { RightPanel } from './RightPanel'
@@ -58,6 +62,12 @@ export function SQLEditorLayout({
   schemasError,
   tablesError,
 }: SQLEditorLayoutProps) {
+  const { hasRead, hasExport } = useConnectionPermissions(target.connectionId)
+  const [exportSelection, setExportSelection] = useState<{ target: TableTarget; trigger: HTMLElement } | null>(null)
+  const openExport = useCallback<OpenTableExport>((schema, table, trigger) => {
+    setExportSelection({ target: { ...target, schema, table }, trigger })
+  }, [target])
+
   const [isDraggingPanel, setIsDraggingPanel] = useState(false)
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false)
   // A narrow window should not overwrite the saved desktop panel preference.
@@ -369,7 +379,7 @@ export function SQLEditorLayout({
     }
   }
 
-  return (
+  const workspace = (
     <div ref={containerRef} className="relative flex flex-1 h-full min-h-0 min-w-0 overflow-hidden max-[600px]:flex-col">
       <div className="shrink-0 max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:min-h-40 max-[600px]:border-b" style={{ width: editorTabs.leftSidebarWidth }}>
         <ObjectSidebar
@@ -442,5 +452,14 @@ export function SQLEditorLayout({
         onInitialPromptProcessed={handleInitialPromptProcessed}
       />
     </div>
+  )
+
+  return (
+    <TableExportContext.Provider value={hasRead && hasExport ? openExport : undefined}>
+      {workspace}
+      {exportSelection && (
+        <ExportTableDialog {...exportSelection} onClose={() => setExportSelection(null)} />
+      )}
+    </TableExportContext.Provider>
   )
 }

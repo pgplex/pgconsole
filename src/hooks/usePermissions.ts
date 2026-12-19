@@ -30,7 +30,7 @@ export function useConnectionPermissions(connectionId: string) {
     hasExplain: permissions.includes('explain'),
     /** User has execute permission (CALL stored procedures) */
     hasExecute: permissions.includes('execute'),
-    /** User has export permission (CSV export) */
+    /** User can export results. Whole-table export also requires read. */
     hasExport: permissions.includes('export'),
     /** All permissions the user has for this connection */
     permissions,
