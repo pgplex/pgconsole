@@ -186,7 +186,7 @@ describe('password helper', () => {
   it('forwards the four container settings without forwarding arbitrary secrets', async () => {
     const names = ['AWS_CONTAINER_CREDENTIALS_RELATIVE_URI', 'AWS_CONTAINER_CREDENTIALS_FULL_URI',
       'AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE', 'AWS_CONTAINER_AUTHORIZATION_TOKEN',
-      'AWS_CONTAINER_OTHER', 'AWS_SECRET_ACCESS_KEY', 'AWS_ACCESS_KEY_ID', 'PGPASSWORD', 'NODE_OPTIONS', 'NODE_V8_COVERAGE']
+      'AWS_CONTAINER_OTHER', 'AWS_SECRET_ACCESS_KEY', 'AWS_ACCESS_KEY_ID', 'PGPASSWORD', 'NODE_OPTIONS', 'NODE_V8_COVERAGE', 'PGCONSOLE_HELPER_SPEC']
     for (const name of names) vi.stubEnv(name, 'canary')
     const result = await run('console.log(JSON.stringify(process.argv.slice(1).filter(k => process.env[k])))', ...names)
     expect(JSON.parse(result)).toEqual(names.slice(0, 4))

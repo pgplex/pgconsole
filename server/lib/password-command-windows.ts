@@ -4,10 +4,13 @@ import { win32 } from 'node:path'
 // Node cannot assign a suspended process to a Windows job. Instead the launcher
 // joins a non-breakaway job before starting the helper. Only the launcher holds
 // its handle, so killing it also terminates the helper and its descendants.
-// The script is constant. Configuration is data on stdin, never PowerShell code.
+// The script is constant. Read the launch specification once and remove it
+// before starting the compiler or the helper. No pipe EOF handshake is needed.
 const launcher = String.raw`
 $ErrorActionPreference = 'Stop'
 try {
+  $inputData = $env:PGCONSOLE_HELPER_SPEC
+  Remove-Item Env:PGCONSOLE_HELPER_SPEC
   Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -32,7 +35,6 @@ public static class HelperJob {
 }
 '@
   if (![HelperJob]::Join([Diagnostics.Process]::GetCurrentProcess().Handle)) { exit 2 }
-  $inputData = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))
   $spec = ConvertFrom-Json -InputObject $inputData
   $info = New-Object Diagnostics.ProcessStartInfo
   $info.UseShellExecute = $false
@@ -62,11 +64,12 @@ export function spawnWindowsHelper([file, ...args]: string[], env: NodeJS.Proces
   if (!env.SystemRoot) throw new Error('Missing Windows system directory')
   const powershell = win32.join(env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const spec = JSON.stringify({ file, args: args.map(quoteArgument).join(' '), keys: Object.keys(env).filter(key => env[key] !== undefined) })
-  const child = spawn(powershell, [
+  return spawn(powershell, [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(launcher, 'utf16le').toString('base64'),
-  ], { shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], env })
-  // A failed spawn may have no pipes. Let the caller handle the child error.
-  child.stdin?.on('error', () => child.kill())
-  child.stdin?.end(Buffer.from(spec).toString('base64'))
-  return child
+  ], {
+    shell: false,
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...env, PGCONSOLE_HELPER_SPEC: spec },
+  })
 }

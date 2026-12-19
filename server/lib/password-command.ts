@@ -1,5 +1,4 @@
-import { spawn, type ChildProcessByStdio } from 'node:child_process'
-import type { Readable } from 'node:stream'
+import { spawn } from 'node:child_process'
 import { debuglog } from 'node:util'
 import { spawnWindowsHelper } from './password-command-windows'
 
@@ -70,7 +69,7 @@ function parseOutput(bytes: Buffer): string | undefined {
   if (password && !password.includes('\0') && !/[\r\n]/.test(password)) return password
 }
 
-type Helper = ChildProcessByStdio<null, Readable, null> | ReturnType<typeof spawnWindowsHelper>
+type Helper = ReturnType<typeof spawnWindowsHelper>
 
 function stopHelper(child: Helper) {
   // The group can outlive its leader when a grandchild inherits stdout.
