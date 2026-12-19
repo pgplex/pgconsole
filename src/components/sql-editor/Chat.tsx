@@ -387,7 +387,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
         <p className="text-sm text-gray-600 mb-2">AI features not configured</p>
         <p className="text-xs text-gray-400">
           <a
-            href="https://docs.pgconsole.com/configuration/config#%5B%5Bai.providers%5D%5D"
+            href="https://www.pgconsole.com/configuration/config#ai-providers"
             target="_blank"
             rel="noopener noreferrer"
             className="text-blue-500 hover:underline"

@@ -55,18 +55,36 @@
           "configuration/external-access",
           "configuration/config"
         ]
+      },
+      {
+        "group": "Blog",
+        "hidden": true,
+        "searchable": true,
+        "pages": [
+          "blog",
+          "blog/how-to-attach-metadata-to-postgres-objects",
+          "blog/postgres-19-feature-preview-on-conflict-do-select",
+          "blog/postgres-query-plan-flips",
+          "blog/postgres-19-feature-preview-split-merge-partitions",
+          "blog/postgres-19-feature-preview-pg-stat-statements",
+          "blog/pgconsole"
+        ]
       }
     ]
   },
   "logo": {
     "light": "/logo/light-full.svg",
-    "dark": "/logo/dark-full.svg"
+    "dark": "/logo/dark-full.svg",
+    "href": "/"
   },
   "contextual": {
     "options": ["copy", "view", "chatgpt", "claude", "perplexity"]
   },
   "navbar": {
     "links": [
+      { "label": "Docs", "href": "/getting-started/introduction" },
+      { "label": "Blog", "href": "/blog" },
+      { "label": "Live demo", "href": "https://demo.pgconsole.com" },
       {
         "type": "github",
         "label": "pgplex/pgconsole",
@@ -75,9 +93,17 @@
     ],
     "primary": {
       "type": "button",
-      "label": "Live Demo",
-      "href": "https://demo.pgconsole.com"
+      "label": "Get started",
+      "href": "/getting-started/quickstart"
     }
+  },
+  "seo": {
+    "metatags": {
+      "canonical": "https://www.pgconsole.com"
+    }
+  },
+  "integrations": {
+    "plausible": { "domain": "pgconsole.com" }
   },
   "footer": {
     "socials": {

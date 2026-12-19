@@ -62,7 +62,7 @@ export default function Header({ selectedConnectionId, database }: HeaderProps) 
           </a>
         ) : (
           <button
-            onClick={() => window.open('https://docs.pgconsole.com', '_blank')}
+            onClick={() => window.open('https://www.pgconsole.com/getting-started/introduction', '_blank')}
             className="flex items-center justify-center hover:opacity-80"
             aria-label="Documentation"
           >
