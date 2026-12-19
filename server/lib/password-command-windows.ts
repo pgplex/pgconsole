@@ -64,12 +64,18 @@ export function spawnWindowsHelper([file, ...args]: string[], env: NodeJS.Proces
   if (!env.SystemRoot) throw new Error('Missing Windows system directory')
   const powershell = win32.join(env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
   const spec = JSON.stringify({ file, args: args.map(quoteArgument).join(' '), keys: Object.keys(env).filter(key => env[key] !== undefined) })
+  // Windows PowerShell and the .NET compiler need their own runtime paths.
+  // The helper receives only spec.keys, after clearing the launcher environment.
+  const runtime: NodeJS.ProcessEnv = {}
+  for (const key of ['windir', 'ProgramFiles', 'ProgramFiles(x86)', 'ProgramData', 'APPDATA', 'LOCALAPPDATA', 'TMP', 'ComSpec', 'PATHEXT']) {
+    runtime[key] = process.env[key]
+  }
   return spawn(powershell, [
     '-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(launcher, 'utf16le').toString('base64'),
   ], {
     shell: false,
     windowsHide: true,
     stdio: ['ignore', 'pipe', 'ignore'],
-    env: { ...env, PGCONSOLE_HELPER_SPEC: spec },
+    env: { ...runtime, ...env, PGCONSOLE_HELPER_SPEC: spec },
   })
 }

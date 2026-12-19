@@ -95,11 +95,12 @@ describe('connection password cache', () => {
   it.each(['28P01', '28000'])('evicts only the rejected generation on FATAL %s', async code => {
     const resolver = new PasswordResolver(command, async () => 'token')
     const first = await resolver.get()
-    for (const error of [{ severity: 'ERROR', code }, { code, severity_local: 'FATAL' }, { severity: 'FATAL', code: '08006' }, null]) {
+    for (const error of [{ severity: 'ERROR', severity_local: 'FATAL', code }, { code, severity_local: 'FATAL' }, { severity: 'FATAL', code: '08006' }, null]) {
       resolver.onError(first.generation, error)
       expect(await resolver.get()).toBe(first)
     }
-    const login = { severity: 'FATAL', code }
+    // Postgres.js maps protocol V to severity and the translated S to severity_local.
+    const login = { severity: 'FATAL', severity_local: 'FATALE', code }
     resolver.onError(first.generation, login)
     const next = await resolver.get()
     expect(next.generation).not.toBe(first.generation)
