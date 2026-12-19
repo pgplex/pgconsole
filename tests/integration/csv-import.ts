@@ -13,6 +13,8 @@ export async function checkCsvImports(
   query: PromiseClient<typeof QueryService>, dir: string, sql: (input: string) => void, config: (id: string, names: string[]) => string,
 ) {
   sql(String.raw`\c b
+    CREATE TABLE contacts (email text NOT NULL, private_note text DEFAULT 'hidden');
+    GRANT INSERT (email) ON contacts TO app;
     CREATE TABLE "csv.orders" (
       id bigint GENERATED ALWAYS AS IDENTITY, "Order" bigint UNIQUE NOT NULL,
       amount numeric NOT NULL, note text, state text NOT NULL DEFAULT 'paid',
@@ -41,6 +43,15 @@ export async function checkCsvImports(
   const db = postgres({ host: dir, database: 'b', username: 'postgres', max: 1 })
   const audit = () => listAuditEvents('pair', 1)[0]
   try {
+    const contacts = { table: 'contacts', csv: 'test@example.com', mapping: [{ column: 'email', source: 0 }] }
+    assert.equal((await run(contacts)).error, '')
+    const denied = await run({
+      ...contacts, csv: 'other@example.com,private',
+      mapping: [...contacts.mapping, { column: 'private_note', source: 1 }],
+    })
+    assert.match(denied.error, /does not allow/)
+    assert.deepEqual([...(await db`SELECT * FROM contacts`)], [{ email: 'test@example.com', private_note: 'hidden' }])
+
     const imported = await run({
       header: true, rowCount: 3,
       csv: 'amount,id,note,meta,tags,flag\r\n9007199254740993.123,1,"private,\n雪","{""v"":1}","{a,b}",true\r\n2,2,,null,{},false\r\n3,3,"",,,',

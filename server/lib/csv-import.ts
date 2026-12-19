@@ -61,9 +61,9 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
       await sql.begin(async tx => {
         // A pipeline uses a single connection. Cancel the first outstanding
         // statement, then throw from the transaction to roll back the rest.
-        const pending = new Set<{ cancel(): void }>()
-        const cancel = () => pending.values().next().value?.cancel()
-        async function run<T>(query: Promise<T> & { cancel(): void }) {
+        const pending = new Set<{ cancel?(): void }>()
+        const cancel = () => pending.values().next().value?.cancel?.()
+        async function run<T>(query: Promise<T> & { cancel?(): void }) {
           signal.throwIfAborted()
           pending.add(query)
           try {
@@ -74,7 +74,10 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
         }
         signal.addEventListener('abort', cancel)
         try {
-          await run(tx.unsafe(`LOCK TABLE ONLY ${relation} IN ROW EXCLUSIVE MODE`))
+          // Parsing an INSERT acquires the target's RowExclusiveLock until
+          // transaction end. Describe only, so no defaults or triggers run and
+          // column-level writers don't need a table-level LOCK privilege.
+          await run(tx.unsafe(`INSERT INTO ${relation} DEFAULT VALUES`).describe())
           const writable = await run(tx.unsafe(`
             SELECT a.attname AS name, a.attnotnull AND NOT a.atthasdef AS required
             FROM pg_catalog.pg_class c
