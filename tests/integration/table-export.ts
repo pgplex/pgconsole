@@ -121,6 +121,11 @@ export async function checkTableExports(
        '2025-03-10 23:15:11.123456+05:30', '1 year 2 mons -3 days 04:05:06.789',
        12345678901234567890.0123456789, '1.2345678901234567', '2024-11-12'),
       (4, '', DEFAULT, NULL, '{}', NULL, false, 'infinity', NULL, 'NaN', '-Infinity', NULL);
+    -- The restore search path shadows the source table and its composite type.
+    CREATE SCHEMA archive;
+    CREATE TABLE archive.sales (id int);
+    ALTER TABLE typed ADD COLUMN relation_ref regclass, ADD COLUMN type_ref regtype;
+    UPDATE typed SET relation_ref = 'public.sales', type_ref = 'public.sales';
     CREATE TABLE computed_only (n integer GENERATED ALWAYS AS (42) STORED);
     INSERT INTO computed_only DEFAULT VALUES;
     GRANT SELECT ON typed, computed_only TO app;
@@ -139,6 +144,7 @@ export async function checkTableExports(
     CREATE TEMP TABLE original AS SELECT * FROM typed;
     CREATE TEMP TABLE special AS SELECT * FROM "with.dot"."a""b";
     TRUNCATE typed, computed_only, "with.dot"."a""b";
+    SET LOCAL search_path = archive, public;
     SET LOCAL DateStyle = 'SQL, DMY';
     SET LOCAL IntervalStyle = 'sql_standard';
     SET LOCAL TimeZone = 'Asia/Tokyo';

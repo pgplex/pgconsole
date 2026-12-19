@@ -94,7 +94,10 @@ async function streamTable(
     if (!allowed.length) throw new ConnectError('Table unavailable', Code.NotFound)
     let inserts
     if (format === 'sql') {
+      // Keep user objects out of the search path so PostgreSQL qualifies
+      // regclass and regtype values even when restoring into a different schema context.
       await run(tx.unsafe(`
+        SET LOCAL search_path = pg_catalog;
         SET LOCAL DateStyle = 'ISO, YMD';
         SET LOCAL IntervalStyle = 'iso_8601';
         SET LOCAL TimeZone = 'UTC';
