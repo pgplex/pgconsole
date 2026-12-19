@@ -523,7 +523,7 @@ export function EditorArea({ editorTabs, connectionId, selectedSchema, rightPane
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-2 h-10 px-2 border-b border-gray-200 bg-white [&_button]:focus-visible:ring-0" onMouseDown={(e) => e.preventDefault()}>
+          <div className="flex items-center gap-2 h-10 shrink-0 overflow-x-auto px-2 border-b border-gray-200 bg-white [&_button]:focus-visible:ring-0" onMouseDown={(e) => e.preventDefault()}>
             <Button
               variant="outline"
               size="sm"

@@ -114,7 +114,7 @@ function AppLayout() {
 
   return (
     <ToastProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-white">
+      <div className="fixed inset-0 flex flex-col overflow-hidden bg-white">
         {!isSignInRoute && demo && <DemoBanner />}
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
