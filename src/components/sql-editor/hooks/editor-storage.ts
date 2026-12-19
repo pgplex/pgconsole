@@ -85,8 +85,9 @@ function loadLayoutFromStorage(): PersistedLayout {
 function writeStorage(key: string, value: PersistedContent | PersistedLayout) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch {
-    // Storage may be unavailable or full.
+    return false
   }
 }
 
@@ -209,6 +210,7 @@ export function saveWorkspaceChanges(previous: Workspaces, next: Workspaces) {
       layout.rightPanelActiveTab = state.rightPanel.activeTab
     }
   }
-  if (content) writeStorage(CONTENT_STORAGE_KEY, content)
+  if (content && !writeStorage(CONTENT_STORAGE_KEY, content)) return false
   if (layout) writeStorage(LAYOUT_STORAGE_KEY, layout)
+  return true
 }

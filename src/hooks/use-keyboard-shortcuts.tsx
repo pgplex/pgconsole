@@ -5,7 +5,7 @@ export interface KeyboardShortcut {
   key: string | string[] // Support multiple keys (e.g., ['k', 'ArrowUp'])
   modifiers?: ('ctrl' | 'meta' | 'alt' | 'shift')[]
   handler: () => void
-  when?: () => boolean
+  when?: (event: KeyboardEvent) => boolean
   allowInInputs?: boolean
   priority?: number
 }
@@ -76,7 +76,7 @@ export function KeyboardShortcutsProvider({ children }: { children: ReactNode })
         if (!shortcut.allowInInputs && isEditableElement(event.target)) continue
 
         // Check when condition
-        if (shortcut.when && !shortcut.when()) continue
+        if (shortcut.when && !shortcut.when(event)) continue
 
         // Execute
         event.preventDefault()
@@ -106,7 +106,7 @@ export function useKeyboardShortcut(
   handler: () => void,
   options?: {
     modifiers?: ('ctrl' | 'meta' | 'alt' | 'shift')[]
-    when?: () => boolean
+    when?: (event: KeyboardEvent) => boolean
     allowInInputs?: boolean
     priority?: number
   }
@@ -129,7 +129,7 @@ export function useKeyboardShortcut(
       id,
       key,
       handler: () => handlerRef.current(),
-      when: whenRef.current ? () => whenRef.current!() : undefined,
+      when: event => whenRef.current?.(event) ?? true,
       modifiers: options?.modifiers,
       allowInInputs: options?.allowInInputs,
       priority: options?.priority,

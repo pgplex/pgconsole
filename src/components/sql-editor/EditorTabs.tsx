@@ -1,5 +1,5 @@
-import { X, FileCode, Grid3x3, Eye, Layers, FunctionSquare, Code, PanelRight } from 'lucide-react'
-import { useRef, useCallback, useState } from 'react'
+import { X, FileCode, FolderOpen, Grid3x3, Eye, Layers, FunctionSquare, Code, PanelRight } from 'lucide-react'
+import { useRef, useCallback, useState, useLayoutEffect } from 'react'
 import { Button } from '../ui/button'
 import { Menu, MenuPopup, MenuItem, MenuSeparator } from '../ui/menu'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
@@ -31,6 +31,7 @@ interface EditorTabsProps {
   onCloseOthers: (id: string) => void
   onCloseToRight: (id: string) => void
   onCloseAll: () => void
+  onOpenFile: () => void
   rightPanelOpen?: boolean
   onRightPanelToggle?: () => void
 }
@@ -43,11 +44,19 @@ export function EditorTabs({
   onCloseOthers,
   onCloseToRight,
   onCloseAll,
+  onOpenFile,
   rightPanelOpen,
   onRightPanelToggle,
 }: EditorTabsProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [contextMenu, setContextMenu] = useState<{ tabId: string; x: number; y: number } | null>(null)
+
+  const firstTabId = tabs[0]?.tab.id
+  useLayoutEffect(() => {
+    if (scrollContainerRef.current && firstTabId === activeTabId) {
+      scrollContainerRef.current.scrollLeft = 0
+    }
+  }, [activeTabId, firstTabId])
 
   // Handle horizontal scrolling with mouse wheel
   const handleWheel = useCallback((e: React.WheelEvent) => {
@@ -82,12 +91,12 @@ export function EditorTabs({
               render={
                 <div
                   className={cn(
-                    'group flex items-center gap-1 h-8 px-3 border-r border-gray-200 cursor-pointer text-sm shrink min-w-0',
+                    'group flex items-center gap-1 h-8 px-3 border-r border-gray-200 cursor-pointer text-sm min-w-20',
+                    tab.type === 'query' && /\.sql$/i.test(tab.name) ? 'shrink-0 max-w-[244px]' : 'max-w-40',
                     activeTabId === tab.id
                       ? 'bg-white text-gray-900'
                       : 'text-gray-600 hover:bg-gray-100'
                   )}
-                  style={{ minWidth: '80px', maxWidth: '160px' }}
                   onClick={() => onTabSelect(tab.id)}
                   onMouseDown={(e) => {
                     if (e.button === 1) {
@@ -123,6 +132,26 @@ export function EditorTabs({
           </Tooltip>
         ))}
       </div>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-sm @max-[360px]:w-8 @max-[360px]:px-0"
+              aria-label="Open SQL file"
+              aria-keyshortcuts={navigator.platform.includes('Mac') ? 'Meta+O' : 'Control+O'}
+              onClick={onOpenFile}
+            >
+              <FolderOpen className="size-4" />
+              <span className="@max-[360px]:hidden">Open…</span>
+            </Button>
+          }
+        />
+        <TooltipContent side="bottom">
+          Open SQL file… <span className="text-muted-foreground">{navigator.platform.includes('Mac') ? '⌘O' : 'Ctrl+O'}</span>
+        </TooltipContent>
+      </Tooltip>
       {onRightPanelToggle && (
         <Tooltip>
           <TooltipTrigger

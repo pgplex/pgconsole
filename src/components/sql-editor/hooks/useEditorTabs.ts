@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import type { ObjectType } from '../ObjectTree' // Used for SchemaTab.objectType
 import { createId } from '@/lib/create-id'
+import type { SqlFile } from '@/lib/sql-files'
 import {
   DEFAULT_EDITOR_HEIGHT, DEFAULT_RIGHT_PANEL_WIDTH, DEFAULT_LEFT_SIDEBAR_WIDTH,
   loadWorkspaces, saveWorkspaceChanges,
@@ -144,6 +145,31 @@ function getEmptyState(workspaces: Record<string, ConnectionTabsState>): Connect
   }
 }
 
+function queryTab(current: ConnectionTabsState, tab: QueryTab, isExecuting = false): TabState {
+  const active = current.tabs.find(t => t.tab.id === current.activeTabId)
+  return {
+    tab,
+    resultTabs: [],
+    activeResultTabId: null,
+    isExecuting,
+    editorHeight: active?.editorHeight ?? DEFAULT_EDITOR_HEIGHT,
+  }
+}
+
+export function prependFileTabs(current: ConnectionTabsState, files: QueryTab[]): ConnectionTabsState {
+  const names = new Set(current.tabs.map(t => t.tab.name))
+  const added = files.map(file => {
+    let name = file.name
+    let index = 2
+    while (names.has(name)) {
+      name = `${file.name.slice(0, -4)} (${index++})${file.name.slice(-4)}`
+    }
+    names.add(name)
+    return queryTab(current, { ...file, name })
+  })
+  return { ...current, tabs: [...added, ...current.tabs], activeTabId: added[0].tab.id }
+}
+
 const uninitialized: Workspaces = {}
 
 export function useEditorTabs(workspace: string, connectionsReady: boolean) {
@@ -197,25 +223,13 @@ export function useEditorTabs(workspace: string, connectionsReady: boolean) {
   const createTab = useCallback((content = '', options?: { isExecuting?: boolean }) => {
     // Generate unique ID immediately, before state update
     // This ensures tabId is available even if React defers the state callback
-    const newTabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const newTabId = createId()
 
     setWorkspaces((prev) => {
       const current = prev[workspace] ?? getEmptyState(prev)
-      // Inherit editor height from active tab, or use default (50/50) if no tabs
-      const activeTab = current.tabs.find((t) => t.tab.id === current.activeTabId)
-      const inheritedHeight = activeTab?.editorHeight ?? DEFAULT_EDITOR_HEIGHT
-      const newTab: TabState = {
-        tab: {
-          type: 'query',
-          id: newTabId,
-          name: `SQL ${current.tabCounter + 1}`,
-          content,
-        },
-        resultTabs: [],
-        activeResultTabId: null,
-        isExecuting: options?.isExecuting ?? false,
-        editorHeight: inheritedHeight,
-      }
+      const newTab = queryTab(current, {
+        type: 'query', id: newTabId, name: `SQL ${current.tabCounter + 1}`, content,
+      }, options?.isExecuting)
       return {
         ...prev,
         [workspace]: {
@@ -227,6 +241,24 @@ export function useEditorTabs(workspace: string, connectionsReady: boolean) {
       }
     })
     return newTabId
+  }, [workspace])
+
+  const openFileTabs = useCallback((files: SqlFile[]) => {
+    const drafts: QueryTab[] = files.map(file => ({ ...file, id: createId(), type: 'query' }))
+    const add = (states: Workspaces) => ({
+      ...states,
+      [workspace]: prependFileTabs(states[workspace] ?? getEmptyState(states), drafts),
+    })
+    // Read the latest drafts after file I/O. Commit the batch to storage before
+    // mounting any editor, so a quota failure leaves the workspace untouched.
+    const before = previous.current
+    const next = add(before)
+    if (!saveWorkspaceChanges(before, next)) {
+      throw new Error('Browser storage is full or unavailable. Close unused tabs or open a smaller file.')
+    }
+    previous.current = next
+    setWorkspaces(prev => prev === before ? next : add(prev))
+    return drafts[0].id
   }, [workspace])
 
   const createSchemaTab = useCallback((schema: string, table: string, objectType?: ObjectType, args?: string) => {
@@ -478,6 +510,7 @@ export function useEditorTabs(workspace: string, connectionsReady: boolean) {
     activeTabId,
     setActiveTabId,
     createTab,
+    openFileTabs,
     createSchemaTab,
     closeTab,
     closeOtherTabs,

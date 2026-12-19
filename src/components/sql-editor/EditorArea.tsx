@@ -1,6 +1,6 @@
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { ChevronDown, Activity } from 'lucide-react'
+import { ChevronDown, Activity, FolderOpen } from 'lucide-react'
 import { EditorTabs } from './EditorTabs'
 import { QueryEditor, type QueryEditorHandle, type CursorPosition } from './QueryEditor'
 import { QueryResults } from './QueryResults'
@@ -19,6 +19,9 @@ import { useExecuteSQL, useCancelQuery, invalidateSchemaQueries } from '../../ho
 import { useConnectionPermissions } from '../../hooks/usePermissions'
 import { getEditorInfo, formatSql, formatSqlOneLine, parseSql, isDDLStatement } from '@/lib/sql'
 import { aiClient } from '@/lib/connect-client'
+import { isEditableElement, useKeyboardShortcut } from '@/hooks/use-keyboard-shortcuts'
+import { readSqlFiles } from '@/lib/sql-files'
+import { toastManager } from '../ui/toast'
 import { schemaStore } from '@/lib/schema-store'
 
 interface EditorAreaProps {
@@ -41,6 +44,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
     activeTabId,
     setActiveTabId,
     createTab,
+    openFileTabs,
     closeTab,
     closeOtherTabs,
     closeTabsToRight,
@@ -61,6 +65,48 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
   const { hasExplain } = useConnectionPermissions(target.connectionId)
   const editorRef = useRef<QueryEditorHandle>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const fileInput = useRef<HTMLInputElement>(null)
+  const focusAfterOpen = useRef<string | null>(null)
+  const [draggingFiles, setDraggingFiles] = useState(false)
+
+  const chooseFiles = () => fileInput.current?.click()
+  const isMac = navigator.platform.includes('Mac')
+  useKeyboardShortcut('open-sql-file', 'o', chooseFiles, {
+    modifiers: [isMac ? 'meta' : 'ctrl'],
+    allowInInputs: true,
+    when: event => {
+      // The shortcut provider matches either modifier. Preserve Ctrl+O in CodeMirror on macOS.
+      if (event.defaultPrevented || event.repeat || (isMac ? event.ctrlKey : event.metaKey)) return false
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]')) return false
+      return !isEditableElement(event.target) ||
+        (event.target instanceof Element && !!containerRef.current?.contains(event.target.closest('.cm-content')))
+    },
+  })
+
+  const openFiles = async (files: File[]) => {
+    if (!files.length) return
+    try {
+      const drafts = await readSqlFiles(files)
+      // The layout is keyed by connection and database. A detached input
+      // means the user left the original workspace while the files loaded.
+      if (!fileInput.current) throw new Error('Workspace changed. Reopen the files in the intended database.')
+      focusAfterOpen.current = openFileTabs(drafts)
+    } catch (error) {
+      toastManager.add({
+        type: 'error',
+        title: 'Could not open SQL files',
+        description: error instanceof Error ? error.message : 'Choose readable UTF-8 files.',
+      })
+    }
+  }
+
+  useEffect(() => {
+    if (activeTabId === focusAfterOpen.current) {
+      editorRef.current?.focus()
+      focusAfterOpen.current = null
+    }
+  }, [activeTabId])
 
   // Expose insertAtCursor to parent
   useEffect(() => {
@@ -435,43 +481,47 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
     }
   }, [activeTab, target, isRewriting])
 
-
-  if (!activeTab) {
-    return (
-      <div className="h-full flex flex-col">
-        <div className="relative flex items-center h-8 border-b border-gray-200 bg-gray-50 overflow-hidden">
-          <EditorTabs
-            tabs={tabs}
-            activeTabId={activeTabId}
-            onTabSelect={setActiveTabId}
-            onTabClose={closeTab}
-            onCloseOthers={closeOtherTabs}
-            onCloseToRight={closeTabsToRight}
-            onCloseAll={closeAllTabs}
-            rightPanelOpen={rightPanelOpen}
-            onRightPanelToggle={onRightPanelToggle}
-          />
-        </div>
-        <div className="flex-1 flex items-center justify-center bg-gray-50">
-          <div className="text-center text-gray-500">
-            <p>No query tabs open</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => createTab()}
-            >
-              New Query
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="h-full flex flex-col">
-      <div className="relative flex items-center h-8 border-b border-gray-200 bg-gray-50 overflow-hidden">
+    <div
+      className="relative h-full flex flex-col"
+      onDragOverCapture={event => {
+        if (!event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        event.stopPropagation()
+        event.dataTransfer.dropEffect = 'copy'
+        setDraggingFiles(true)
+      }}
+      onDragLeave={event => {
+        if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+          setDraggingFiles(false)
+        }
+      }}
+      onDropCapture={event => {
+        if (!event.dataTransfer.types.includes('Files')) return
+        event.preventDefault()
+        event.stopPropagation()
+        setDraggingFiles(false)
+        void openFiles(Array.from(event.dataTransfer.files))
+      }}
+    >
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".sql"
+        multiple
+        hidden
+        onChange={event => {
+          void openFiles(Array.from(event.currentTarget.files ?? []))
+          event.currentTarget.value = ''
+        }}
+      />
+      {draggingFiles && (
+        <div className="pointer-events-none absolute inset-1 z-50 flex flex-col items-center justify-center gap-2 border border-dashed border-primary bg-background/95 p-4 text-center text-sm text-primary">
+          <FolderOpen className="size-6" />
+          Drop SQL files to open in new tabs
+        </div>
+      )}
+      <div className="@container relative flex items-center h-8 shrink-0 border-b border-gray-200 bg-gray-50 overflow-hidden">
         <EditorTabs
           tabs={tabs}
           activeTabId={activeTabId}
@@ -480,11 +530,20 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
           onCloseOthers={closeOtherTabs}
           onCloseToRight={closeTabsToRight}
           onCloseAll={closeAllTabs}
+          onOpenFile={chooseFiles}
           rightPanelOpen={rightPanelOpen}
           onRightPanelToggle={onRightPanelToggle}
         />
       </div>
-      {activeTab.tab.type === 'schema' ? (
+      {!activeTab ? (
+        <div className="flex-1 flex flex-col gap-2 items-center justify-center bg-gray-50 text-gray-500">
+          <p>No query tabs open</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => createTab()}>New Query</Button>
+            <Button variant="outline" size="sm" onClick={chooseFiles}>Open SQL file…</Button>
+          </div>
+        </div>
+      ) : activeTab.tab.type === 'schema' ? (
         <div className="flex-1 min-h-0">
           <SchemaTabContent
             target={target}

@@ -30,6 +30,7 @@ function findStatementAt(ranges: StatementRange[], cursor: number): StatementRan
 }
 
 export interface QueryEditorHandle {
+  focus: () => void
   getSqlToExecute: () => string
   getSelection: () => { text: string; from: number; to: number } | null
   getContent: () => string
@@ -498,6 +499,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
   }
 
   useImperativeHandle(ref, () => ({
+    focus: () => viewRef.current?.focus(),
     getSqlToExecute,
     getSelection,
     getContent,
@@ -710,6 +712,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     })
 
     viewRef.current = view
+    onCursorChange?.({ line: 1, column: 1, offset: 0, length: state.doc.length })
 
     // Restore fold state if provided
     if (initialFoldedRanges && initialFoldedRanges.length > 0) {
