@@ -207,8 +207,13 @@ describe('password helper', () => {
     try {
       const argv = [process.execPath, '-e', script, pidFile, scenario]
       const result = runPasswordCommand({ ...command, argv }, process.platform === 'win32' ? 6000 : 1000)
-      await expect(result).rejects.toThrow(scenario === 'overflow' ? /64 KiB/ : /timed out/)
+      // On Windows the pipe can close when the wrapper exits. In that case the
+      // launcher rejects the empty output and closes its job before the timeout.
+      const earlyEof = process.platform === 'win32' && scenario === 'inherited pipe'
+      const expected = earlyEof ? /timed out|produced invalid output/ : /timed out/
+      await expect(result).rejects.toThrow(scenario === 'overflow' ? /64 KiB/ : expected)
       const pid = Number(readFileSync(pidFile, 'utf8'))
+      expect(pid).toBeGreaterThan(1)
       await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 2000 })
     } finally {
       rmSync(dir, { recursive: true, force: true })
