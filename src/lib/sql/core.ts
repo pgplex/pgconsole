@@ -488,7 +488,34 @@ export async function parseSql(sql: string): Promise<ParsedSql> {
   }
   await ensureModuleLoaded()
   const raw = parseSync(sql) as RawParseResult
+  normalizeStatementOffsets(raw.stmts, sql)
   return transformToIR(raw, sql)
+}
+
+// PostgreSQL reports UTF-8 byte offsets. The editor and JS string slices use
+// UTF-16 indices. Read boundaries in ascending order to scan the SQL only once.
+export function createSqlOffsetMapper(sql: string) {
+  if (!/[^\p{ASCII}]/u.test(sql)) return (offset: number) => offset
+  let bytes = 0
+  let index = 0
+  return (target: number) => {
+    while (bytes < target && index < sql.length) {
+      const point = sql.codePointAt(index)!
+      bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4
+      index += point < 0x10000 ? 1 : 2
+    }
+    return index
+  }
+}
+
+function normalizeStatementOffsets(statements: RawStatement[], sql: string) {
+  const offset = createSqlOffsetMapper(sql)
+  for (const stmt of statements) {
+    const start = stmt.stmt_location ?? 0
+    const from = offset(start)
+    if (stmt.stmt_location !== undefined) stmt.stmt_location = from
+    if (stmt.stmt_len !== undefined) stmt.stmt_len = offset(start + stmt.stmt_len) - from
+  }
 }
 
 // ============ Transformer - Main ============

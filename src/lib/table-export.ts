@@ -6,6 +6,7 @@ export const tableFormats = {
   csv: 'Comma-separated values with a header row.',
   tsv: 'Tab-separated values with a header row.',
   json: 'An array of objects, one per row.',
+  sql: 'For an existing PostgreSQL table. Keeps original IDs.',
 }
 
 export type TableFormat = keyof typeof tableFormats

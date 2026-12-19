@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Download, File, Table2 } from 'lucide-react'
+import { Download, File, FileCode, Table2 } from 'lucide-react'
 import { useConnections, useTableInfo } from '@/hooks/useQuery'
 import { tableFilename, tableFormats, type TableFormat, type TableTarget } from '@/lib/table-export'
 import { Button } from '../ui/button'
@@ -20,6 +20,7 @@ export function ExportTableDialog({ target, trigger, onClose }: Props) {
   const { data: connections } = useConnections()
   const connection = connections?.find(c => c.id === target.connectionId)
   const count = info?.rowCount
+  const FileIcon = format === 'sql' ? FileCode : File
 
   return (
     <Dialog defaultOpen onOpenChangeComplete={open => { if (!open) onClose() }}>
@@ -27,7 +28,7 @@ export function ExportTableDialog({ target, trigger, onClose }: Props) {
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold">Export table</DialogTitle>
           <DialogDescription className="text-[13px]">
-            All rows and columns. Query filters and limits don’t apply.
+            All rows. Query filters and limits don’t apply.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -45,16 +46,16 @@ export function ExportTableDialog({ target, trigger, onClose }: Props) {
             <legend className="mb-1.5 text-[13px] font-semibold">Format</legend>
             <div className="flex">
               {(Object.keys(tableFormats) as TableFormat[]).map(f => (
-                <label key={f} className="relative -mr-px flex flex-1 cursor-pointer items-center justify-center border py-2 text-[13px] hover:bg-accent has-checked:z-10 has-checked:border-primary has-checked:bg-blue-50 has-checked:text-blue-700 has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-primary sm:py-1.5">
+                <label key={f} className="relative -mr-px flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap border py-2 last:min-w-24 last:flex-[1.65] max-sm:min-h-11 text-[13px] hover:bg-accent has-checked:z-10 has-checked:border-primary has-checked:bg-blue-50 has-checked:text-blue-700 has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-primary sm:py-1.5">
                   <input type="radio" className="sr-only" name="format" value={f} checked={f === format} onChange={() => setFormat(f)} />
-                  {f.toUpperCase()}
+                  {f === 'sql' ? 'SQL INSERT' : f.toUpperCase()}
                 </label>
               ))}
             </div>
-            <div className="mt-2 text-xs text-muted-foreground" aria-live="polite">{tableFormats[format]}</div>
+            <div className="mt-2 text-xs text-muted-foreground max-sm:min-h-8" aria-live="polite">{tableFormats[format]}</div>
           </fieldset>
           <div className="flex items-center gap-2 break-all text-[13px] text-gray-600">
-            <File className="size-3.5 shrink-0" />
+            <FileIcon className="size-3.5 shrink-0" />
             {tableFilename(target, format)}
           </div>
         </DialogPanel>

@@ -78,13 +78,29 @@ When changes are pending, a floating bar lets you **Preview** the generated SQL 
 
 ### Data Export
 
-To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, or JSON, and click **Export**. Use your browser's downloads list to track or cancel the transfer.
+To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, JSON, or SQL INSERT, and click **Export**. Use your browser's downloads list to track or cancel the transfer.
 
 If the download takes more than five minutes to start, pgconsole shows a timeout message with a **Retry** button. Each export has a one-hour limit, including startup, to release database locks and connections. If the limit is reached during transfer, the browser reports an interrupted download. Discard the partial file.
 
 Table exports require both `read` and `export`. They include all committed rows and columns visible to the configured PostgreSQL login, including partitions. Grid filters, query limits, and staged edits have no effect. The displayed row count is a PostgreSQL estimate and can differ from the number of rows downloaded.
 
 CSV and TSV include column headers. SQL NULL produces an unquoted empty field, and an empty string produces `""`. To protect spreadsheet users, pgconsole prefixes formula-like text with an apostrophe. JSON downloads contain an array of objects, one per row. PostgreSQL writes numbers at their original precision. Some JSON readers round large numbers.
+
+#### SQL INSERT
+
+Choose **SQL INSERT** and click **Export SQL** to download a UTF-8 file such as `store.public.orders.sql`. The script inserts the rows into an existing PostgreSQL table with the same schema, table name and compatible columns. It keeps serial and identity values and lets PostgreSQL recompute generated columns. Check the destination sequences before adding new rows. The script leaves sequences and existing rows unchanged, and a duplicate key raises an error.
+
+Each INSERT groups up to 100 rows. Large values can produce smaller batches. An empty table produces a file containing only comments.
+
+To load a file up to 1 MiB in pgconsole, switch to the destination database, choose **Open…**, and review the script. **Select the entire script** before clicking **Run**. Running the current statement loads only one batch. Execution requires `write` permission at the destination.
+
+The editor runs each statement separately. If a batch fails, other batches can still commit. For an all-or-nothing restore or files over 1 MiB, use psql with a single transaction and stop on error.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 --single-transaction --dbname=destination --file=store.public.orders.sql
+```
+
+#### Query results
 
 For the current query, use the result grid instead.
 

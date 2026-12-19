@@ -7,9 +7,10 @@ import { getRequestUser } from './lib/auth'
 import { getExternalUrl } from './lib/config'
 import { getConnectionDetails, withConnection, type Client } from './lib/db'
 import { requirePermissions } from './lib/iam'
+import { createInsertWriter, insertHeader, quoteIdentifier, type InsertColumn } from './lib/sql-insert-export'
 
 const batchSize = 128
-const mime = { csv: 'text/csv', tsv: 'text/tab-separated-values', json: 'application/json' }
+const mime = { csv: 'text/csv', tsv: 'text/tab-separated-values', json: 'application/json', sql: 'application/sql' }
 const numericTypes = new Set([20, 21, 23, 26, 700, 701, 1700]) // int8/2/4, oid, float4/8, numeric
 
 function delimitedField(value: string, delimiter: string, type?: number) {
@@ -35,11 +36,6 @@ function validRequest(body: Record<string, unknown>): body is ExportRequest & Re
       const value = body[key]
       return typeof value === 'string' && value.length > 0 && !value.includes('\0')
     }) && typeof body.format === 'string' && Object.hasOwn(tableFormats, body.format)
-}
-
-// Quote each part literally. The driver's identifier helper splits names on dots.
-function quote(name: string) {
-  return '"' + name.replaceAll('"', '""') + '"'
 }
 
 function exportError(error: unknown): [number, string] {
@@ -77,6 +73,12 @@ async function streamTable(
     }
   }
 
+  async function writeBatch(statement: string, count: number) {
+    signal.throwIfAborted()
+    if (!res.write(statement)) await once(res, 'drain', { signal })
+    progress.rows += count
+  }
+
   const { schema, table, format } = target
   const json = format === 'json'
   const delimiter = format === 'csv' ? ',' : '\t'
@@ -84,12 +86,32 @@ async function streamTable(
     // Hold the relation stable between checking its kind and opening the cursor.
     await run(tx.unsafe(`LOCK TABLE ONLY ${relation} IN ACCESS SHARE MODE`))
     const allowed = await run(tx.unsafe(`
-      SELECT 1 FROM pg_catalog.pg_class c
+      SELECT c.oid FROM pg_catalog.pg_class c
       JOIN pg_catalog.pg_namespace n ON c.relnamespace = n.oid
       WHERE n.nspname::text = $1 AND c.relname::text = $2
         AND c.relkind IN ('r', 'p')
     `, [schema, table]))
     if (!allowed.length) throw new ConnectError('Table unavailable', Code.NotFound)
+    let inserts
+    if (format === 'sql') {
+      await run(tx.unsafe(`
+        SET LOCAL DateStyle = 'ISO, YMD';
+        SET LOCAL IntervalStyle = 'iso_8601';
+        SET LOCAL TimeZone = 'UTC';
+        SET LOCAL bytea_output = 'hex';
+        SET LOCAL extra_float_digits = 3
+      `))
+      // Keep SELECT * for the same privilege checks as every other format.
+      // The live attributes in physical order correspond to the cursor fields.
+      const columns = await run(tx.unsafe<InsertColumn[]>(`
+        SELECT attname AS name, atttypid AS type,
+               attgenerated <> '' AS generated, attidentity = 'a' AS always
+        FROM pg_catalog.pg_attribute
+        WHERE attrelid = $1 AND attnum > 0 AND NOT attisdropped
+        ORDER BY attnum
+      `, [allowed[0].oid]))
+      inserts = createInsertWriter(relation, columns, writeBatch)
+    }
     await run(tx.unsafe(`DECLARE export_rows NO SCROLL CURSOR FOR ${select}`))
 
     // FETCH also returns column metadata on an empty table. Raw text avoids
@@ -108,12 +130,17 @@ async function streamTable(
         if (typeof id === 'string' && /^[a-zA-Z0-9-]{1,64}$/.test(id)) {
           res.cookie('pgconsole_export_' + id, '1', { maxAge: 60_000, sameSite: 'strict' })
         }
-        const header = json ? '[' : columns.map(c => delimitedField(c.name, delimiter)).join(delimiter) + '\r\n'
+        const header = inserts ? insertHeader : json ? '['
+          : columns.map(c => delimitedField(c.name, delimiter)).join(delimiter) + '\r\n'
         if (!res.write(header)) await once(res, 'drain', { signal })
         first = false
       }
       for (const row of rows) {
         signal.throwIfAborted()
+        if (inserts) {
+          await inserts.add(row)
+          continue
+        }
         const line = json
           ? (progress.rows ? ',' : '') + row[0].toString()
           : row.map((value, i) => value === null ? '' : delimitedField(value.toString(), delimiter, columns[i].type))
@@ -123,6 +150,7 @@ async function streamTable(
       }
       if (rows.length < batchSize) break
     }
+    await inserts?.flush()
   })
 }
 
@@ -152,7 +180,7 @@ async function exportTable(req: Request, res: Response, startupMs: number, total
 
   const progress = { rows: 0 }
   const start = Date.now()
-  const relation = quote(schema) + '.' + quote(table)
+  const relation = quoteIdentifier(schema) + '.' + quoteIdentifier(table)
   const select = format === 'json'
     ? `SELECT pg_catalog.row_to_json(t.*) FROM ${relation} AS t`
     : `SELECT * FROM ${relation}`
@@ -181,7 +209,8 @@ async function exportTable(req: Request, res: Response, startupMs: number, total
       return streamTable(sql, target, relation, select, res, signal, progress)
     }, user.email)
     signal.throwIfAborted()
-    res.end(format === 'json' ? ']\n' : '')
+    if (format === 'sql') res.end(`-- ${progress.rows} rows. End of export.\n`)
+    else res.end(format === 'json' ? ']\n' : '')
     await once(res, 'finish', { signal })
   } catch (err) {
     if (signal.aborted) {
