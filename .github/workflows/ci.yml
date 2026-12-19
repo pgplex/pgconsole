@@ -48,7 +48,7 @@ jobs:
         run: pnpm build
 
       - name: Run unit tests
-        run: pnpm test --run
+        run: pnpm exec vitest run
 
       - name: Test database connections on a private PostgreSQL cluster
         run: |
@@ -71,4 +71,4 @@ jobs:
           node-version: "22"
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test --run tests/password-command.test.ts
+      - run: pnpm exec vitest run tests/password-command.test.ts
