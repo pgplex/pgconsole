@@ -1,7 +1,7 @@
 import { once } from 'node:events'
 import { Code, ConnectError } from '@connectrpc/connect'
 import express, { type Request, type Response } from 'express'
-import { sanitizeCsvString, tableFilename, tableFormats, type TableFormat, type TableTarget } from '../src/lib/table-export'
+import { exportStartupTimeoutMs, sanitizeCsvString, tableFilename, tableFormats, type TableFormat, type TableTarget } from '../src/lib/table-export'
 import { auditExport } from './lib/audit'
 import { getRequestUser } from './lib/auth'
 import { getExternalUrl } from './lib/config'
@@ -54,8 +54,10 @@ function exportError(error: unknown): [number, string] {
     case '42P01':
     case '42809':
     case '3F000': return [404, 'The table is unavailable.']
+    // A 408 can make browsers replay a POST on a reused connection. The
+    // request arrived in full and timed out waiting for the database.
     case '57014':
-    case '55P03': return [408, 'The database timed out or cancelled the export.']
+    case '55P03': return [504, 'The database timed out or cancelled the export.']
     default: return [500, 'Could not export the table. Check the connection and try again.']
   }
 }
@@ -101,6 +103,11 @@ async function streamTable(
         res.attachment(tableFilename(target, format))
         res.type(mime[format] + '; charset=utf-8')
         res.set('X-Accel-Buffering', 'no')
+        // A short-lived, non-sensitive acknowledgement for native downloads.
+        const id = res.req.query.downloadId
+        if (typeof id === 'string' && /^[a-zA-Z0-9-]{1,64}$/.test(id)) {
+          res.cookie('pgconsole_export_' + id, '1', { maxAge: 60_000, sameSite: 'strict' })
+        }
         const header = json ? '[' : columns.map(c => delimitedField(c.name, delimiter)).join(delimiter) + '\r\n'
         if (!res.write(header)) await once(res, 'drain', { signal })
         first = false
@@ -119,9 +126,14 @@ async function streamTable(
   })
 }
 
-export const tableExportRouter = express.Router()
+export function createTableExportRouter({ startupMs = exportStartupTimeoutMs, totalMs = 60 * 60_000 } = {}) {
+  const router = express.Router()
+  router.post('/api/export/table', express.urlencoded({ extended: false, limit: '16kb' }),
+    (req, res) => exportTable(req, res, startupMs, totalMs))
+  return router
+}
 
-tableExportRouter.post('/api/export/table', express.urlencoded({ extended: false, limit: '16kb' }), async (req, res) => {
+async function exportTable(req: Request, res: Response, startupMs: number, totalMs: number) {
   res.set('Cache-Control', 'no-store')
   res.set('X-Content-Type-Options', 'nosniff')
   res.type('text/plain')
@@ -133,7 +145,7 @@ tableExportRouter.post('/api/export/table', express.urlencoded({ extended: false
   const { connectionId, schema, table, format } = target
   const controller = new AbortController()
   const { signal } = controller
-  res.once('close', () => { if (!res.writableFinished) controller.abort() })
+  res.once('close', () => { if (!res.writableFinished) controller.abort(new Error('Export cancelled.')) })
   const user = await getRequestUser(req)
   if (res.destroyed) return
   if (!user) return res.status(401).end('Sign in to export this table.')
@@ -144,6 +156,20 @@ tableExportRouter.post('/api/export/table', express.urlencoded({ extended: false
   const select = format === 'json'
     ? `SELECT pg_catalog.row_to_json(t.*) FROM ${relation} AS t`
     : `SELECT * FROM ${relation}`
+  // Bound both the initial lock/first fetch and the full transaction. A client
+  // that trickles reads can keep resetting a socket inactivity timeout.
+  const expire = () => {
+    if (signal.aborted || res.writableFinished) return
+    const message = res.headersSent
+      ? 'Export exceeded the time limit.'
+      : 'The export timed out before the download started. Try again.'
+    controller.abort(new Error(message))
+    if (res.headersSent) res.destroy()
+    else res.status(504).end(message)
+  }
+  const startupTimer = setTimeout(() => { if (!res.headersSent) expire() }, startupMs)
+  const totalTimer = setTimeout(expire, totalMs)
+
   let database: string | undefined
   let error: string | undefined
   try {
@@ -158,15 +184,21 @@ tableExportRouter.post('/api/export/table', express.urlencoded({ extended: false
     res.end(format === 'json' ? ']\n' : '')
     await once(res, 'finish', { signal })
   } catch (err) {
-    const [status, message] = exportError(err)
-    error = signal.aborted ? 'Export cancelled.' : message
-    if (res.headersSent) res.destroy()
-    else if (!res.destroyed) res.status(status).end(error)
+    if (signal.aborted) {
+      error = signal.reason.message
+    } else {
+      const [status, message] = exportError(err)
+      error = message
+      if (res.headersSent) res.destroy()
+      else if (!res.destroyed) res.status(status).end(error)
+    }
   } finally {
+    clearTimeout(startupTimer)
+    clearTimeout(totalTimer)
     if (database) {
       auditExport(user.email, connectionId, database, select, progress.rows, format, {
         success: !error, duration_ms: Date.now() - start, error,
       })
     }
   }
-})
+}

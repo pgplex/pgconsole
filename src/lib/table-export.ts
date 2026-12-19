@@ -1,5 +1,7 @@
 import type { DatabaseTarget } from './database-target'
 
+export const exportStartupTimeoutMs = 5 * 60_000
+
 export const tableFormats = {
   csv: 'Comma-separated values with a header row.',
   tsv: 'Tab-separated values with a header row.',

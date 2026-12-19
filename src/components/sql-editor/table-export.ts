@@ -1,6 +1,6 @@
 import { createContext } from 'react'
 import { createId } from '@/lib/create-id'
-import { tableFilename, type TableFormat, type TableTarget } from '@/lib/table-export'
+import { exportStartupTimeoutMs, tableFilename, type TableFormat, type TableTarget } from '@/lib/table-export'
 import { toastManager } from '../ui/toast'
 
 export type OpenTableExport = (schema: string, table: string, trigger: HTMLElement) => void
@@ -12,16 +12,29 @@ export const TableExportContext = createContext<OpenTableExport | undefined>(und
 export function downloadTable(target: TableTarget, format: TableFormat) {
   const frame = document.createElement('iframe')
   frame.hidden = true
-  frame.name = 'export-' + createId()
+  const id = createId()
+  frame.name = 'export-' + id
   document.body.append(frame)
 
-  // Attachments do not fire load. Only pre-download errors navigate the frame.
-  const timeout = window.setTimeout(() => frame.remove(), 5 * 60_000)
+  // Attachments never fire load. Only retire the frame after the browser
+  // receives this request's attachment headers. If cookies are blocked, stop
+  // polling and let page unload clean up rather than cancelling a pending POST.
+  const marker = 'pgconsole_export_' + id
+  const stopAt = Date.now() + exportStartupTimeoutMs + 60_000
+  const cleanup = window.setInterval(() => {
+    if (document.cookie.split('; ').includes(marker + '=1')) {
+      document.cookie = marker + '=; Path=/; Max-Age=0'
+      frame.remove()
+      clearInterval(cleanup)
+    } else if (Date.now() >= stopAt) {
+      clearInterval(cleanup)
+    }
+  }, 1000)
   frame.onload = () => {
     const doc = frame.contentDocument
     if (doc?.URL === 'about:blank') return
     const message = doc?.contentType === 'text/plain' && doc.body?.textContent
-    clearTimeout(timeout)
+    clearInterval(cleanup)
     frame.remove()
     toastManager.close(frame.name)
     const errorId = toastManager.add({
@@ -41,7 +54,7 @@ export function downloadTable(target: TableTarget, format: TableFormat) {
   const form = document.createElement('form')
   form.hidden = true
   form.method = 'post'
-  form.action = '/api/export/table'
+  form.action = '/api/export/table?downloadId=' + encodeURIComponent(id)
   form.target = frame.name
   for (const [name, value] of Object.entries({ ...target, format })) {
     const input = document.createElement('input')

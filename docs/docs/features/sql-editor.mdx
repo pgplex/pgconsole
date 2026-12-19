@@ -80,6 +80,8 @@ When changes are pending, a floating bar lets you **Preview** the generated SQL 
 
 To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, or JSON, and click **Export**. Use your browser's downloads list to track or cancel the transfer.
 
+If the download takes more than five minutes to start, pgconsole shows a timeout message with a **Retry** button. Each export has a one-hour limit, including startup, to release database locks and connections. If the limit is reached during transfer, the browser reports an interrupted download. Discard the partial file.
+
 Table exports require both `read` and `export`. They include all committed rows and columns visible to the configured PostgreSQL login, including partitions. Grid filters, query limits, and staged edits have no effect. The displayed row count is a PostgreSQL estimate and can differ from the number of rows downloaded.
 
 CSV and TSV include column headers. SQL NULL produces an unquoted empty field, and an empty string produces `""`. To protect spreadsheet users, pgconsole prefixes formula-like text with an apostrophe. JSON downloads contain an array of objects, one per row. PostgreSQL writes numbers at their original precision. Some JSON readers round large numbers.

@@ -29,13 +29,23 @@ export async function checkTableExports(
     GRANT SELECT ON sales, recent, empty_table, "with.dot"."a""b" TO app;
   `)
   const defaults = { connectionId: 'pair', database: 'b', schema: 'public', table: 'sales', format: 'csv' }
-  function download(fields: Record<string, string> = {}, headers = {}, signal?: AbortSignal) {
-    return fetch(origin + '/api/export/table', {
+  function download(fields: Record<string, string> = {}, headers = {}, signal?: AbortSignal, short = false) {
+    const endpoint = short ? '/short/api/export/table?downloadId=test-1' : '/api/export/table'
+    return fetch(origin + endpoint, {
       method: 'POST', headers: { origin, ...headers }, signal,
       body: new URLSearchParams({ ...defaults, ...fields }),
     })
   }
   const events = () => listAuditEvents('pair', 100).filter(e => e.action === 'data.export')
+  async function waitForAudit(previous: number) {
+    const deadline = Date.now() + 5000
+    while (events().length === previous) {
+      assert(Date.now() < deadline, 'Export did not release the database connection')
+      await delay(20)
+    }
+    assert.equal(events().length, previous + 1)
+    return events()[0]
+  }
   const previousCount = events().length
   const response = await download()
   assert.equal(response.status, 200)
@@ -85,7 +95,7 @@ export async function checkTableExports(
   const reader = await download({ table: 'interrupted' })
   assert.equal(reader.status, 200)
   await reader.body!.cancel()
-  for (let i = 0; i < 100 && events().length === beforeCancel; i++) await delay(20)
+  await waitForAudit(beforeCancel)
   assert.equal(events()[0].error, 'Export cancelled.')
   assert(events()[0].row_count < 4096)
 
@@ -105,14 +115,39 @@ export async function checkTableExports(
       }
       controller.abort()
       await assert.rejects(pending, { name: 'AbortError' })
-      while (events().length === beforeLock) {
-        assert(Date.now() < deadline, 'Export did not release the database connection')
-        await delay(20)
-      }
+      await waitForAudit(beforeLock)
       assert.equal(events()[0].success, false)
       assert.equal(events()[0].error, 'Export cancelled.')
       assert.equal(events()[0].row_count, 0)
+
+      // The startup deadline must cancel a waiting query while we still hold the lock.
+      const beforeTimeout = events().length
+      const timedOut = await download({}, {}, AbortSignal.timeout(5000), true)
+      assert.equal(timedOut.status, 504)
+      assert.equal(timedOut.headers.get('set-cookie'), null)
+      assert.equal(timedOut.headers.get('content-disposition'), null)
+      const message = await timedOut.text()
+      assert.match(message, /timed out before the download started/)
+      const event = await waitForAudit(beforeTimeout)
+      assert.equal(event.success, false)
+      assert.equal(event.error, message)
+      assert.equal(event.row_count, 0)
     })
+    // A retry after the lock is released can use the same target.
+    const retry = await download({ format: 'json' }, {}, undefined, true)
+    assert.match(retry.headers.get('set-cookie')!, /^pgconsole_export_test-1=1; Max-Age=60;/)
+    assert.equal((await retry.json()).length, 256)
+
+    // Don't read the body until the total deadline has interrupted a blocked write.
+    const beforeStall = events().length
+    const stalled = await download({ table: 'interrupted' }, {}, undefined, true)
+    assert.equal(stalled.status, 200)
+    const event = await waitForAudit(beforeStall)
+    assert.equal(event.success, false)
+    assert.equal(event.error, 'Export exceeded the time limit.')
+    assert(event.row_count > 0 && event.row_count < 4096)
+    await db.begin(tx => tx.unsafe('LOCK TABLE interrupted IN ACCESS EXCLUSIVE MODE NOWAIT'))
+    await assert.rejects(stalled.text())
   } finally {
     await db.end()
   }

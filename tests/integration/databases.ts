@@ -12,7 +12,7 @@ import { createPromiseClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-node'
 import { dispatchTool, Principal } from '../../server/mcp'
 import { connectRouter } from '../../server/connect'
-import { tableExportRouter } from '../../server/table-export'
+import { createTableExportRouter } from '../../server/table-export'
 import { checkTableExports } from './table-export'
 import { loadConfigFromString } from '../../server/lib/config'
 import { getConnectionDetails } from '../../server/lib/db'
@@ -25,7 +25,12 @@ import { AIService } from '../../src/gen/ai_connect'
 const dir = mkdtempSync('/tmp/pgconsole-')
 const data = `${dir}/data`
 let started = false
-const server = express().use(cookieParser()).use(tableExportRouter).use(connectRouter).listen(0, '127.0.0.1')
+const server = express()
+  .use(cookieParser())
+  .use('/short', createTableExportRouter({ startupMs: 500, totalMs: 1500 }))
+  .use(createTableExportRouter())
+  .use(connectRouter)
+  .listen(0, '127.0.0.1')
 try {
   await once(server, 'listening')
   const address = server.address()
