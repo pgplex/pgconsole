@@ -1,3 +1,4 @@
+import type { CopyResult } from '@/lib/result-clipboard'
 import { getAISettings } from '@/lib/ai/settings'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react'
@@ -27,6 +28,7 @@ function generateSQL(change: StagedChange): string {
 }
 
 interface StagedChangesModalProps {
+  copyResult: CopyResult | undefined
   open: boolean
   onClose: () => void
   target: DatabaseTarget
@@ -76,6 +78,7 @@ function SQLPreview({ sql }: { sql: string }) {
 }
 
 export function StagedChangesModal({
+  copyResult,
   open,
   onClose,
   target,
@@ -148,11 +151,12 @@ export function StagedChangesModal({
   }, [onExecuteAll])
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(formattedSQL || allSQL)
+    if (!copyResult) return
+    await copyResult(formattedSQL || allSQL)
     setCopied(true)
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     copyTimerRef.current = setTimeout(() => setCopied(false), 2000)
-  }, [formattedSQL, allSQL])
+  }, [formattedSQL, allSQL, copyResult])
 
   useEffect(() => {
     return () => {
@@ -172,19 +176,21 @@ export function StagedChangesModal({
                 <DialogPrimitive.Title className="text-lg font-semibold">
                   Preview Changes ({statementCount} {statementCount === 1 ? 'statement' : 'statements'})
                 </DialogPrimitive.Title>
-                <Tooltip>
-                  <TooltipTrigger>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={handleCopy}
-                      disabled={stagedChanges.length === 0}
-                    >
-                      {copied ? <Check className="w-4 h-4 text-green-600" /> : <Clipboard className="w-4 h-4" />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipPopup>{copied ? 'Copied!' : 'Copy all statements'}</TooltipPopup>
-                </Tooltip>
+                {copyResult && (
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={handleCopy}
+                        disabled={stagedChanges.length === 0}
+                      >
+                        {copied ? <Check className="w-4 h-4 text-green-600" /> : <Clipboard className="w-4 h-4" />}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipPopup>{copied ? 'Copied!' : 'Copy all statements'}</TooltipPopup>
+                  </Tooltip>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 {aiProviderId ? (

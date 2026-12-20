@@ -1,7 +1,7 @@
 import { getAISettings, saveAISettings, type SchemaMode } from '@/lib/ai/settings'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useSchemas } from '@/hooks/useQuery'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard, Check, Sparkles, ChevronDown, Database, ArrowLeftToLine, Play, Eraser, Send } from 'lucide-react'
 import { Button } from '../ui/button'
@@ -15,6 +15,8 @@ import { aiClient } from '@/lib/connect-client'
 import { tokenize, parseSql } from '@/lib/sql'
 import { SYNTAX_CORRECTION } from '@/lib/ai/prompts'
 import ReactMarkdown from 'react-markdown'
+
+const emptySchemas: string[] = []
 
 interface Message {
   id: string
@@ -81,6 +83,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   const [isLoading, setIsLoading] = useState(false)
   const [schemaDrawerOpen, setSchemaDrawerOpen] = useState(false)
   const [settings] = useState(() => getAISettings(target))
+  const pendingRequest = useRef<AbortController | null>(null)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [conversationMode, setConversationMode] = useState<'generate' | 'explain'>('generate')
 
@@ -93,7 +96,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
     queryFn: () => aiClient.listAIProviders({}),
   })
 
-  const { data: availableSchemas = [] } = useSchemas(target)
+  const { data: availableSchemas = emptySchemas } = useSchemas(target)
   const providers = providersData?.providers ?? []
 
   // Auto-select first provider if none selected
@@ -108,41 +111,33 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
     saveAISettings(target, { provider: selectedProvider, schemaMode, customSchemas })
   }, [selectedProvider, schemaMode, customSchemas, target])
 
-  // Memoize custom schemas for deep comparison in effect
-  const customSchemasKey = useMemo(
-    () => customSchemas.join(','),
-    [customSchemas]
-  )
+  const currentSchemas = useMemo(() => selectedSchema ? [selectedSchema] : [], [selectedSchema])
+  const schemas = schemaMode === 'current' ? currentSchemas
+    : schemaMode === 'all' ? availableSchemas : customSchemas
 
-  // Clear conversation when context changes (connection, provider, or schema selection)
-  // to prevent stale references in the AI session
+  // Session history contains the original schema. Discard late replies as well
+  // as the visible messages whenever the schema selection changes.
   useEffect(() => {
     setMessages([])
     setSessionId(null)
     setConversationMode('generate')
-  }, [target, selectedProvider, schemaMode, customSchemasKey])
+    setIsLoading(false)
+    return () => pendingRequest.current?.abort()
+  }, [target, selectedProvider, schemaMode, schemas])
 
   // Handle initial prompt (e.g., from "Explain with AI")
   useEffect(() => {
     if (!initialPrompt || !selectedProvider) return
 
-    let cancelled = false
+    pendingRequest.current?.abort()
+    const controller = new AbortController()
+    pendingRequest.current = controller
+    const { signal } = controller
 
     const processInitialPrompt = async () => {
       // Clear existing conversation
       setMessages([])
       setSessionId(null)
-
-      // Compute schemas to send based on current mode
-      const schemas = (() => {
-        if (schemaMode === 'current') {
-          return selectedSchema ? [selectedSchema] : []
-        } else if (schemaMode === 'all') {
-          return availableSchemas
-        } else {
-          return customSchemas
-        }
-      })()
 
       if (initialPrompt.action === 'explain') {
         // Set conversation mode to explain
@@ -164,9 +159,9 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
             sql: initialPrompt.sql,
             schemas,
             sessionId: '',
-          })
+          }, { signal })
 
-          if (cancelled) return
+          if (signal.aborted) return
 
           if (response.sessionId) {
             setSessionId(response.sessionId)
@@ -181,7 +176,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
           }
           setMessages((prev) => [...prev, assistantMessage])
         } catch (err) {
-          if (cancelled) return
+          if (signal.aborted) return
 
           const assistantMessage: Message = {
             id: (Date.now() + 1).toString(),
@@ -192,7 +187,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
           }
           setMessages((prev) => [...prev, assistantMessage])
         } finally {
-          if (!cancelled) {
+          if (!signal.aborted) {
             setIsLoading(false)
             onInitialPromptProcessed?.()
           }
@@ -202,21 +197,8 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
 
     processInitialPrompt()
 
-    return () => {
-      cancelled = true
-    }
-  }, [initialPrompt, selectedProvider, target, schemaMode, selectedSchema, availableSchemas, customSchemas, onInitialPromptProcessed])
-
-  // Compute schemas to send to AI
-  const schemasToSend = (() => {
-    if (schemaMode === 'current') {
-      return selectedSchema ? [selectedSchema] : []
-    } else if (schemaMode === 'all') {
-      return availableSchemas  // Send all schemas
-    } else {
-      return customSchemas
-    }
-  })()
+    return () => controller.abort()
+  }, [initialPrompt, selectedProvider, target, schemaMode, schemas, onInitialPromptProcessed])
 
   // Get context label for display
   const getContextLabel = () => {
@@ -242,6 +224,9 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   const handleSend = async () => {
     if (!input.trim() || isLoading || !selectedProvider) return
 
+    const controller = new AbortController()
+    pendingRequest.current = controller
+    const { signal } = controller
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
@@ -259,9 +244,10 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
           ...target,
           providerId: selectedProvider,
           sql: userMessage.content,
-          schemas: schemasToSend,
+          schemas,
           sessionId: sessionId || '',
-        })
+        }, { signal })
+        if (signal.aborted) return
 
         // Store session ID from response
         if (response.sessionId) {
@@ -288,9 +274,10 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
             ...target,
             providerId: selectedProvider,
             prompt,
-            schemas: schemasToSend,
+            schemas,
             sessionId: currentSessionId,
-          })
+          }, { signal })
+          if (signal.aborted) return
 
           // Store session ID from response
           if (response.sessionId) {
@@ -322,6 +309,8 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
             }
           }
 
+          if (signal.aborted) return
+
           // Use AI-generated SQL as-is (AI handles formatting)
           const assistantMessage: Message = {
             id: (Date.now() + attempt * 2 + 1).toString(),
@@ -352,6 +341,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
         }
       }
     } catch (err) {
+      if (signal.aborted) return
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -362,7 +352,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
       // Clear session ID on error (likely session expired)
       setSessionId(null)
     } finally {
-      setIsLoading(false)
+      if (!signal.aborted) setIsLoading(false)
     }
   }
 
@@ -374,6 +364,9 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   }
 
   const handleClearConversation = () => {
+    pendingRequest.current?.abort()
+    if (initialPrompt) onInitialPromptProcessed?.()
+    setIsLoading(false)
     setMessages([])
     setSessionId(null)
     setConversationMode('generate')
@@ -476,7 +469,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                             <div className="flex-1">
                               <div className="font-medium text-sm">Custom selection</div>
                               <div className="text-xs text-gray-500">
-                                Choose specific schemas
+                                Leave all unchecked to send no schema metadata.
                               </div>
                             </div>
                           </label>

@@ -47,11 +47,11 @@ Independent permissions control what users can do:
 | `admin` | Role/database management, `pg_terminate_backend` | Terminate sessions, cancel other users’ queries, and view connection audit logs |
 | `explain` | `EXPLAIN` queries | Explain button in editor toolbar and context menu |
 | `execute` | `CALL` stored procedures | Procedure execution |
-| `export` | Download query results and, with `read`, whole tables | Export results and Export data… |
+| `export` | Copy or download query results and, with `read`, download whole tables | Copy actions, Export results and Export data… |
 
 A single SQL statement can require multiple permissions. For example, `SELECT pg_terminate_backend(123)` requires both `read` (for the SELECT) and `admin` (for the function call).
 
-The permission badge shows your grants on each connection. The `export` permission controls file downloads. Users who can view results can still copy them to the clipboard.
+The permission badge shows your grants on each connection. Without `export`, pgconsole hides result copy actions and blocks browser copy and cut events in the results grid, row details, expanded JSON, and staged SQL preview. Users can still copy SQL in the query editor. Limit database access to data users are allowed to see, since the browser receives the result rows.
 
 ![IAM Permission Badge](/images/features/database-access-control/iam-permission-badge.webp)
 

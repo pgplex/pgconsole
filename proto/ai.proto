@@ -29,7 +29,7 @@ message GenerateSQLRequest {
   string connection_id = 1;
   string provider_id = 2;
   string prompt = 3;
-  repeated string schemas = 4; // Empty means current schema only
+  repeated string schemas = 4; // Empty starts a chat without schema metadata
   string session_id = 5; // Optional, empty on first message
   optional string database = 6;
 }
@@ -44,7 +44,7 @@ message ExplainSQLRequest {
   string connection_id = 1;
   string provider_id = 2;
   string sql = 3; // The SQL query to explain
-  repeated string schemas = 4; // Schema context
+  repeated string schemas = 4; // Empty starts a chat without schema metadata
   string session_id = 5; // Optional, empty on first message
   optional string database = 6;
 }
@@ -60,7 +60,7 @@ message FixSQLRequest {
   string provider_id = 2;
   string sql = 3; // The SQL with syntax error
   string error_message = 4; // The syntax error message
-  repeated string schemas = 5; // Schema context
+  repeated string schemas = 5; // Empty omits schema metadata
   optional string database = 6;
 }
 
@@ -73,7 +73,7 @@ message RewriteSQLRequest {
   string connection_id = 1;
   string provider_id = 2;
   string sql = 3; // The SQL to rewrite and improve
-  repeated string schemas = 4; // Schema context
+  repeated string schemas = 4; // Empty omits schema metadata
   optional string database = 5;
 }
 
@@ -97,7 +97,7 @@ message AssessChangeRiskRequest {
   string connection_id = 1;
   string provider_id = 2;
   repeated string sql_statements = 3;
-  repeated string schemas = 4;
+  repeated string schemas = 4; // Empty means all non-system schemas
   optional string database = 5;
 }
 

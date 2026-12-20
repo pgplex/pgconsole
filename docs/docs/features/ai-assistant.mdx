@@ -109,4 +109,6 @@ Use the database icon in the Chat toolbar to select schemas for chat. **Fix with
 | **All schemas** | All non-system schemas |
 | **Custom selection** | Choose specific schemas via checkboxes |
 
-Select at least one schema to restrict the context. If the list is empty, the server includes all eligible schemas, even when the toolbar says **No schemas**.
+Leave every box unchecked under **Custom selection** to use **No schemas**. Chat sends your messages and any SQL you ask it to explain without adding schema metadata. Changing the selected schemas starts a new conversation.
+
+This setting applies to Chat. **Assess Risk** uses all eligible schemas in the selected database.

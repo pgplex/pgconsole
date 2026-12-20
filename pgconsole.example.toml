@@ -261,7 +261,7 @@ labels = ["staging"]
 # =============================================================================
 # Controls what users can do on each connection
 # Permissions: read (SELECT), write (INSERT/UPDATE/DELETE), ddl (CREATE/ALTER/DROP),
-#   admin (administrative operations), explain (EXPLAIN), execute (CALL), export (downloads)
+#   admin (administrative operations), explain (EXPLAIN), execute (CALL), export (copy results and download files)
 #   Use "*" to grant all permissions at once
 # Members: "user:<email>", "group:<id>", "agent:<id>", or "*" (all human users; a pure
 #   agent matches only explicit "agent:<id>" rules, never "*"/"user:"/"group:",

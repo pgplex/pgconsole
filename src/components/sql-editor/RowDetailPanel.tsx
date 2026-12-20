@@ -1,3 +1,4 @@
+import type { CopyResult } from '@/lib/result-clipboard'
 import { Copy, Check, X, ChevronUp, ChevronDown, Expand, Trash2, Pencil, Undo2 } from 'lucide-react'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -9,6 +10,7 @@ import { useKeyboardShortcut } from '@/hooks/use-keyboard-shortcuts'
 import type { ColumnMetadata } from './hooks/useEditorTabs'
 
 interface RowDetailPanelProps {
+  copyResult: CopyResult | undefined
   row: Record<string, unknown>
   columns: ColumnMetadata[]
   open: boolean
@@ -34,14 +36,14 @@ interface RowDetailPanelProps {
   isNewRow?: boolean
 }
 
-function CopyButton({ value }: { value: string }) {
+function CopyButton({ value, copyResult }: { value: string; copyResult: CopyResult }) {
   const [copied, setCopied] = useState(false)
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(value)
+    await copyResult(value)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
-  }, [value])
+  }, [value, copyResult])
 
   return (
     <button
@@ -275,6 +277,7 @@ function EditableField({
 }
 
 export function RowDetailPanel({
+  copyResult,
   row,
   columns,
   open,
@@ -587,7 +590,7 @@ export function RowDetailPanel({
                         <Expand className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    {!isEditing && !showDefault && <CopyButton value={formattedValue} />}
+                    {copyResult && !isEditing && !showDefault && <CopyButton value={formattedValue} copyResult={copyResult} />}
                   </div>
                 </div>
 

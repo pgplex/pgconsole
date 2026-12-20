@@ -8,7 +8,8 @@ import { SearchInput } from '../ui/search-input'
 import { Button } from '../ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
 import type { QueryResult, ResultTab, DisplayRow, RowStatus, RowUpdate } from './hooks/useEditorTabs'
-import { EXPORT_FORMATS, exportRows, type ExportFormat } from '@/lib/export-csv'
+import { EXPORT_FORMATS, exportRows, serializeExport, type ExportFormat } from '@/lib/export-csv'
+import { resultClipboard } from '@/lib/result-clipboard'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from '../ui/menu'
 import { queryClient } from '@/lib/connect-client'
 import { RowDetailPanel } from './RowDetailPanel'
@@ -720,6 +721,7 @@ export function QueryResults({
   onRefreshQuery,
 }: QueryResultsProps) {
   const { hasWrite: canWrite, hasExport } = useConnectionPermissions(target.connectionId)
+  const { copyResult, onCopyCapture, onCutCapture } = resultClipboard(hasExport)
   const [filterInput, setFilterInput] = useState('')
   const [debouncedFilter, setDebouncedFilter] = useState('')
   const [elapsedTime, setElapsedTime] = useState(0)
@@ -1319,33 +1321,10 @@ export function QueryResults({
   }, [selectedRow, selectedVisualIndex, visualRows, canonicalIndexMap, selection])
 
   const handleCopyAsMarkdown = useCallback(async () => {
-    if (!activeResult) return
-
-    const { columns } = activeResult.result
-    const columnNames = columns.map((col) => col.name)
-
-    // Build markdown table
-    const lines: string[] = []
-
-    // Header row
-    lines.push(`| ${columnNames.join(' | ')} |`)
-
-    // Separator row
-    lines.push(`| ${columnNames.map(() => '---').join(' | ')} |`)
-
-    // Data rows (only normal rows, not staged)
-    for (const displayRow of displayRows) {
-      if (displayRow.status !== 'normal') continue
-      const cells = columnNames.map((colName) => {
-        const value = displayRow.data[colName]
-        if (value === null) return 'null'
-        return String(value).replace(/\|/g, '\\|').replace(/\n/g, ' ')
-      })
-      lines.push(`| ${cells.join(' | ')} |`)
-    }
-
-    await navigator.clipboard.writeText(lines.join('\n'))
-  }, [activeResult, displayRows])
+    if (!copyResult || !activeResult) return
+    const rows = displayRows.filter(r => r.status === 'normal').map(r => r.data)
+    await copyResult(serializeExport(activeResult.result.columns, rows, 'markdown').trimEnd())
+  }, [activeResult, displayRows, copyResult])
 
   const handleExport = useCallback((format: ExportFormat) => {
     if (!activeResult) return
@@ -1407,7 +1386,11 @@ export function QueryResults({
   }
 
   return (
-    <div className="h-full flex flex-col relative">
+    <div
+      className="h-full flex flex-col relative"
+      onCopyCapture={onCopyCapture}
+      onCutCapture={onCutCapture}
+    >
       {isExecuting && (
         <div className="absolute inset-0 z-40 bg-white/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3">
           {executingContent}
@@ -1463,15 +1446,17 @@ export function QueryResults({
               <Plus className="w-4 h-4" />
             </Button>
           )}
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={handleCopyAsMarkdown}
-            disabled={!activeResult || !!activeResult.result.error || activeResult.result.rows.length === 0}
-            title="Copy as Markdown table"
-          >
-            <Clipboard className="w-4 h-4" />
-          </Button>
+          {copyResult && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={handleCopyAsMarkdown}
+              disabled={!activeResult || !!activeResult.result.error || activeResult.result.rows.length === 0}
+              title="Copy as Markdown table"
+            >
+              <Clipboard className="w-4 h-4" />
+            </Button>
+          )}
           {hasExport && (
             <Menu>
               <MenuTrigger
@@ -1559,6 +1544,7 @@ export function QueryResults({
         if (pendingNewRow) {
           return (
             <RowDetailPanel
+              copyResult={copyResult}
               row={selectedRow.data}
               columns={activeResult.result.columns}
               open={drawerOpen}
@@ -1613,6 +1599,7 @@ export function QueryResults({
 
         return (
           <RowDetailPanel
+            copyResult={copyResult}
             row={dr.data}
             columns={activeResult.result.columns}
             open={drawerOpen}
@@ -1655,6 +1642,7 @@ export function QueryResults({
       })()}
       {jsonModal && (
         <JsonExpandModal
+          copyResult={copyResult}
           open={true}
           onClose={handleCloseJsonModal}
           value={jsonModal.value}
@@ -1663,6 +1651,7 @@ export function QueryResults({
         />
       )}
       <StagedChangesModal
+        copyResult={copyResult}
         open={previewModalOpen}
         onClose={() => setPreviewModalOpen(false)}
         target={target}

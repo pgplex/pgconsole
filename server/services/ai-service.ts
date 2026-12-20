@@ -28,14 +28,16 @@ function cleanSQLResponse(sql: string): string {
 async function schemaContext(
   req: { connectionId: string; schemas: string[]; database?: string; sessionId?: string },
   details: ReturnType<typeof getConnectionDetails>,
-  refresh = false,
+  mode: 'selected' | 'refresh' | 'risk' = 'selected',
 ) {
   const { connectionId, schemas } = req
   const version = tryGetConnectionInfo(connectionId).version
     ?? await withConnection(details, client => testAndCacheConnection(client, connectionId))
-  if (req.sessionId) return { version, schema: '' }
+  // An empty cache key represents all schemas for refresh and risk assessment.
+  // An empty user selection must never read or populate that cache entry.
+  if (req.sessionId || (mode === 'selected' && !schemas.length)) return { version, schema: '' }
 
-  if (refresh) invalidateSchemaCache(connectionId, details.database)
+  if (mode === 'refresh') invalidateSchemaCache(connectionId, details.database)
   const cached = getSchemaCache(connectionId, details.database, schemas)
   const info = cached || await refreshSchemaCache(connectionId, details, schemas, version)
   return { version, schema: info.formatted }
@@ -303,7 +305,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     requireAnyPermission(await getUserFromContext(context.values), req.connectionId)
     const details = getConnectionDetails(req)
     try {
-      await schemaContext(req, details, true)
+      await schemaContext(req, details, 'refresh')
       return { success: true, error: '' }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to refresh schema cache'
@@ -330,7 +332,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     }
 
     try {
-      const { schema } = await schemaContext(req, details)
+      const { schema } = await schemaContext(req, details, 'risk')
 
       const systemPrompt = ASSESS_RISK.system(schema)
       const userPrompt = ASSESS_RISK.user({ sqlStatements: req.sqlStatements.join('\n\n') })

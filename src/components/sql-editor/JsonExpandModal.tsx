@@ -1,3 +1,4 @@
+import type { CopyResult } from '@/lib/result-clipboard'
 import { Copy, Check, X } from 'lucide-react'
 import { useState, useCallback, useMemo, useRef } from 'react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -33,6 +34,7 @@ const editorTheme = EditorView.theme({
 })
 
 interface JsonExpandModalProps {
+  copyResult: CopyResult | undefined
   open: boolean
   onClose: () => void
   value: unknown
@@ -40,7 +42,7 @@ interface JsonExpandModalProps {
   onSave?: (newValue: string) => void
 }
 
-export function JsonExpandModal({ open, onClose, value, columnName, onSave }: JsonExpandModalProps) {
+export function JsonExpandModal({ copyResult, open, onClose, value, columnName, onSave }: JsonExpandModalProps) {
   const [copied, setCopied] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
   const viewRef = useRef<EditorView | null>(null)
@@ -84,11 +86,12 @@ export function JsonExpandModal({ open, onClose, value, columnName, onSave }: Js
   }, [initialValue])
 
   const handleCopy = useCallback(async () => {
+    if (!copyResult) return
     const text = viewRef.current?.state.doc.toString() ?? initialValue
-    await navigator.clipboard.writeText(text)
+    await copyResult(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 1500)
-  }, [initialValue])
+  }, [initialValue, copyResult])
 
   const handleSave = useCallback(() => {
     if (onSave && viewRef.current) {
@@ -106,13 +109,15 @@ export function JsonExpandModal({ open, onClose, value, columnName, onSave }: Js
             <div className="flex items-center justify-between p-4 pb-2">
               <div className="flex items-center gap-2">
                 <DialogPrimitive.Title className="text-base font-medium">{columnName}</DialogPrimitive.Title>
-                <button
-                  onClick={handleCopy}
-                  className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
-                  title="Copy to clipboard"
-                >
-                  {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
-                </button>
+                {copyResult && (
+                  <button
+                    onClick={handleCopy}
+                    className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                    title="Copy to clipboard"
+                  >
+                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                )}
               </div>
               <button
                 onClick={onClose}
