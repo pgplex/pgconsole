@@ -2,20 +2,15 @@
 title: Database Access Control
 ---
 
+import { GuideDiagram } from "/snippets/diagrams.jsx";
+
 pgconsole provides fine-grained access control for your database connections. You define [IAM rules](/docs/configuration/config#access-control-iam) in your configuration file, and pgconsole enforces them — rejecting unauthorized queries before they reach the database.
 
 <Warning>
 IAM requires both `[auth]` and at least one `[[iam]]` rule. If either is missing, users and standalone agents have full access to all configured connections. Without `[auth]`, the browser also allows guest access.
 </Warning>
 
-```mermaid
-flowchart LR
-  U[User] -->|SQL| P[pgconsole]
-  P -->|Check| IAM[IAM Config]
-  IAM -->|Allowed| P
-  P -->|Execute| DB[(Database)]
-  IAM -.->|Denied| R[Reject]
-```
+<GuideDiagram type="permissions" />
 
 pgconsole enforces permissions at the application layer. Everyone on a connection uses the same PostgreSQL login. Limit that login's database privileges to what the connection needs. The [audit log](/docs/features/audit-log) identifies the user or agent that ran each query.
 

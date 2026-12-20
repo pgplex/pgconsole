@@ -84,8 +84,8 @@ body:has(#navbar.is-not-custom.is-not-center) :is(nav[aria-label="Main"], nav[ar
 .pg-access-matrix td { min-width: 0; }
 .pg-access-matrix td:first-child { width: 60%; }
 
-/* The homepage, blog index and centered articles share the same palette and navigation. */
-body:has(#navbar:is(.is-custom, .is-center)) {
+/* Keep guide illustrations on the same palette as the homepage and blog. */
+body:has(#navbar:is(.is-custom, .is-center)), .pg-guide-diagram {
   --ink: #080e21;
   --body: #46526b;
   --line: #dbe2ef;
@@ -93,12 +93,13 @@ body:has(#navbar:is(.is-custom, .is-center)) {
   --tint: #f4f7fd;
   --accent: #2f63f0;
   --link: #2153db;
+  --denied: #be3544;
   --mono: "JetBrains Mono", monospace;
-
-  #root { background: var(--surface); }
 }
 
-.dark body:has(#navbar:is(.is-custom, .is-center)) {
+body:has(#navbar:is(.is-custom, .is-center)) #root { background: var(--surface); }
+
+.dark body:has(#navbar:is(.is-custom, .is-center)), .dark .pg-guide-diagram {
   --ink: #f1f5ff;
   --body: #b7c3dc;
   --line: #2e3a53;
@@ -106,6 +107,7 @@ body:has(#navbar:is(.is-custom, .is-center)) {
   --tint: #131e33;
   --accent: #8fb4ff;
   --link: var(--accent);
+  --denied: #ff9caa;
 }
 
 body:has(#navbar:is(.is-custom, .is-center)) :is(#navbar, nav[aria-label="Mobile menu"]) {
@@ -523,6 +525,29 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
   font: 560 15px Figtree, sans-serif;
 
   text { fill: currentColor; }
+}
+
+.pg-guide-diagram {
+  container-type: inline-size;
+  margin-block: 1.75rem;
+
+  .pg-topology { margin: 0; }
+  .pg-flow, .pg-denied { font-size: 13px; }
+  .pg-flow { color: var(--link); }
+  .pg-denied { color: var(--denied); }
+  .pg-network {
+    fill: none;
+    stroke: var(--accent);
+    stroke-opacity: .55;
+    stroke-dasharray: 4 4;
+  }
+
+  svg:last-child { display: none; font-size: 13px; }
+  @container (max-width: 460px) {
+    svg:first-child { display: none; }
+    svg:last-child { display: block; }
+    .pg-flow, .pg-denied { font-size: 12px; }
+  }
 }
 
 .pg-start {

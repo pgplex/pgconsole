@@ -2,16 +2,15 @@
 title: Configure External Access
 ---
 
+import { GuideDiagram } from "/snippets/diagrams.jsx";
+
 pgconsole listens on port `9876` by default (configurable via `--port`). You can access it directly or put it behind a reverse proxy.
 
 ## Direct Access
 
 Users access pgconsole directly at its host and port.
 
-```mermaid
-flowchart LR
-    Browser --> pgconsole["pgconsole :9876"]
-```
+<GuideDiagram type="direct" />
 
 For local use, open `http://localhost:9876`. Before sharing the server, configure [authentication](/docs/authentication/overview) and [access rules](/docs/features/database-access-control). Use HTTPS for remote sign-in. The Docker image sets `NODE_ENV=production`, so browsers require a secure connection for session cookies outside localhost.
 
@@ -24,10 +23,7 @@ A reverse proxy handles TLS termination and exposes pgconsole on a public domain
 external_url = "https://pgconsole.example.com"
 ```
 
-```mermaid
-flowchart LR
-    Browser -->|external_url| Proxy -->|internal_url| pgconsole
-```
+<GuideDiagram type="proxy" />
 
 ### Nginx
 
@@ -133,8 +129,4 @@ spec:
 
 Register `<external_url>/api/auth/<type>/callback` with each identity provider. For example, Google redirects to `https://pgconsole.example.com/api/auth/google/callback`. The supported types are `google`, `keycloak`, `okta`, and `oidc`.
 
-```mermaid
-flowchart LR
-    pgconsole -->|① redirect| OAuthProvider[OAuth Provider]
-    OAuthProvider -->|② external_url callback| pgconsole
-```
+<GuideDiagram type="oauth" />

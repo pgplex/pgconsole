@@ -2,6 +2,8 @@
 title: Deployment Switcher
 ---
 
+import { GuideDiagram } from "/snippets/diagrams.jsx";
+
 You can switch between staging and production even when their pgconsole instances can’t reach each other.
 
 In the header, open the menu beside the connection dropdown. The checkmark identifies the current deployment, **Staging**. Select **Production** to open it in a new tab.
@@ -14,20 +16,7 @@ Your staging queries and results stay in the original tab. Production handles it
 
 Your browser on the corporate network needs HTTPS access to both pgconsole instances. Each instance connects to its local PostgreSQL server, so your browser needs no direct database access.
 
-```mermaid
-flowchart LR
-  subgraph Corp[Corporate network]
-    Browser[User's browser]
-  end
-  subgraph Production[Production network]
-    ProdConsole[pgconsole] -->|SQL| ProdDB[(PostgreSQL)]
-  end
-  subgraph Staging[Staging network]
-    StageConsole[pgconsole] -->|SQL| StageDB[(PostgreSQL)]
-  end
-  Browser -->|HTTPS| StageConsole
-  Browser -->|HTTPS| ProdConsole
-```
+<GuideDiagram type="networks" />
 
 ## Configure the switcher
 

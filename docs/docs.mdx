@@ -2,6 +2,8 @@
 title: Introduction
 ---
 
+import { GuideDiagram } from "/snippets/diagrams.jsx";
+
 ![SQL Editor overview](/images/features/sql-editor/sql-editor-overview.webp)
 
 _From the makers of [Bytebase](https://www.bytebase.com), [pgschema](https://github.com/pgschema/pgschema), and [Google Cloud SQL for Postgres](https://cloud.google.com/sql/postgresql)._
@@ -10,17 +12,7 @@ pgconsole is an open source, self-hosted PostgreSQL client for teams and AI agen
 
 Run pgconsole with Docker or the npm CLI and a TOML file. There's no separate configuration database to maintain.
 
-```mermaid
-flowchart TD
-  Dev[Developer] -->|read, write| PG[pgconsole]
-  Analyst[Analyst] -->|read| PG
-  DBA[DBA] -->|admin| PG
-  Agent[AI agent] -->|MCP, read| PG
-  PG -->|SQL| Dev_DB[(Dev)]
-  PG -->|SQL| Staging_DB[(Staging)]
-  PG -->|SQL| Prod_DB[(Prod)]
-  Config[pgconsole.toml] -.-> PG
-```
+<GuideDiagram type="overview" />
 
 ## Fast
 
