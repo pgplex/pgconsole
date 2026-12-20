@@ -1,6 +1,8 @@
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect, useRef, useMemo, type ReactNode } from 'react'
+import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
+import { cn } from '@/lib/utils'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
 import { ExportTableDialog } from './ExportTableDialog'
@@ -83,18 +85,14 @@ export function SQLEditorLayout({
 
   const [isDraggingPanel, setIsDraggingPanel] = useState(false)
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false)
-  // A narrow window should not overwrite the saved desktop panel preference.
-  const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 1140px)').matches)
+
+  const compact = useMediaQuery('(max-width: 1140px)', { noSsr: true })
+  const stacked = useMediaQuery('(width < 600px)', { noSsr: true })
+
+  // Keep the overlay independent of the saved desktop panel preference.
   const [compactPanelOpen, setCompactPanelOpen] = useState(false)
   const panelOpen = compact ? compactPanelOpen : editorTabs.rightPanel.open
   const setPanelOpen = compact ? setCompactPanelOpen : editorTabs.setRightPanelOpen
-
-  useEffect(() => {
-    const query = window.matchMedia('(max-width: 1140px)')
-    const onChange = () => setCompact(query.matches)
-    query.addEventListener('change', onChange)
-    return () => query.removeEventListener('change', onChange)
-  }, [])
 
   const containerRef = useRef<HTMLDivElement>(null)
   const insertAtCursorRef = useRef<((text: string) => void) | null>(null)
@@ -392,13 +390,15 @@ export function SQLEditorLayout({
     }
   }
 
-  const mobileSidebarHeight = !sidebarFooter ? 'max-[600px]:min-h-40'
-    : databases ? 'max-[600px]:min-h-52' : 'max-[600px]:min-h-44'
+  const mobileSidebarHeight = !sidebarFooter ? 'min-h-40' : databases ? 'min-h-52' : 'min-h-44'
   const workspace = (
-    <div ref={containerRef} className="relative flex flex-1 h-full min-h-0 min-w-0 overflow-hidden max-[600px]:flex-col">
+    <div ref={containerRef} className={cn("relative flex flex-1 min-h-0 min-w-0 overflow-hidden", stacked && "flex-col")}>
       <aside
-        className={`@container flex shrink-0 flex-col max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:border-b ${mobileSidebarHeight}`}
-        style={{ width: editorTabs.leftSidebarWidth }}
+        className={cn(
+          "@container flex shrink-0 flex-col",
+          stacked ? ["h-[39%] border-b", mobileSidebarHeight] : compact && "max-w-[35%]",
+        )}
+        style={{ width: stacked ? undefined : editorTabs.leftSidebarWidth }}
       >
         <ObjectSidebar
           databases={databases}
@@ -426,13 +426,14 @@ export function SQLEditorLayout({
           </footer>
         )}
       </aside>
-      <ResizeHandle
-        direction="vertical"
-        className="max-[600px]:hidden"
-        isDragging={isDraggingSidebar}
-        onMouseDown={handleSidebarResizeStart}
-      />
-      <div className="flex-1 min-w-0 min-h-0">
+      {!stacked && (
+        <ResizeHandle
+          direction="vertical"
+          isDragging={isDraggingSidebar}
+          onMouseDown={handleSidebarResizeStart}
+        />
+      )}
+      <div className="isolate flex-1 min-w-0 min-h-0">
         <EditorArea
           editorTabs={editorTabs}
           target={target}

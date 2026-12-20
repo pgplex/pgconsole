@@ -22,54 +22,73 @@ interface RightPanelProps {
   onInitialPromptProcessed?: () => void
 }
 
-export function RightPanel({ open, onClose, width, activeTab, onActiveTabChange, target, selectedObject, onInsertSQL, onRunSQL, onViewSchema, selectedSchema, initialPrompt, onInitialPromptProcessed }: RightPanelProps) {
-  if (!open) {
+export function RightPanel({
+  open,
+  onClose,
+  width,
+  activeTab,
+  onActiveTabChange,
+  target,
+  selectedObject,
+  onInsertSQL,
+  onRunSQL,
+  onViewSchema,
+  selectedSchema,
+  initialPrompt,
+  onInitialPromptProcessed,
+}: RightPanelProps) {
+  // Keep drafts and in-flight replies alive when a resize hides the panel.
+  if (!open && activeTab !== 'chat') {
     return null
   }
 
   return (
-    <div style={{ width }} className={cn(
-      "flex-shrink-0 flex flex-col",
-      onClose && "absolute inset-y-0 right-0 z-20 max-w-full bg-white shadow-lg",
-    )}>
-      <div className="h-8 px-2 flex items-center justify-center border-b border-gray-200 bg-gray-50">
+    <div
+      style={{ width }}
+      className={cn(
+        "shrink-0 flex-col",
+        open ? "flex" : "hidden",
+        onClose && "absolute inset-y-0 right-0 z-20 max-w-full bg-white shadow-lg",
+      )}
+    >
+      <div className="h-8 shrink-0 px-2 flex items-center border-b border-gray-200 bg-gray-50">
+        <div className="flex flex-1 justify-center gap-1">
+          {(['context', 'chat'] as const).map(tab => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={activeTab === tab}
+              onClick={() => onActiveTabChange(tab)}
+              className={cn(
+                "px-3 py-1 text-xs font-medium",
+                activeTab === tab
+                  ? "text-foreground border-b-2 border-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              {tab === 'context' ? 'Context' : 'Chat'}
+            </button>
+          ))}
+        </div>
         {onClose && (
-          <button type="button" className="absolute right-2 p-1 text-xs" onClick={onClose}>
+          <button type="button" className="shrink-0 p-1 text-xs text-muted-foreground hover:text-foreground" onClick={onClose}>
             Close
           </button>
         )}
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => onActiveTabChange('context')}
-            className={cn(
-              "px-3 py-1 text-xs font-medium",
-              activeTab === 'context'
-                ? "text-foreground border-b-2 border-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Context
-          </button>
-          <button
-            type="button"
-            onClick={() => onActiveTabChange('chat')}
-            className={cn(
-              "px-3 py-1 text-xs font-medium",
-              activeTab === 'chat'
-                ? "text-foreground border-b-2 border-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Chat
-          </button>
-        </div>
       </div>
       <div className="flex-1 flex flex-col min-h-0">
         {activeTab === 'context' ? (
           <ContextPanel target={target} selectedObject={selectedObject} onViewSchema={onViewSchema} />
         ) : (
-          <Chat target={target} onInsertSQL={onInsertSQL} onRunSQL={onRunSQL} selectedSchema={selectedSchema} initialPrompt={initialPrompt} onInitialPromptProcessed={onInitialPromptProcessed} />
+          <Chat
+            key={target.connectionId}
+            target={target}
+            onInsertSQL={onInsertSQL}
+            onRunSQL={onRunSQL}
+            selectedSchema={selectedSchema}
+            initialPrompt={initialPrompt}
+            onInitialPromptProcessed={onInitialPromptProcessed}
+          />
         )}
       </div>
     </div>

@@ -2,12 +2,11 @@ import { cn } from '@/lib/utils'
 
 interface ResizeHandleProps {
   direction: 'horizontal' | 'vertical'
-  className?: string
   isDragging?: boolean
   onMouseDown: (e: React.MouseEvent) => void
 }
 
-export function ResizeHandle({ direction, isDragging, onMouseDown, className }: ResizeHandleProps) {
+export function ResizeHandle({ direction, isDragging, onMouseDown }: ResizeHandleProps) {
   const isHorizontal = direction === 'horizontal'
 
   return (
@@ -19,8 +18,7 @@ export function ResizeHandle({ direction, isDragging, onMouseDown, className }: 
         isDragging && 'bg-gray-300',
         isHorizontal
           ? 'h-1.5 border-y border-gray-200 cursor-row-resize'
-          : 'w-1.5 border-x border-gray-200 cursor-col-resize',
-        className
+          : 'w-1.5 border-x border-gray-200 cursor-col-resize'
       )}
     >
       <div
