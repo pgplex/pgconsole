@@ -574,7 +574,7 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
   padding: clamp(1.5rem, 4vw, 4rem);
   margin-bottom: 3rem;
   background: var(--tint);
-  border-block: 1px solid var(--line);
+  border: 1px solid var(--line);
 
   h2 { font-size: clamp(2rem, 3vw, 2.5rem); }
   p { max-width: 25rem; margin: 1rem 0 1.5rem; }
