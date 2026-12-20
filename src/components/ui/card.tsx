@@ -1,80 +1,81 @@
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./card.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  card: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    gap: "1.5rem",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--card)",
+    backgroundClip: "padding-box",
+    paddingBlock: "1.5rem",
+    color: "var(--card-foreground)",
+    boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+  },
+  cardHeader: {
+    containerType: "inline-size",
+    containerName: "card-header",
+    display: "grid",
+    gridAutoRows: "min-content",
+    gridTemplateRows: "auto auto",
+    alignItems: "flex-start",
+    gap: "0.375rem",
+    paddingInline: "1.5rem",
+  },
+  cardTitle: { fontWeight: 600, fontSize: "1.125rem", lineHeight: 1 },
+  cardAction: {
+    gridColumnStart: 2,
+    gridRow: "span 2 / span 2",
+    gridRowStart: 1,
+    alignSelf: "flex-start",
+    justifySelf: "flex-end",
+  },
+  cardContent: { paddingInline: "1.5rem" },
+  cardFooter: { display: "flex", alignItems: "center", paddingInline: "1.5rem" },
+});
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "relative flex flex-col gap-6 rounded-2xl border bg-card bg-clip-padding py-6 text-card-foreground shadow-xs before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-        className,
-      )}
-      data-slot="card"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.card, selectors.card, className)} data-slot="card" {...props} />;
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
+function CardHeader({ xstyle, className, ...props }: React.ComponentProps<"div"> & StyleProps) {
   return (
     <div
-      className={cn(
-        "@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-data-[slot=card-action]:grid-cols-[1fr_auto] [.border-b]:pb-6",
-        className,
-      )}
+      className={cn(styles.cardHeader, selectors.cardHeader, xstyle, className)}
       data-slot="card-header"
       {...props}
     />
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("font-semibold text-lg leading-none", className)}
-      data-slot="card-title"
-      {...props}
-    />
-  );
+function CardTitle({ xstyle, className, ...props }: React.ComponentProps<"div"> & StyleProps) {
+  return <div className={cn(styles.cardTitle, xstyle, className)} data-slot="card-title" {...props} />;
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("text-muted-foreground text-sm", className)}
-      data-slot="card-description"
-      {...props}
-    />
-  );
+  return <div className={cn(shared.description, className)} data-slot="card-description" {...props} />;
 }
 
 function CardAction({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "col-start-2 row-span-2 row-start-1 self-start justify-self-end",
-        className,
-      )}
-      data-slot="card-action"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.cardAction, className)} data-slot="card-action" {...props} />;
 }
 
-function CardPanel({ className, ...props }: React.ComponentProps<"div">) {
+function CardPanel({ xstyle, className, ...props }: React.ComponentProps<"div"> & StyleProps) {
   return (
-    <div
-      className={cn("px-6", className)}
-      data-slot="card-content"
-      {...props}
-    />
+    <div className={cn(styles.cardContent, xstyle, className)} data-slot="card-content" {...props} />
   );
 }
 
 function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("flex items-center px-6 [.border-t]:pt-6", className)}
+      className={cn(styles.cardFooter, selectors.cardFooter, className)}
       data-slot="card-footer"
       {...props}
     />

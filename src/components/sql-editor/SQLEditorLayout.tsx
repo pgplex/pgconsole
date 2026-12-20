@@ -1,8 +1,10 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './SQLEditorLayout.module.css'
+import { cn } from '@/lib/utils'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
-import { cn } from '@/lib/utils'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
 import { ExportTableDialog } from './ExportTableDialog'
@@ -21,6 +23,36 @@ import { generateObjectSelect, generateSelect, generateInsert, generateUpdate, g
 import { toastManager } from '../ui/toast'
 import type { ObjectType } from './ObjectTree'
 import type { SelectedObject } from '@/hooks/useEditorNavigation'
+
+const styles = stylex.create({
+  sidebarWithoutFooter: { minHeight: '10rem' },
+  sidebarWithDatabases: { minHeight: '13rem' },
+  sidebarWithFooter: { minHeight: '11rem' },
+  layout: {
+    position: 'relative',
+    display: 'flex',
+    flex: '1 1 0%',
+    minHeight: '0',
+    minWidth: '0',
+    overflow: 'hidden',
+  },
+  stacked: { flexDirection: 'column' },
+  sidebar: { containerType: 'inline-size', display: 'flex', flexShrink: 0, flexDirection: 'column' },
+  stackedSidebar: { height: '39%', borderBottomWidth: '1px' },
+  compactSidebar: { maxWidth: '35%' },
+  sidebarFooter: {
+    display: 'flex',
+    height: '3rem',
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.5rem',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    paddingInline: '0.5rem',
+  },
+  editor: { isolation: 'isolate', flex: '1 1 0%', minWidth: '0', minHeight: '0' },
+})
 
 interface SQLEditorLayoutProps {
   sidebarFooter: ReactNode
@@ -390,14 +422,11 @@ export function SQLEditorLayout({
     }
   }
 
-  const mobileSidebarHeight = !sidebarFooter ? 'min-h-40' : databases ? 'min-h-52' : 'min-h-44'
+  const mobileSidebarHeight = !sidebarFooter ? styles.sidebarWithoutFooter : databases ? styles.sidebarWithDatabases : styles.sidebarWithFooter
   const workspace = (
-    <div ref={containerRef} className={cn("relative flex flex-1 min-h-0 min-w-0 overflow-hidden", stacked && "flex-col")}>
+    <div ref={containerRef} className={cn(styles.layout, stacked && styles.stacked)}>
       <aside
-        className={cn(
-          "@container flex shrink-0 flex-col",
-          stacked ? ["h-[39%] border-b", mobileSidebarHeight] : compact && "max-w-[35%]",
-        )}
+        className={cn(styles.sidebar, stacked ? [styles.stackedSidebar, mobileSidebarHeight] : compact && styles.compactSidebar)}
         style={{ width: stacked ? undefined : editorTabs.leftSidebarWidth }}
       >
         <ObjectSidebar
@@ -421,7 +450,7 @@ export function SQLEditorLayout({
           tablesError={tablesError}
         />
         {sidebarFooter && (
-          <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-gray-200 px-2 @max-[200px]:gap-1 @max-[200px]:px-1">
+          <footer className={cn(styles.sidebarFooter, selectors.sidebarFooter)}>
             {sidebarFooter}
           </footer>
         )}
@@ -433,7 +462,7 @@ export function SQLEditorLayout({
           onMouseDown={handleSidebarResizeStart}
         />
       )}
-      <div className="isolate flex-1 min-w-0 min-h-0">
+      <div {...stylex.props(styles.editor)}>
         <EditorArea
           editorTabs={editorTabs}
           target={target}

@@ -1,0 +1,10 @@
+.toolbarSeparator[data-orientation="horizontal"] {
+  margin-block: 0.125rem;
+  height: 1px;
+  width: 100%;
+}
+.toolbarSeparator[data-orientation="vertical"] {
+  margin-block: 0.375rem;
+  width: 1px;
+  align-self: stretch;
+}

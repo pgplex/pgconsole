@@ -1,12 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./skeleton.module.css";
 import { cn } from "@/lib/utils";
+
+const styles = stylex.create({
+  skeleton: {
+    animation: "skeleton 2s -1s infinite linear",
+    borderRadius: "0",
+    "--skeleton-highlight": "color-mix(in oklab, var(--color-white) 64%, transparent)",
+    background:
+      "linear-gradient(120deg,transparent 40%,var(--skeleton-highlight),transparent 60%) var(--muted) 0 0/200% 100% fixed",
+  },
+});
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "animate-skeleton rounded-sm [--skeleton-highlight:--alpha(var(--color-white)/64%)] [background:linear-gradient(120deg,transparent_40%,var(--skeleton-highlight),transparent_60%)_var(--color-muted)_0_0/200%_100%_fixed] dark:[--skeleton-highlight:--alpha(var(--color-white)/4%)]",
-        className,
-      )}
+      className={cn(styles.skeleton, selectors.skeleton, className)}
       data-slot="skeleton"
       {...props}
     />

@@ -1,0 +1,286 @@
+.sidebarWrapper:has([data-variant="inset"]) {
+  background-color: var(--sidebar);
+}
+
+.mobileSidebar > button {
+  display: none;
+}
+
+.sidebarGap2:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *) {
+  width: 0;
+}
+
+.sidebarGap3:is(:where([data-slot="sidebar"])[data-side="right"] *) {
+  rotate: 180deg;
+}
+
+.sidebarGap4:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  width: calc(var(--sidebar-width-icon) + (1rem));
+}
+
+.sidebarGap5:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  width: var(--sidebar-width-icon);
+}
+
+.leftContainer:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *) {
+  left: calc(var(--sidebar-width) * -1);
+}
+
+.rightContainer:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *) {
+  right: calc(var(--sidebar-width) * -1);
+}
+
+.insetContainer:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  width: calc(var(--sidebar-width-icon) + (1rem) + 2px);
+}
+
+.edgeContainer:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  width: var(--sidebar-width-icon);
+}
+.edgeContainer:is(:where([data-slot="sidebar"])[data-side="left"] *) {
+  border-right-width: 1px;
+}
+.edgeContainer:is(:where([data-slot="sidebar"])[data-side="right"] *) {
+  border-left-width: 1px;
+}
+
+.sidebarInner:is(:where([data-slot="sidebar"])[data-variant="floating"] *) {
+  border-radius: 0;
+  border-width: 1px;
+  border-color: var(--sidebar-border);
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+.sidebarRail:is(:where([data-slot="sidebar"])[data-side="left"] *) {
+  right: -1rem;
+}
+.sidebarRail::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 2px;
+}
+@media (hover: hover) {
+  .sidebarRail:hover::after {
+    content: "";
+    background-color: var(--sidebar-border);
+  }
+}
+.sidebarRail:is(:where([data-slot="sidebar"])[data-side="right"] *) {
+  left: 0;
+}
+
+:where([data-side="left"]) .sidebarRail2 {
+  cursor: w-resize;
+}
+:where([data-side="right"]) .sidebarRail2 {
+  cursor: e-resize;
+}
+
+[data-side="left"][data-state="collapsed"] .sidebarRail3 {
+  cursor: e-resize;
+}
+[data-side="right"][data-state="collapsed"] .sidebarRail3 {
+  cursor: w-resize;
+}
+
+.sidebarRail4:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *) {
+  translate: 0 0;
+}
+@media (hover: hover) {
+  .sidebarRail4:hover:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *) {
+    background-color: var(--sidebar);
+  }
+}
+.sidebarRail4:is(:where([data-slot="sidebar"])[data-collapsible="offcanvas"] *)::after {
+  content: "";
+  left: 100%;
+}
+
+[data-side="left"][data-collapsible="offcanvas"] .sidebarRail5 {
+  right: -0.5rem;
+}
+
+[data-side="right"][data-collapsible="offcanvas"] .sidebarRail6 {
+  left: -0.5rem;
+}
+
+@media (width >= 48rem) {
+  .sidebarInset2:is(:where([data-slot="sidebar"])[data-variant="inset"] ~ *):is(
+      :where([data-slot="sidebar"])[data-state="collapsed"] ~ *
+    ) {
+    margin-inline-start: 0.5rem;
+  }
+}
+@media (width >= 48rem) {
+  .sidebarInset2:is(:where([data-slot="sidebar"])[data-variant="inset"] ~ *) {
+    margin: 0.5rem;
+    margin-inline-start: 0;
+    border-radius: 0;
+    box-shadow:
+      0 1px 3px 0 rgb(0 0 0 / 0.1),
+      0 1px 2px -1px rgb(0 0 0 / 0.1);
+  }
+}
+
+.sidebarContent:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  overflow: hidden;
+}
+
+.groupLabel > svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+}
+
+.collapsedLabel:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  margin-top: -2rem;
+  opacity: 0;
+}
+
+@layer base {
+  :where(.groupAction > svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.groupAction > svg {
+  flex-shrink: 0;
+}
+
+.touchTarget::after {
+  content: "";
+  inset: -0.5rem;
+  position: absolute;
+}
+@media (width >= 48rem) {
+  .touchTarget::after {
+    content: "";
+    display: none;
+  }
+}
+
+.hideCollapsed:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  display: none;
+}
+
+.base:is(:where([data-slot="sidebar-menu-item"]):has([data-sidebar="menu-action"]) *) {
+  padding-inline-end: 2rem;
+}
+.base[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.base[data-active="true"] {
+  background-color: var(--sidebar-accent);
+  font-weight: 500;
+  color: var(--sidebar-accent-foreground);
+}
+@media (hover: hover) {
+  .base[data-state="open"]:hover {
+    background-color: var(--sidebar-accent);
+    color: var(--sidebar-accent-foreground);
+  }
+}
+.base:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  width: 2rem !important;
+  height: 2rem !important;
+  padding: 0.5rem !important;
+}
+.base > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@layer base {
+  :where(.base > svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.base > svg {
+  flex-shrink: 0;
+}
+
+.sizeLg:is(:where([data-slot="sidebar"])[data-collapsible="icon"] *) {
+  padding: 0 !important;
+}
+
+@media (hover: hover) {
+  .menuAction:is(:where([data-slot="sidebar-menu-button"]):hover ~ *) {
+    color: var(--sidebar-accent-foreground);
+  }
+}
+@layer base {
+  :where(.menuAction > svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.menuAction > svg {
+  flex-shrink: 0;
+}
+
+.smallOffset:is(:where([data-slot="sidebar-menu-button"])[data-size="sm"] ~ *) {
+  top: 0.25rem;
+}
+
+.defaultOffset:is(:where([data-slot="sidebar-menu-button"])[data-size="default"] ~ *) {
+  top: 0.375rem;
+}
+
+.largeOffset:is(:where([data-slot="sidebar-menu-button"])[data-size="lg"] ~ *) {
+  top: 0.625rem;
+}
+
+.showOnHover:is(:where([data-slot="sidebar-menu-item"]):focus-within *) {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .showOnHover:is(:where([data-slot="sidebar-menu-item"]):hover *) {
+    opacity: 1;
+  }
+}
+.showOnHover[data-state="open"] {
+  opacity: 1;
+}
+.showOnHover:is(:where([data-slot="sidebar-menu-button"])[data-active="true"] ~ *) {
+  color: var(--sidebar-accent-foreground);
+}
+
+@media (hover: hover) {
+  .sidebarMenuBadge2:is(:where([data-slot="sidebar-menu-button"]):hover ~ *) {
+    color: var(--sidebar-accent-foreground);
+  }
+}
+.sidebarMenuBadge2:is(:where([data-slot="sidebar-menu-button"])[data-active="true"] ~ *) {
+  color: var(--sidebar-accent-foreground);
+}
+
+.subButton[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.subButton > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@layer base {
+  :where(.subButton > svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+.subButton > svg {
+  flex-shrink: 0;
+  color: var(--sidebar-accent-foreground);
+}
+
+.subButtonActive[data-active="true"] {
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
+}

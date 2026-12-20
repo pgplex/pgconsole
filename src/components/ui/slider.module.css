@@ -1,0 +1,73 @@
+.childrenRoot[data-orientation="horizontal"] {
+  width: 100%;
+}
+
+.sliderControl[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.sliderControl[data-orientation="vertical"] {
+  height: 100%;
+  min-height: 11rem;
+  flex-direction: column;
+}
+.sliderControl[data-orientation="horizontal"] {
+  width: 100%;
+  min-width: 11rem;
+}
+
+.sliderTrack::before {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--input);
+}
+.sliderTrack[data-orientation="horizontal"] {
+  height: 0.25rem;
+  width: 100%;
+}
+.sliderTrack[data-orientation="vertical"] {
+  height: 100%;
+  width: 0.25rem;
+}
+.sliderTrack[data-orientation="horizontal"]::before {
+  content: "";
+  inset-inline: 0.125rem;
+  inset-block: 0;
+}
+.sliderTrack[data-orientation="vertical"]::before {
+  content: "";
+  inset-inline: 0;
+  inset-block: 0.125rem;
+}
+
+.sliderIndicator[data-orientation="horizontal"] {
+  margin-inline-start: 0.125rem;
+}
+.sliderIndicator[data-orientation="vertical"] {
+  margin-bottom: 0.125rem;
+}
+
+.sliderThumb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.sliderThumb:has(:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-color, color-mix(in oklab, var(--ring) 24%, transparent));
+}
+.sliderThumb[data-dragging] {
+  box-shadow: 0 0 0 3px var(--focus-color, color-mix(in oklab, var(--ring) 24%, transparent));
+}
+.sliderThumb:is(:global(.dark) *) {
+  border-color: var(--background);
+  background-clip: border-box;
+}
+.sliderThumb:is(:global(.dark) *)[data-dragging] {
+  --focus-color: color-mix(in oklab, var(--ring) 48%, transparent);
+}
+.sliderThumb:is(:global(.dark) *):focus-visible {
+  --focus-color: color-mix(in oklab, var(--ring) 48%, transparent);
+}

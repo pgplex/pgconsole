@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex'
 import { useEffect, useRef, useState } from 'react'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
@@ -11,10 +12,34 @@ import {
   TableCell,
 } from '../../ui/table'
 
+const styles = stylex.create({
+  secondaryText: { color: 'var(--color-gray-500)' },
+  hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
+  subtleText: { color: 'var(--color-gray-600)' },
+  disabledTrigger: { opacity: 0.5 },
+  tableCell: {
+    color: 'var(--color-gray-600)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    maxWidth: '20rem',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  surface: {
+    backgroundColor: 'var(--color-gray-50)',
+    borderRadius: '0',
+    overflow: 'hidden',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+})
+
 export function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="text-gray-500">{label}</div>
+      <div {...stylex.props(styles.secondaryText)}>{label}</div>
       <div>{value || '-'}</div>
     </div>
   )
@@ -60,11 +85,11 @@ interface ColumnsTableProps {
 
 export function ColumnsTable({ columns, isLoading }: ColumnsTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!columns || columns.length === 0) {
-    return <div className="text-sm text-gray-500">No columns</div>
+    return <div {...stylex.props(styles.hint)}>No columns</div>
   }
 
   return (
@@ -80,7 +105,7 @@ export function ColumnsTable({ columns, isLoading }: ColumnsTableProps) {
         {columns.map((col) => (
           <TableRow key={col.name}>
             <TableCell>{col.name}</TableCell>
-            <TableCell className="text-gray-600">{col.type}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{col.type}</TableCell>
             <TableCell>{col.nullable ? 'Yes' : 'No'}</TableCell>
           </TableRow>
         ))}
@@ -104,11 +129,11 @@ interface IndexesTableProps {
 
 export function IndexesTable({ indexes, isLoading }: IndexesTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!indexes || indexes.length === 0) {
-    return <div className="text-sm text-gray-500">No indexes</div>
+    return <div {...stylex.props(styles.hint)}>No indexes</div>
   }
 
   return (
@@ -125,9 +150,9 @@ export function IndexesTable({ indexes, isLoading }: IndexesTableProps) {
         {indexes.map((idx) => (
           <TableRow key={idx.name}>
             <TableCell>{idx.name}</TableCell>
-            <TableCell className="text-gray-600">{idx.columns.join(', ')}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{idx.columns.join(', ')}</TableCell>
             <TableCell>{idx.isPrimary ? 'Primary' : idx.isUnique ? 'Unique' : '-'}</TableCell>
-            <TableCell className="text-gray-600">{idx.method}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{idx.method}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -151,11 +176,11 @@ interface ConstraintsTableProps {
 
 export function ConstraintsTable({ constraints, isLoading }: ConstraintsTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!constraints || constraints.length === 0) {
-    return <div className="text-sm text-gray-500">No constraints</div>
+    return <div {...stylex.props(styles.hint)}>No constraints</div>
   }
 
   return (
@@ -173,10 +198,10 @@ export function ConstraintsTable({ constraints, isLoading }: ConstraintsTablePro
           <TableRow key={con.name}>
             <TableCell>{con.name}</TableCell>
             <TableCell>{con.type}</TableCell>
-            <TableCell className="text-gray-600">
+            <TableCell xstyle={styles.subtleText}>
               {con.type === 'CHECK' ? con.definition : con.columns.join(', ')}
             </TableCell>
-            <TableCell className="text-gray-600">
+            <TableCell xstyle={styles.subtleText}>
               {con.refTable ? `${con.refTable} (${con.refColumns.join(', ')})` : '-'}
             </TableCell>
           </TableRow>
@@ -202,11 +227,11 @@ interface TriggersTableProps {
 
 export function TriggersTable({ triggers, isLoading }: TriggersTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!triggers || triggers.length === 0) {
-    return <div className="text-sm text-gray-500">No triggers</div>
+    return <div {...stylex.props(styles.hint)}>No triggers</div>
   }
 
   return (
@@ -222,12 +247,12 @@ export function TriggersTable({ triggers, isLoading }: TriggersTableProps) {
       </TableHeader>
       <TableBody>
         {triggers.map((trg) => (
-          <TableRow key={trg.name} className={trg.enabled ? '' : 'opacity-50'}>
+          <TableRow key={trg.name} xstyle={trg.enabled ? undefined : styles.disabledTrigger}>
             <TableCell>{trg.name}</TableCell>
             <TableCell>{trg.timing}</TableCell>
             <TableCell>{trg.event}</TableCell>
             <TableCell>{trg.level}</TableCell>
-            <TableCell className="text-gray-600">{trg.function}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{trg.function}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -251,11 +276,11 @@ interface PoliciesTableProps {
 
 export function PoliciesTable({ policies, isLoading }: PoliciesTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!policies || policies.length === 0) {
-    return <div className="text-sm text-gray-500">No policies</div>
+    return <div {...stylex.props(styles.hint)}>No policies</div>
   }
 
   return (
@@ -275,8 +300,8 @@ export function PoliciesTable({ policies, isLoading }: PoliciesTableProps) {
             <TableCell>{pol.name}</TableCell>
             <TableCell>{pol.command}</TableCell>
             <TableCell>{pol.permissive}</TableCell>
-            <TableCell className="text-gray-600">{pol.roles.join(', ')}</TableCell>
-            <TableCell className="text-gray-600 font-mono text-xs max-w-xs truncate" title={pol.usingExpr || pol.checkExpr}>
+            <TableCell xstyle={styles.subtleText}>{pol.roles.join(', ')}</TableCell>
+            <TableCell xstyle={styles.tableCell} title={pol.usingExpr || pol.checkExpr}>
               {pol.usingExpr || pol.checkExpr || '-'}
             </TableCell>
           </TableRow>
@@ -299,11 +324,11 @@ interface GrantsTableProps {
 
 export function GrantsTable({ grants, isLoading }: GrantsTableProps) {
   if (isLoading) {
-    return <div className="text-sm text-gray-500">Loading...</div>
+    return <div {...stylex.props(styles.hint)}>Loading...</div>
   }
 
   if (!grants || grants.length === 0) {
-    return <div className="text-sm text-gray-500">No grants</div>
+    return <div {...stylex.props(styles.hint)}>No grants</div>
   }
 
   return (
@@ -319,8 +344,8 @@ export function GrantsTable({ grants, isLoading }: GrantsTableProps) {
         {grants.map((grant) => (
           <TableRow key={`${grant.grantee}-${grant.grantor}`}>
             <TableCell>{grant.grantee}</TableCell>
-            <TableCell className="text-gray-600">{grant.privileges.join(', ')}</TableCell>
-            <TableCell className="text-gray-600">{grant.grantor}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{grant.privileges.join(', ')}</TableCell>
+            <TableCell xstyle={styles.subtleText}>{grant.grantor}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -379,5 +404,5 @@ export function SQLDefinition({ sql }: { sql: string }) {
     }
   }, [sql, moduleReady])
 
-  return <div ref={containerRef} className="bg-gray-50 rounded-md overflow-hidden border border-gray-200" />
+  return <div ref={containerRef} {...stylex.props(styles.surface)} />
 }

@@ -1,0 +1,81 @@
+.dialogBackdrop[data-ending-style] {
+  opacity: 0;
+}
+.dialogBackdrop[data-starting-style] {
+  opacity: 0;
+}
+
+.dialogPopup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.dialogPopup[data-nested][data-ending-style] {
+  translate: 0 2rem;
+}
+.dialogPopup[data-nested][data-starting-style] {
+  translate: 0 2rem;
+}
+.dialogPopup[data-nested-dialog-open] {
+  transform-origin: top;
+}
+.dialogPopup[data-ending-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.dialogPopup[data-starting-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.dialogPopup:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.dialogPopup:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+@media (width < 40rem) {
+  .mobilePopup[data-ending-style] {
+    translate: 0 1rem;
+  }
+}
+@media (width < 40rem) {
+  .mobilePopup[data-starting-style] {
+    translate: 0 1rem;
+  }
+}
+@media (width < 40rem) {
+  .mobilePopup::before {
+    content: "";
+    display: none;
+    border-radius: 0;
+  }
+}
+
+@media (width >= 40rem) {
+  [data-slot="dialog-popup"]:has([data-slot="dialog-panel"]) .dialogHeader {
+    padding-bottom: 0.75rem;
+  }
+}
+
+:where([data-slot="dialog-popup"]:has([data-slot="dialog-panel"])) .bareFooter {
+  padding-top: 0.75rem;
+}
+
+:where([data-slot="dialog-popup"]:has([data-slot="dialog-header"])) .dialogPanel {
+  padding-top: 0.25rem;
+}
+:where([data-slot="dialog-popup"]:not(:has([data-slot="dialog-header"]))) .dialogPanel {
+  padding-top: 1.5rem;
+}
+:where([data-slot="dialog-popup"]:not(:has([data-slot="dialog-footer"]))) .dialogPanel {
+  padding-bottom: 1.5rem !important;
+}
+:where(*:is([data-slot="dialog-popup"]:not(:has([data-slot="dialog-footer"][data-border-top]))))
+  .dialogPanel {
+  padding-bottom: 0.25rem;
+}

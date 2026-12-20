@@ -1,0 +1,7 @@
+.input [data-slot="input"] {
+  padding-left: 2rem;
+}
+
+.inputHasValue [data-slot="input"] {
+  padding-right: 2rem;
+}

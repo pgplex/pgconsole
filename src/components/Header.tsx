@@ -1,6 +1,24 @@
+import * as stylex from '@stylexjs/stylex'
+import { cn } from '@/lib/utils'
 import type { ReactNode } from 'react';
 import { ConnectionSwitcher } from './ConnectionSwitcher';
 import { useConnections } from '@/hooks/useQuery';
+
+const styles = stylex.create({
+  header: {
+    height: '3rem',
+    display: 'flex',
+    alignItems: 'center',
+    paddingInline: '0.75rem',
+    justifyContent: 'space-between',
+  },
+  untinted: {
+    backgroundColor: 'var(--color-gray-100)',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-300)',
+  },
+  childrenBlock: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: '0.375rem' },
+})
 
 interface HeaderProps {
   selectedConnectionId: string
@@ -29,12 +47,12 @@ export default function Header({ selectedConnectionId, database, children }: Hea
 
   return (
     <header
-      className={`h-12 flex items-center px-3 justify-between ${tint ? '' : 'bg-gray-100 border-b border-gray-300'}`}
+      className={cn(styles.header, tint ? undefined : styles.untinted)}
       style={tintStyle}
     >
       <ConnectionSwitcher selectedConnectionId={selectedConnectionId} database={database} />
 
-      <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+      <div {...stylex.props(styles.childrenBlock)}>{children}</div>
     </header>
   );
 }

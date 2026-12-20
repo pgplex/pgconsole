@@ -1,0 +1,5 @@
+@media (hover: hover) {
+  .cell:hover .expandJSONButton {
+    opacity: 1;
+  }
+}

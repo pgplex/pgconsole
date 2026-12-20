@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import { cn } from '@/lib/utils'
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { X, ChevronLeft, ChevronRight } from 'lucide-react'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
@@ -9,6 +12,89 @@ import { parseDiffFromFile } from '@pierre/diffs'
 import type { FileContents } from '@pierre/diffs'
 import { pgHighlight } from './pg-highlight'
 import { useSqlModuleReady, editorTheme } from './schema/shared'
+
+const styles = stylex.create({
+  popup: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '56rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '70vh',
+  },
+  row: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '1rem',
+    paddingBottom: '0.5rem',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-100)',
+  },
+  title: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-500)',
+  },
+  activeStep: { color: 'var(--color-gray-900)', fontWeight: 500 },
+  chevronRight: { width: '1rem', height: '1rem' },
+  button: { height: '2rem', width: '2rem', padding: '0' },
+  editor: { flex: '1 1 0%', padding: '1rem', overflow: 'hidden', minHeight: '0' },
+  scrollRegion: {
+    height: '100%',
+    backgroundColor: 'var(--color-white)',
+    borderRadius: '0',
+    borderWidth: '1px',
+    borderColor: 'var(--color-blue-300)',
+    boxShadow: '0 0 0 1px var(--color-blue-100)',
+    overflow: 'auto',
+  },
+  scrollRegion2: { height: '100%', overflow: 'auto' },
+  surface: {
+    backgroundColor: 'var(--color-gray-50)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    borderRadius: '0',
+    overflow: 'hidden',
+    height: '100%',
+  },
+  noChangesDetectedBlock: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    color: 'var(--color-gray-500)',
+  },
+  column: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+    padding: '1rem',
+    paddingTop: '0.5rem',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-100)',
+  },
+  applyErrorBlock: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-red-600)',
+    backgroundColor: 'var(--color-red-50)',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.5rem',
+    borderRadius: '0',
+  },
+  row2: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  chevronLeft: { width: '1rem', height: '1rem', marginRight: '0.25rem' },
+  row3: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  previewChangesChevronRight: { width: '1rem', height: '1rem', marginLeft: '0.25rem' },
+})
 
 interface EditDefinitionModalProps {
   open: boolean
@@ -100,36 +186,36 @@ export function EditDefinitionModal({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/10" />
-        <DialogPrimitive.Viewport className="fixed inset-0 z-50 grid place-items-center p-4">
-          <DialogPrimitive.Popup className="relative w-full max-w-4xl rounded-2xl border bg-white shadow-lg flex flex-col h-[70vh]">
+        <DialogPrimitive.Backdrop {...stylex.props(shared.modalBackdrop)} />
+        <DialogPrimitive.Viewport {...stylex.props(shared.modalViewport)}>
+          <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 pb-2 border-b border-gray-100">
-              <DialogPrimitive.Title className="flex items-center gap-1 text-sm text-gray-500">
-                <span className={step === 'edit' ? 'text-gray-900 font-medium' : ''}>
+            <div {...stylex.props(styles.row)}>
+              <DialogPrimitive.Title {...stylex.props(styles.title)}>
+                <span className={cn(step === 'edit' ? styles.activeStep : undefined)}>
                   1. {editStepLabel}
                 </span>
-                <ChevronRight className="w-4 h-4" />
-                <span className={step === 'preview' ? 'text-gray-900 font-medium' : ''}>
+                <ChevronRight {...stylex.props(styles.chevronRight)} />
+                <span className={cn(step === 'preview' ? styles.activeStep : undefined)}>
                   2. Preview
                 </span>
               </DialogPrimitive.Title>
-              <Button variant="ghost" size="sm" onClick={handleClose} className="h-8 w-8 p-0">
-                <X className="w-4 h-4" />
+              <Button variant="ghost" size="sm" onClick={handleClose} xstyle={styles.button}>
+                <X {...stylex.props(styles.chevronRight)} />
               </Button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 p-4 overflow-hidden min-h-0">
+            <div {...stylex.props(styles.editor)}>
               {step === 'edit' ? (
                 <div
                   ref={containerRef}
-                  className="h-full bg-white rounded-lg border border-blue-300 ring-1 ring-blue-100 overflow-auto"
+                  {...stylex.props(styles.scrollRegion)}
                 />
               ) : (
-                <div className="h-full overflow-auto">
+                <div {...stylex.props(styles.scrollRegion2)}>
                   {hasDiffChanges && diffData ? (
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg overflow-hidden h-full">
+                    <div {...stylex.props(styles.surface)}>
                       <FileDiff
                         fileDiff={diffData}
                         options={{
@@ -141,7 +227,7 @@ export function EditDefinitionModal({
                       />
                     </div>
                   ) : (
-                    <div className="flex items-center justify-center h-full text-gray-500">
+                    <div {...stylex.props(styles.noChangesDetectedBlock)}>
                       No changes detected
                     </div>
                   )}
@@ -150,29 +236,29 @@ export function EditDefinitionModal({
             </div>
 
             {/* Footer */}
-            <div className="flex flex-col gap-2 p-4 pt-2 border-t border-gray-100">
+            <div {...stylex.props(styles.column)}>
               {applyError && (
-                <div className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-md">
+                <div {...stylex.props(styles.applyErrorBlock)}>
                   {applyError}
                 </div>
               )}
-              <div className="flex items-center justify-between">
+              <div {...stylex.props(styles.row2)}>
                 <div>
                   {step === 'preview' && (
                     <Button variant="outline" size="sm" onClick={() => setStep('edit')} disabled={isApplying}>
-                      <ChevronLeft className="w-4 h-4 mr-1" />
+                      <ChevronLeft {...stylex.props(styles.chevronLeft)} />
                       Back to Edit
                     </Button>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div {...stylex.props(styles.row3)}>
                   <Button variant="outline" size="sm" onClick={handleClose} disabled={isApplying}>
                     Cancel
                   </Button>
                   {step === 'edit' ? (
                     <Button size="sm" onClick={() => setStep('preview')} disabled={!hasChanges}>
                       Preview Changes
-                      <ChevronRight className="w-4 h-4 ml-1" />
+                      <ChevronRight {...stylex.props(styles.previewChangesChevronRight)} />
                     </Button>
                   ) : (
                     <Button size="sm" onClick={() => onApply(editedSql)} disabled={!hasDiffChanges || isApplying}>

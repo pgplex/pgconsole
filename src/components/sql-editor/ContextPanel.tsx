@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './ContextPanel.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
 import { Expand, KeyRound, Table2 } from 'lucide-react'
@@ -14,6 +17,118 @@ import type { SelectedObject } from './SQLEditorLayout'
 import type { ObjectType } from './ObjectTree'
 import type { ColumnInfo } from '@/gen/query_pb'
 
+const styles = stylex.create({
+  childrenBlock: {
+    height: '2.5rem',
+    paddingInline: '0.75rem',
+    display: 'flex',
+    alignItems: 'center',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  messageBlock: {
+    padding: '0.75rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-500)',
+  },
+  summary: { minWidth: '160px' },
+  medium: { fontWeight: 500 },
+  text: { color: 'var(--color-gray-600)' },
+  stat: { display: 'flex', justifyContent: 'space-between', gap: '1rem' },
+  strongText: { color: 'var(--color-gray-900)' },
+  defaultValueText: { color: 'var(--color-gray-900)', fontFamily: 'var(--font-mono)', fontSize: '10px' },
+  commentBlock: {
+    paddingTop: '0.25rem',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    color: 'var(--color-gray-600)',
+    fontSize: '11px',
+  },
+  column: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'var(--color-gray-500)',
+    padding: '1rem',
+  },
+  table2: { width: '2rem', height: '2rem', marginBottom: '0.5rem', opacity: 0.5 },
+  selectAnObjectFromP: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', textAlign: 'center' },
+  column2: { flex: '1 1 0%', display: 'flex', flexDirection: 'column', minHeight: '0' },
+  row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' },
+  row2: { display: 'flex', alignItems: 'center', gap: '0.375rem', minWidth: '0' },
+  nameText: {
+    fontWeight: 500,
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  schemaBadge: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', flexShrink: 0 },
+  button: { flexShrink: 0, marginLeft: '0.5rem' },
+  expand: { width: '0.875rem', height: '0.875rem' },
+  fill: { flex: '1 1 0%' },
+  details: { padding: '0.5rem' },
+  argumentsBlock: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+    color: 'var(--color-gray-500)',
+    marginBottom: '0.375rem',
+  },
+  row3: { display: 'flex', alignItems: 'center', gap: '0.375rem', width: '100%' },
+  nameButton: {
+    fontWeight: 500,
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    textDecorationLine: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+  },
+  caption: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  section: { paddingBlock: '0.25rem' },
+  tooltipTrigger: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.125rem',
+    borderRadius: '0',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    width: '100%',
+    textAlign: 'left',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  label: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+  },
+  keyRound: { width: '0.75rem', height: '0.75rem', color: 'var(--color-amber-500)', flexShrink: 0 },
+  typeText: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+    marginLeft: '0.5rem',
+    flexShrink: 0,
+  },
+  error: { color: 'var(--color-red-400)', marginLeft: '0.25rem' },
+})
+
 interface ContextPanelProps {
   target: DatabaseTarget
   selectedObject: SelectedObject | null
@@ -22,48 +137,48 @@ interface ContextPanelProps {
 
 function ContextPanelHeader({ children }: { children: React.ReactNode }) {
   return (
-    <div className="h-10 px-3 flex items-center border-b border-gray-200">
+    <div {...stylex.props(styles.childrenBlock)}>
       {children}
     </div>
   )
 }
 
 function LoadingState({ message }: { message: string }) {
-  return <div className="p-3 text-sm text-gray-500">{message}</div>
+  return <div {...stylex.props(styles.messageBlock)}>{message}</div>
 }
 
 function EmptyState({ message }: { message: string }) {
-  return <div className="p-3 text-sm text-gray-500">{message}</div>
+  return <div {...stylex.props(styles.messageBlock)}>{message}</div>
 }
 
 function ColumnTooltipContent({ col }: { col: ColumnInfo }) {
   return (
-    <div className="space-y-1.5 min-w-[160px]">
-      <div className="font-medium">{col.name}</div>
-      <div className="space-y-0.5 text-gray-600">
-        <div className="flex justify-between gap-4">
+    <div className={cn(styles.summary, selectors.summary)}>
+      <div {...stylex.props(styles.medium)}>{col.name}</div>
+      <div className={cn(styles.text, selectors.text)}>
+        <div {...stylex.props(styles.stat)}>
           <span>Type:</span>
-          <span className="text-gray-900">{col.type}</span>
+          <span {...stylex.props(styles.strongText)}>{col.type}</span>
         </div>
-        <div className="flex justify-between gap-4">
+        <div {...stylex.props(styles.stat)}>
           <span>Nullable:</span>
-          <span className="text-gray-900">{col.nullable ? 'Yes' : 'No'}</span>
+          <span {...stylex.props(styles.strongText)}>{col.nullable ? 'Yes' : 'No'}</span>
         </div>
         {col.isPrimaryKey && (
-          <div className="flex justify-between gap-4">
+          <div {...stylex.props(styles.stat)}>
             <span>Primary Key:</span>
-            <span className="text-gray-900">Yes</span>
+            <span {...stylex.props(styles.strongText)}>Yes</span>
           </div>
         )}
         {col.defaultValue && (
-          <div className="flex justify-between gap-4">
+          <div {...stylex.props(styles.stat)}>
             <span>Default:</span>
-            <span className="text-gray-900 font-mono text-[10px]">{col.defaultValue}</span>
+            <span {...stylex.props(styles.defaultValueText)}>{col.defaultValue}</span>
           </div>
         )}
       </div>
       {col.comment && (
-        <div className="pt-1 border-t border-gray-200 text-gray-600 text-[11px]">
+        <div {...stylex.props(styles.commentBlock)}>
           {col.comment}
         </div>
       )}
@@ -92,9 +207,9 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
 
   if (!selectedObject) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center text-gray-500 p-4">
-        <Table2 className="size-8 mb-2 opacity-50" />
-        <p className="text-sm text-center">Select an object from the sidebar</p>
+      <div {...stylex.props(styles.column)}>
+        <Table2 {...stylex.props(styles.table2)} />
+        <p {...stylex.props(styles.selectAnObjectFromP)}>Select an object from the sidebar</p>
       </div>
     )
   }
@@ -105,38 +220,38 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
       : []
 
     return (
-      <div className="flex-1 flex flex-col min-h-0">
+      <div {...stylex.props(styles.column2)}>
         <ContextPanelHeader>
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className="font-medium text-sm truncate">{selectedObject.name}</span>
-              <Badge variant="muted" className="text-xs shrink-0">{selectedObject.schema}</Badge>
+          <div {...stylex.props(styles.row)}>
+            <div {...stylex.props(styles.row2)}>
+              <span {...stylex.props(styles.nameText)}>{selectedObject.name}</span>
+              <Badge variant="muted" xstyle={styles.schemaBadge}>{selectedObject.schema}</Badge>
             </div>
             <Button
               variant="ghost"
               size="xs"
-              className="shrink-0 ml-2"
+              xstyle={styles.button}
               onClick={() => setShowDefinitionModal(true)}
               disabled={!functionInfo?.definition}
             >
-              <Expand className="w-3.5 h-3.5" />
+              <Expand {...stylex.props(styles.expand)} />
             </Button>
           </div>
         </ContextPanelHeader>
-        <ScrollArea className="flex-1">
+        <ScrollArea xstyle={styles.fill}>
           {functionLoading ? (
             <LoadingState message="Loading..." />
           ) : (
-            <div className="p-2 space-y-3">
+            <div className={cn(styles.details, selectors.details)}>
               {parsedArgs.length > 0 && (
                 <div>
-                  <div className="text-xs font-medium text-gray-500 mb-1.5">Arguments</div>
+                  <div {...stylex.props(styles.argumentsBlock)}>Arguments</div>
                   <FunctionArgumentList arguments={parsedArgs} />
                 </div>
               )}
               {functionInfo?.definition && (
                 <div>
-                  <div className="text-xs font-medium text-gray-500 mb-1.5">Definition</div>
+                  <div {...stylex.props(styles.argumentsBlock)}>Definition</div>
                   <SQLDefinition sql={functionInfo.definition} />
                 </div>
               )}
@@ -158,37 +273,37 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
   }
 
   return (
-    <div className="flex-1 flex flex-col min-h-0">
+    <div {...stylex.props(styles.column2)}>
       <ContextPanelHeader>
-        <div className="flex items-center gap-1.5 w-full">
+        <div {...stylex.props(styles.row3)}>
           <button
             type="button"
-            className="font-medium text-sm truncate hover:underline"
+            {...stylex.props(styles.nameButton)}
             onClick={() => onViewSchema?.(selectedObject.schema, selectedObject.name, selectedObject.type)}
           >
             {selectedObject.name}
           </button>
-          <Badge variant="muted" className="text-xs">{selectedObject.schema}</Badge>
+          <Badge variant="muted" xstyle={styles.caption}>{selectedObject.schema}</Badge>
         </div>
       </ContextPanelHeader>
-      <ScrollArea className="flex-1">
+      <ScrollArea xstyle={styles.fill}>
         {columnsLoading ? (
           <LoadingState message="Loading columns..." />
         ) : columns && columns.length > 0 ? (
           <TooltipProvider>
-            <div className="py-1">
+            <div {...stylex.props(styles.section)}>
               {columns.map((col) => (
                 <Tooltip key={col.name}>
                   <TooltipTrigger
-                    className="flex items-center justify-between px-2 py-0.5 hover:bg-gray-100 rounded text-sm w-full text-left"
+                    {...stylex.props(styles.tooltipTrigger)}
                   >
-                    <span className="truncate flex items-center gap-1">
-                      {col.isPrimaryKey && <KeyRound className="size-3 text-amber-500 shrink-0" />}
+                    <span {...stylex.props(styles.label)}>
+                      {col.isPrimaryKey && <KeyRound {...stylex.props(styles.keyRound)} />}
                       {col.name}
                     </span>
-                    <span className="text-xs text-gray-500 ml-2 shrink-0">
+                    <span {...stylex.props(styles.typeText)}>
                       {col.type}
-                      {!col.nullable && <span className="text-red-400 ml-1">*</span>}
+                      {!col.nullable && <span {...stylex.props(styles.error)}>*</span>}
                     </span>
                   </TooltipTrigger>
                   <TooltipPopup side="left" sideOffset={8}>

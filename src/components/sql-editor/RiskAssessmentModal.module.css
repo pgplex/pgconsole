@@ -1,0 +1,20 @@
+:where(.body > :not(:last-child)) {
+  margin-block-end: 0.75rem;
+}
+
+:where(.finding > :not(:last-child)) {
+  margin-block-end: 0.5rem;
+}
+
+:where(.childrenUl > :not(:last-child)) {
+  margin-block-end: 0.25rem;
+}
+
+:where(.childrenOl > :not(:last-child)) {
+  margin-block-end: 0.25rem;
+}
+
+.explanation svg {
+  max-width: 100%;
+  height: auto;
+}

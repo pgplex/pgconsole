@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
 import type { CopyResult } from '@/lib/result-clipboard'
 import { getAISettings } from '@/lib/ai/settings'
 import type { DatabaseTarget } from '@/lib/database-target'
@@ -15,6 +17,49 @@ import type { StagedChange } from '@/lib/staged-changes'
 import { generateDeleteSQL, generateUpdateSQL, generateInsertSQL } from '@/lib/staged-changes'
 import { RiskAssessmentModal } from './RiskAssessmentModal'
 import { formatSql } from '@/lib/sql/format'
+
+const styles = stylex.create({
+  surface: {
+    height: '100%',
+    backgroundColor: 'var(--color-gray-50)',
+    borderRadius: '0',
+    overflow: 'hidden',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  popup: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '64rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '80vh',
+  },
+  row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  title: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  check: { width: '1rem', height: '1rem', color: 'var(--color-green-600)' },
+  clipboard: { width: '1rem', height: '1rem' },
+  sparkles: { width: '1rem', height: '1rem', marginRight: '0.25rem' },
+  column: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    minHeight: '0',
+    padding: '1rem',
+  },
+  noStagedChangesBlock: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    color: 'var(--color-gray-500)',
+  },
+})
 
 function generateSQL(change: StagedChange): string {
   if (change.type === 'delete') {
@@ -72,7 +117,7 @@ function SQLPreview({ sql }: { sql: string }) {
   return (
     <div
       ref={containerRef}
-      className="h-full bg-gray-50 rounded-md overflow-hidden border border-gray-200"
+      {...stylex.props(styles.surface)}
     />
   )
 }
@@ -167,13 +212,13 @@ export function StagedChangesModal({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/10" />
-        <DialogPrimitive.Viewport className="fixed inset-0 z-50 grid place-items-center p-4">
-          <DialogPrimitive.Popup className="relative w-full max-w-5xl rounded-2xl border bg-white shadow-lg flex flex-col h-[80vh]">
+        <DialogPrimitive.Backdrop {...stylex.props(shared.modalBackdrop)} />
+        <DialogPrimitive.Viewport {...stylex.props(shared.modalViewport)}>
+          <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <DialogPrimitive.Title className="text-lg font-semibold">
+            <div {...stylex.props(shared.modalHeader)}>
+              <div {...stylex.props(styles.row2)}>
+                <DialogPrimitive.Title {...stylex.props(styles.title)}>
                   Preview Changes ({statementCount} {statementCount === 1 ? 'statement' : 'statements'})
                 </DialogPrimitive.Title>
                 {copyResult && (
@@ -185,14 +230,14 @@ export function StagedChangesModal({
                         onClick={handleCopy}
                         disabled={stagedChanges.length === 0}
                       >
-                        {copied ? <Check className="w-4 h-4 text-green-600" /> : <Clipboard className="w-4 h-4" />}
+                        {copied ? <Check {...stylex.props(styles.check)} /> : <Clipboard {...stylex.props(styles.clipboard)} />}
                       </Button>
                     </TooltipTrigger>
                     <TooltipPopup>{copied ? 'Copied!' : 'Copy all statements'}</TooltipPopup>
                   </Tooltip>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div {...stylex.props(styles.row2)}>
                 {aiProviderId ? (
                   <Button
                     variant="secondary"
@@ -200,7 +245,7 @@ export function StagedChangesModal({
                     onClick={() => setRiskModalOpen(true)}
                     disabled={stagedChanges.length === 0}
                   >
-                    <Sparkles className="w-4 h-4 mr-1" />
+                    <Sparkles {...stylex.props(styles.sparkles)} />
                     Assess Risk
                   </Button>
                 ) : (
@@ -212,7 +257,7 @@ export function StagedChangesModal({
                           size="sm"
                           disabled
                         >
-                          <Sparkles className="w-4 h-4 mr-1" />
+                          <Sparkles {...stylex.props(styles.sparkles)} />
                           Assess Risk
                         </Button>
                       </span>
@@ -227,7 +272,7 @@ export function StagedChangesModal({
                   onClick={handleExecuteAll}
                   disabled={executingAll || stagedChanges.length === 0}
                 >
-                  <Play className="w-4 h-4 mr-1" />
+                  <Play {...stylex.props(styles.sparkles)} />
                   {executingAll ? 'Executing...' : 'Execute All'}
                 </Button>
                 <Button
@@ -236,19 +281,19 @@ export function StagedChangesModal({
                   onClick={onClose}
                   disabled={executingAll}
                 >
-                  <X className="w-4 h-4" />
+                  <X {...stylex.props(styles.clipboard)} />
                 </Button>
               </div>
             </div>
 
             {/* Content */}
-            <div className="flex-1 flex flex-col overflow-hidden min-h-0 p-4">
+            <div {...stylex.props(styles.column)}>
               {stagedChanges.length === 0 ? (
-                <div className="flex items-center justify-center h-full text-gray-500">
+                <div {...stylex.props(styles.noStagedChangesBlock)}>
                   No staged changes
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 overflow-auto">
+                <div {...stylex.props(shared.modalBody)}>
                   <SQLPreview sql={formattedSQL} />
                 </div>
               )}

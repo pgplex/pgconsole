@@ -1,0 +1,108 @@
+.numberFieldGroup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.numberFieldGroup:not([data-disabled]):not(:focus-within):not([aria-invalid="true"])::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.numberFieldGroup:has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.numberFieldGroup:focus-within:has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 48%, transparent);
+}
+.numberFieldGroup[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.numberFieldGroup:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+.numberFieldGroup:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+.numberFieldGroup:is(:global(.dark) *):has([aria-invalid="true"]) {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.numberFieldGroup:is(:global(.dark) *):not([data-disabled]):not(:focus-within):not(
+    [aria-invalid="true"]
+  )::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+@layer base {
+  :where(.numberFieldGroup svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.numberFieldGroup svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.numberFieldGroup svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.numberFieldGroup:is([data-disabled], [aria-invalid]):not(:focus-within) {
+  box-shadow: none;
+}
+
+:where([data-size="sm"]) .numberFieldDecrement {
+  padding-inline: calc(0.625rem - 1px);
+}
+@media (pointer: coarse) {
+  .numberFieldDecrement::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+:where([data-size="sm"]) .numberFieldIncrement {
+  padding-inline: calc(0.625rem - 1px);
+}
+@media (pointer: coarse) {
+  .numberFieldIncrement::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+:where([data-size="lg"]) .numberFieldInput {
+  height: 2.375rem;
+  line-height: 2.375rem;
+}
+:where([data-size="sm"]) .numberFieldInput {
+  height: 1.875rem;
+  padding-inline: calc(0.625rem - 1px);
+  line-height: 1.875rem;
+}
+@media (width >= 40rem) {
+  :where([data-size="lg"]) .numberFieldInput {
+    height: 2.125rem;
+    line-height: 2.125rem;
+  }
+}
+@media (width >= 40rem) {
+  :where([data-size="sm"]) .numberFieldInput {
+    height: 1.625rem;
+    line-height: 2.125rem;
+  }
+}

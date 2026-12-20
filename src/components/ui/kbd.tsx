@@ -1,28 +1,36 @@
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./kbd.module.css";
+import { cn } from "@/lib/utils";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  kbd: {
+    pointerEvents: "none",
+    display: "inline-flex",
+    height: "1.25rem",
+    minWidth: "1.25rem",
+    userSelect: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.25rem",
+    borderRadius: "0",
+    backgroundColor: "var(--muted)",
+    paddingInline: "0.25rem",
+    fontWeight: 500,
+    fontFamily: "var(--font-sans)",
+    color: "var(--muted-foreground)",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+  },
+  kbdGroup: { display: "inline-flex", alignItems: "center", gap: "0.25rem" },
+});
 
 function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
-  return (
-    <kbd
-      className={cn(
-        "pointer-events-none inline-flex h-5 min-w-5 select-none items-center justify-center gap-1 rounded bg-muted px-1 font-medium font-sans text-muted-foreground text-xs [&_svg:not([class*='size-'])]:size-3",
-        className,
-      )}
-      data-slot="kbd"
-      {...props}
-    />
-  );
+  return <kbd className={cn(styles.kbd, selectors.kbd, className)} data-slot="kbd" {...props} />;
 }
 
 function KbdGroup({ className, ...props }: React.ComponentProps<"kbd">) {
-  return (
-    <kbd
-      className={cn("inline-flex items-center gap-1", className)}
-      data-slot="kbd-group"
-      {...props}
-    />
-  );
+  return <kbd className={cn(styles.kbdGroup, className)} data-slot="kbd-group" {...props} />;
 }
 
 export { Kbd, KbdGroup };

@@ -1,51 +1,109 @@
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./badge.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { cva, type VariantProps } from "class-variance-authority";
+import { styleVariants, type VariantProps } from "@/lib/variants";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  base: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.25rem",
+    whiteSpace: "nowrap",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: "transparent",
+    fontWeight: 500,
+    outlineStyle: "none",
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    boxShadow: { default: null, ":focus-visible": "0 0 0 1px var(--background), 0 0 0 3px var(--ring)" },
+    pointerEvents: { default: null, ":disabled": "none" },
+    opacity: { default: null, ":disabled": 0.64 },
+  },
+  sizeDefault: {
+    height: { default: "1.375rem", "@media (width >= 40rem)": "1.125rem" },
+    minWidth: { default: "1.375rem", "@media (width >= 40rem)": "1.125rem" },
+    paddingInline: "calc(0.25rem - 1px)",
+    fontSize: { default: "0.875rem", "@media (width >= 40rem)": "0.75rem" },
+    lineHeight: { default: "var(--line-height-sm)", "@media (width >= 40rem)": "var(--line-height-xs)" },
+  },
+  sizeLg: {
+    height: { default: "1.625rem", "@media (width >= 40rem)": "1.375rem" },
+    minWidth: { default: "1.625rem", "@media (width >= 40rem)": "1.375rem" },
+    paddingInline: "calc(0.375rem - 1px)",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+  },
+  sizeSm: {
+    height: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
+    minWidth: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
+    borderRadius: "0",
+    paddingInline: "calc(0.25rem - 1px)",
+    fontSize: { default: "0.75rem", "@media (width >= 40rem)": ".625rem" },
+    lineHeight: "var(--line-height-xs)",
+  },
+  variantDefault: { backgroundColor: "var(--primary)", color: "var(--primary-foreground)" },
+  variantDestructive: { backgroundColor: "var(--destructive)", color: "var(--color-white)" },
+  variantError: {
+    backgroundColor: "color-mix(in oklab, var(--destructive) 8%, transparent)",
+    color: "var(--destructive-foreground)",
+  },
+  variantInfo: {
+    backgroundColor: "color-mix(in oklab, var(--info) 8%, transparent)",
+    color: "var(--info-foreground)",
+  },
+  variantMuted: { backgroundColor: "var(--color-gray-100)", color: "var(--color-gray-600)" },
+  variantOutline: { borderColor: "var(--border)", backgroundColor: "transparent" },
+  variantSecondary: { backgroundColor: "var(--secondary)", color: "var(--secondary-foreground)" },
+  variantSuccess: {
+    backgroundColor: "color-mix(in oklab, var(--success) 8%, transparent)",
+    color: "var(--success-foreground)",
+  },
+  variantWarning: {
+    backgroundColor: "color-mix(in oklab, var(--warning) 8%, transparent)",
+    color: "var(--warning-foreground)",
+  },
+});
 
-const badgeVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-sm border border-transparent font-medium outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-3.5 sm:[&_svg:not([class*='size-'])]:size-3 [&_svg]:pointer-events-none [&_svg]:shrink-0 [button,a&]:cursor-pointer [button,a&]:pointer-coarse:after:absolute [button,a&]:pointer-coarse:after:size-full [button,a&]:pointer-coarse:after:min-h-11 [button,a&]:pointer-coarse:after:min-w-11",
-  {
-    defaultVariants: {
-      size: "default",
-      variant: "default",
+const badgeVariants = styleVariants([styles.base, selectors.base], {
+  defaultVariants: {
+    size: "default",
+    variant: "default",
+  },
+  variants: {
+    size: {
+      default: styles.sizeDefault,
+      lg: styles.sizeLg,
+      sm: styles.sizeSm,
     },
-    variants: {
-      size: {
-        default:
-          "h-5.5 min-w-5.5 px-[calc(--spacing(1)-1px)] text-sm sm:h-4.5 sm:min-w-4.5 sm:text-xs",
-        lg: "h-6.5 min-w-6.5 px-[calc(--spacing(1.5)-1px)] text-base sm:h-5.5 sm:min-w-5.5 sm:text-sm",
-        sm: "h-5 min-w-5 rounded-[calc(var(--radius-sm)-2px)] px-[calc(--spacing(1)-1px)] text-xs sm:h-4 sm:min-w-4 sm:text-[.625rem]",
-      },
-      variant: {
-        default:
-          "bg-primary text-primary-foreground [button,a&]:hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-white [button,a&]:hover:bg-destructive/90",
-        error:
-          "bg-destructive/8 text-destructive-foreground dark:bg-destructive/16",
-        info: "bg-info/8 text-info-foreground dark:bg-info/16",
-        muted: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
-        outline:
-          "border-border bg-transparent dark:bg-input/32 [button,a&]:hover:bg-accent/50 dark:[button,a&]:hover:bg-input/48",
-        secondary:
-          "bg-secondary text-secondary-foreground [button,a&]:hover:bg-secondary/90",
-        success: "bg-success/8 text-success-foreground dark:bg-success/16",
-        warning: "bg-warning/8 text-warning-foreground dark:bg-warning/16",
-      },
+    variant: {
+      default: [styles.variantDefault, selectors.variantDefault],
+      destructive: [styles.variantDestructive, selectors.variantDestructive],
+      error: [styles.variantError, selectors.variantError],
+      info: [styles.variantInfo, selectors.variantInfo],
+      muted: [styles.variantMuted, selectors.variantMuted],
+      outline: [styles.variantOutline, selectors.variantOutline],
+      secondary: [styles.variantSecondary, selectors.variantSecondary],
+      success: [styles.variantSuccess, selectors.variantSuccess],
+      warning: [styles.variantWarning, selectors.variantWarning],
     },
   },
-);
+});
 
 interface BadgeProps extends useRender.ComponentProps<"span"> {
   variant?: VariantProps<typeof badgeVariants>["variant"];
   size?: VariantProps<typeof badgeVariants>["size"];
 }
 
-function Badge({ className, variant, size, render, ...props }: BadgeProps) {
+function Badge({ xstyle, className, variant, size, render, ...props }: BadgeProps & StyleProps) {
   const defaultProps = {
-    className: cn(badgeVariants({ className, size, variant })),
+    className: cn(badgeVariants({ size, variant }), xstyle, className),
     "data-slot": "badge",
   };
 

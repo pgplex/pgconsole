@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './ImportTableDialog.module.css'
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Code, ConnectError } from '@connectrpc/connect'
@@ -9,10 +12,125 @@ import { csvRecords, detectDelimiter, maxCsvBytes, previewCsv, rowCount, type Ma
 import { selectedCsv, selectSheets, sourceAddress, type Workbook } from '@/lib/excel-import'
 import { jsonAddress, mapJson, type JsonData, type JsonMapping } from '@/lib/json-import'
 import type { TableTarget } from '@/lib/table-export'
-import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from '../ui/dialog'
 import { FileStep, MappingStep, ReviewStep } from './ImportSteps'
+
+const styles = stylex.create({
+  dialogPopup: {
+    maxWidth: { default: '32rem', '@media (width >= 40rem)': '680px' },
+    width: { default: '100%', '@media (width < 40rem)': 'calc(100% + 2rem)' },
+  },
+  portal: { position: 'relative', zIndex: 101 },
+  dialogHeader: {
+    paddingBottom: '1rem',
+    paddingInline: { default: null, '@media (width < 40rem)': '1rem' },
+  },
+  title: {
+    paddingRight: '1.5rem',
+    fontSize: { default: '1.125rem', '@media (width < 40rem)': '1rem' },
+    lineHeight: { default: 'var(--line-height-lg)', '@media (width < 40rem)': 1.5 },
+    fontWeight: 600,
+    wordBreak: 'break-all',
+    outlineStyle: 'none',
+  },
+  muted: { color: 'var(--muted-foreground)' },
+  dialogDescription: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+    lineHeight: 1.5, fontSize: '13px',
+    wordBreak: 'break-all',
+  },
+  icon14Fixed: { width: '0.875rem', height: '0.875rem', flexShrink: 0 },
+  icon12Fixed: { width: '0.75rem', height: '0.75rem', flexShrink: 0 },
+  steps: {
+    display: 'flex',
+    gap: '0.5rem',
+    borderBottomWidth: '1px',
+    paddingInline: { default: '0.75rem', '@media (width >= 40rem)': '1.5rem' },
+  },
+  step: {
+    marginBottom: '-1px',
+    display: 'flex',
+    flex: { default: 'auto', '@media (width >= 40rem)': '1 1 0%' },
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: { default: '0.25rem', '@media (width >= 40rem)': '0.5rem' },
+    borderBottomWidth: '2px',
+    borderColor: 'transparent',
+    paddingBottom: '0.75rem',
+    fontSize: { default: '0.75rem', '@media (width >= 40rem)': '13px' },
+    lineHeight: 'var(--line-height-xs)',
+    whiteSpace: 'nowrap',
+    color: 'var(--muted-foreground)',
+  },
+  currentStep: { borderColor: 'var(--primary)', fontWeight: 600, color: 'var(--primary)' },
+  stepNumber: {
+    display: 'grid',
+    width: '1.25rem',
+    height: '1.25rem',
+    placeItems: 'center',
+    borderRadius: '9999px',
+    borderWidth: '1px',
+    fontSize: '11px',
+  },
+  completedNumber: {
+    borderColor: 'var(--color-green-200)',
+    backgroundColor: 'var(--color-green-50)',
+    color: 'var(--color-green-800)',
+  },
+  activeNumber: {
+    borderColor: 'var(--primary)',
+    backgroundColor: 'var(--primary)',
+    color: 'var(--color-white)',
+  },
+  icon14: { width: '0.875rem', height: '0.875rem' },
+  scrollRegion: {
+    minHeight: '0',
+    overflowY: 'auto',
+    paddingInline: { default: '1rem', '@media (width >= 40rem)': '1.5rem' },
+    paddingBlock: '1.25rem',
+    fontSize: '13px',
+    overflowWrap: 'anywhere',
+  },
+  statusBlock: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '0.75rem',
+    paddingBlock: '2rem',
+    textAlign: 'center',
+  },
+  loader2: {
+    width: '1.75rem',
+    height: '1.75rem',
+    color: 'var(--primary)',
+    animation: {
+      default: null,
+      '@media (prefers-reduced-motion: no-preference)': 'spin 1s linear infinite',
+    },
+  },
+  checkCircle2: { width: '1.75rem', height: '1.75rem', color: 'var(--color-green-700)' },
+  alertCircle: { width: '1.75rem', height: '1.75rem', color: 'var(--color-amber-700)' },
+  strong: { fontSize: '1rem', lineHeight: 1.5 },
+  alertP: { marginTop: '0.75rem', color: 'var(--destructive)' },
+  dialogFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingInline: { default: '1.5rem', '@media (width < 40rem)': '0.75rem' },
+  },
+  statusText: {
+    alignSelf: 'center',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--primary)',
+    marginRight: { default: null, '@media (width < 40rem)': 'auto' },
+  },
+  button: { marginRight: 'auto' },
+})
 
 interface Props {
   target: TableTarget
@@ -260,40 +378,38 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   return (
     <Dialog defaultOpen onOpenChange={(open, event) => { if (!open && busy) event.cancel() }}
       onOpenChangeComplete={open => { if (!open) onClose() }}>
-      <DialogPopup className="sm:max-w-[680px] max-sm:w-[calc(100%+2rem)]" portalClassName="relative z-[101]" showCloseButton={!busy} finalFocus={() => trigger}>
-        <DialogHeader className="pb-4 max-sm:px-4">
-          <DialogTitle ref={title} tabIndex={-1} className="pr-6 text-lg font-semibold break-all outline-none max-sm:text-base">
-            Import data <span className="text-muted-foreground">/</span> {target.schema}.{target.table}
+      <DialogPopup xstyle={styles.dialogPopup} portalClassName={stylex.props(styles.portal).className} showCloseButton={!busy} finalFocus={() => trigger}>
+        <DialogHeader xstyle={styles.dialogHeader}>
+          <DialogTitle ref={title} tabIndex={-1} xstyle={styles.title}>
+            Import data <span {...stylex.props(styles.muted)}>/</span> {target.schema}.{target.table}
           </DialogTitle>
-          <DialogDescription className="flex items-center gap-1.5 text-[13px] break-all">
-            <Database className="size-3.5 shrink-0" />{connection?.name || target.connectionId}
-            <ChevronRight className="size-3 shrink-0" />{target.database}
+          <DialogDescription xstyle={styles.dialogDescription}>
+            <Database {...stylex.props(styles.icon14Fixed)} />{connection?.name || target.connectionId}
+            <ChevronRight {...stylex.props(styles.icon12Fixed)} />{target.database}
           </DialogDescription>
         </DialogHeader>
-        <ol className="flex gap-2 border-b px-3 sm:px-6">
+        <ol {...stylex.props(styles.steps)}>
           {steps.map((label, i) => {
             const passed = i < index || outcome === 'success'
             return (
               <li key={label} aria-current={label === step ? 'step' : undefined}
-                className={cn('-mb-px flex flex-auto items-center justify-center gap-1 border-b-2 border-transparent pb-3 text-xs whitespace-nowrap text-muted-foreground sm:flex-1 sm:gap-2 sm:text-[13px]',
-                  label === step && 'border-primary font-semibold text-primary')}>
-                <span className={cn('grid size-5 place-items-center rounded-full border text-[11px]',
-                  passed ? 'border-green-200 bg-green-50 text-green-800' : label === step && 'border-primary bg-primary text-white')}>
-                  {passed ? <Check className="size-3.5" /> : i + 1}
+                className={cn(styles.step, label === step && styles.currentStep)}>
+                <span className={cn(styles.stepNumber, passed ? styles.completedNumber : label === step && styles.activeNumber)}>
+                  {passed ? <Check {...stylex.props(styles.icon14)} /> : i + 1}
                 </span>
                 {label}
               </li>
             )
           })}
         </ol>
-        <div className="min-h-0 overflow-y-auto px-4 py-5 text-[13px] [overflow-wrap:anywhere] sm:px-6" ref={panel}>
+        <div {...stylex.props(styles.scrollRegion)} ref={panel}>
           {outcome ? (
-            <div role="status" className="flex flex-col items-center gap-3 py-8 text-center">
-              {busy ? <Loader2 className="size-7 motion-safe:animate-spin text-primary" /> : outcome === 'success'
-                ? <CheckCircle2 className="size-7 text-green-700" /> : <AlertCircle className="size-7 text-amber-700" />}
-              <strong className="text-base">{status[outcome]}</strong>
+            <div role="status" {...stylex.props(styles.statusBlock)}>
+              {busy ? <Loader2 {...stylex.props(styles.loader2)} /> : outcome === 'success'
+                ? <CheckCircle2 {...stylex.props(styles.checkCircle2)} /> : <AlertCircle {...stylex.props(styles.alertCircle)} />}
+              <strong {...stylex.props(styles.strong)}>{status[outcome]}</strong>
               {outcome !== 'success' && outcome !== 'cancelled' && message && <p>{message}</p>}
-              {outcome === 'failed' && <p className="text-muted-foreground">Check the mapping or correct the file and choose it again.</p>}
+              {outcome === 'failed' && <p {...stylex.props(styles.muted)}>Check the mapping or correct the file and choose it again.</p>}
             </div>
           ) : (
             <>
@@ -305,7 +421,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
               {step === 'Map columns' && preview && <MappingStep {...{ columns, preview, mapping, skipped, missing, selection, blocked, json, plan }} onChange={setCustom} />}
               {step === 'Review' && preview && file && <ReviewStep file={file.name} {...{ columns, preview, mapping, skipped, selection, json, plan }} />}
               {step === 'Review' && json && !upload && ready && <p role="status">Preparing rows…</p>}
-              {upload?.error && <p role="alert" className="mt-3 text-destructive">{upload.error}</p>}
+              {upload?.error && <p role="alert" {...stylex.props(styles.alertP)}>{upload.error}</p>}
               {reading && <p role="status">Reading file… <Button variant="link" onClick={() => chooseFile()}>Cancel reading</Button></p>}
               {isError && <p role="alert">Could not load the columns. <Button variant="link" onClick={() => refetch()}>Retry</Button></p>}
               {!isLoading && !isError && !columns.some(c => !c.automatic) && <p role="alert">This table has no writable columns.</p>}
@@ -313,11 +429,11 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
             </>
           )}
         </div>
-        <DialogFooter className="flex-row flex-wrap items-center justify-end max-sm:px-3 max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-2 max-sm:[&_button]:text-xs">
+        <DialogFooter xstyle={[styles.dialogFooter, selectors.dialogFooter]}>
           {!outcome && step === 'File' && selection && selection.selected.length > 1 && (
-            <span role="status" className="self-center text-xs text-primary max-sm:mr-auto">{rowCount(count)} selected</span>
+            <span role="status" {...stylex.props(styles.statusText)}>{rowCount(count)} selected</span>
           )}
-          {!outcome && <DialogClose render={<Button variant="ghost" className="mr-auto" />}>Cancel</DialogClose>}
+          {!outcome && <DialogClose render={<Button variant="ghost" xstyle={styles.button} />}>Cancel</DialogClose>}
           {!outcome && step !== 'File' && <Button variant="outline" onClick={() => setStep(steps[index - 1])}>Back</Button>}
           {!outcome && step === 'File' && (
             <Button disabled={!preview || !!parseError || isError || !columns.some(c => !c.automatic)} onClick={() => setStep('Map columns')}>Map columns <ArrowRight /></Button>

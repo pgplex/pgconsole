@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useCallback, useEffect } from 'react'
 import { RefreshCw, X, XCircle } from 'lucide-react'
@@ -17,6 +20,97 @@ import {
 } from '@/components/ui/table'
 import { useActiveProcesses, useTerminateProcess } from '@/hooks/useQuery'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
+
+const styles = stylex.create({
+  popup: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '64rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '70vh',
+  },
+  activeProcessesTitle: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  hint: {
+    marginLeft: '0.5rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 400,
+    color: 'var(--color-gray-500)',
+  },
+  row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  refreshesInText: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+    fontVariantNumeric: 'tabular-nums',
+  },
+  refreshCw: { width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' },
+  spinning: { animation: 'spin 1s linear infinite' },
+  icon16: { width: '1rem', height: '1rem' },
+  column: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    minHeight: '0',
+    padding: '1rem',
+  },
+  centered: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' },
+  spinner: { width: '1.5rem', height: '1.5rem', color: 'var(--color-gray-400)' },
+  noActiveProcessesBlock: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    color: 'var(--color-gray-500)',
+  },
+  actionsTableHead: { textAlign: 'center' },
+  pidTableCell: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  tableCell: {
+    maxWidth: '20rem',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+  },
+  tableCell2: { fontVariantNumeric: 'tabular-nums', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  backdrop2: {
+    position: 'fixed',
+    inset: '0',
+    zIndex: 60,
+    backgroundColor: 'color-mix(in oklab, var(--color-black) 32%, transparent)',
+    backdropFilter: 'blur(8px)',
+  },
+  viewport2: {
+    position: 'fixed',
+    inset: '0',
+    zIndex: 60,
+    display: 'grid',
+    placeItems: 'center',
+    padding: '1rem',
+  },
+  popup2: {
+    width: '100%',
+    maxWidth: '28rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    padding: '1.5rem',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+  },
+  areYouSureYouDescription: {
+    marginTop: '0.5rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-500)',
+  },
+  confirmPidText: { fontFamily: 'var(--font-mono)', fontWeight: 500 },
+  footer: { marginTop: '1.5rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' },
+})
 
 interface ProcessesModalProps {
   open: boolean
@@ -109,28 +203,28 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
     <>
       <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/10" />
-          <DialogPrimitive.Viewport className="fixed inset-0 z-50 grid place-items-center p-4">
-            <DialogPrimitive.Popup className="relative w-full max-w-5xl rounded-2xl border bg-white shadow-lg flex flex-col h-[70vh]">
+          <DialogPrimitive.Backdrop {...stylex.props(shared.modalBackdrop)} />
+          <DialogPrimitive.Viewport {...stylex.props(shared.modalViewport)}>
+            <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
               {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b border-gray-100">
-                <DialogPrimitive.Title className="text-lg font-semibold">
+              <div {...stylex.props(shared.modalHeader)}>
+                <DialogPrimitive.Title {...stylex.props(styles.activeProcessesTitle)}>
                   Active Processes
                   {processes && (
-                    <span className="ml-2 text-sm font-normal text-gray-500">
+                    <span {...stylex.props(styles.hint)}>
                       ({processes.length})
                     </span>
                   )}
                 </DialogPrimitive.Title>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 tabular-nums">Refreshes in {countdown}s</span>
+                <div {...stylex.props(styles.row2)}>
+                  <span {...stylex.props(styles.refreshesInText)}>Refreshes in {countdown}s</span>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => refetch()}
                     disabled={isRefetching}
                   >
-                    <RefreshCw className={`size-3.5 mr-1 ${isRefetching ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={cn(styles.refreshCw, isRefetching ? styles.spinning : undefined)} />
                     Refresh
                   </Button>
                   <Button
@@ -138,23 +232,23 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
                     size="icon-sm"
                     onClick={() => onOpenChange(false)}
                   >
-                    <X className="size-4" />
+                    <X {...stylex.props(styles.icon16)} />
                   </Button>
                 </div>
               </div>
 
               {/* Content */}
-              <div className="flex-1 flex flex-col overflow-hidden min-h-0 p-4">
+              <div {...stylex.props(styles.column)}>
                 {isLoading ? (
-                  <div className="flex items-center justify-center h-full">
-                    <Spinner className="size-6 text-gray-400" />
+                  <div {...stylex.props(styles.centered)}>
+                    <Spinner {...stylex.props(styles.spinner)} />
                   </div>
                 ) : !processes || processes.length === 0 ? (
-                  <div className="flex items-center justify-center h-full text-gray-500">
+                  <div {...stylex.props(styles.noActiveProcessesBlock)}>
                     No active processes
                   </div>
                 ) : (
-                  <div className="flex-1 min-h-0 overflow-auto">
+                  <div {...stylex.props(shared.modalBody)}>
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -166,14 +260,14 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
                           <TableHead>Query</TableHead>
                           <TableHead>Duration</TableHead>
                           {hasAdmin && (
-                            <TableHead className="text-center">Actions</TableHead>
+                            <TableHead xstyle={styles.actionsTableHead}>Actions</TableHead>
                           )}
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {processes.map((process) => (
                           <TableRow key={process.pid}>
-                            <TableCell className="font-mono text-xs">
+                            <TableCell xstyle={styles.pidTableCell}>
                               {process.pid}
                             </TableCell>
                             <TableCell>{process.usename || '-'}</TableCell>
@@ -185,23 +279,23 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
                               </Badge>
                             </TableCell>
                             <TableCell
-                              className="max-w-xs font-mono text-xs"
+                              xstyle={styles.tableCell}
                               title={process.query}
                             >
                               {truncateQuery(process.query)}
                             </TableCell>
-                            <TableCell className="tabular-nums text-xs">
+                            <TableCell xstyle={styles.tableCell2}>
                               {formatDuration(process.queryStart || null)}
                             </TableCell>
                             {hasAdmin && (
-                              <TableCell className="text-center">
+                              <TableCell xstyle={styles.actionsTableHead}>
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
                                   onClick={() => setConfirmPid(process.pid)}
                                   disabled={terminateProcess.isPending}
                                 >
-                                  <XCircle className="size-4" />
+                                  <XCircle {...stylex.props(styles.icon16)} />
                                 </Button>
                               </TableCell>
                             )}
@@ -224,17 +318,17 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
         onOpenChange={(isOpen) => !isOpen && setConfirmPid(null)}
       >
         <AlertDialogPrimitive.Portal>
-          <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-[60] bg-black/32 backdrop-blur-sm" />
-          <AlertDialogPrimitive.Viewport className="fixed inset-0 z-[60] grid place-items-center p-4">
-            <AlertDialogPrimitive.Popup className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-lg">
-              <AlertDialogPrimitive.Title className="text-lg font-semibold">
+          <AlertDialogPrimitive.Backdrop {...stylex.props(styles.backdrop2)} />
+          <AlertDialogPrimitive.Viewport {...stylex.props(styles.viewport2)}>
+            <AlertDialogPrimitive.Popup {...stylex.props(styles.popup2)}>
+              <AlertDialogPrimitive.Title {...stylex.props(styles.activeProcessesTitle)}>
                 Terminate Process
               </AlertDialogPrimitive.Title>
-              <AlertDialogPrimitive.Description className="mt-2 text-sm text-gray-500">
-                Are you sure you want to terminate process <span className="font-mono font-medium">{confirmPid}</span>?
+              <AlertDialogPrimitive.Description {...stylex.props(styles.areYouSureYouDescription)}>
+                Are you sure you want to terminate process <span {...stylex.props(styles.confirmPidText)}>{confirmPid}</span>?
                 This will forcefully end the backend and any running queries.
               </AlertDialogPrimitive.Description>
-              <div className="mt-6 flex justify-end gap-2">
+              <div {...stylex.props(styles.footer)}>
                 <Button variant="outline" onClick={() => setConfirmPid(null)}>
                   Cancel
                 </Button>

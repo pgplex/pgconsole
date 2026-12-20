@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './EditorArea.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { ChevronDown, Activity, FolderOpen } from 'lucide-react'
@@ -23,6 +26,100 @@ import { isEditableElement, useKeyboardShortcut } from '@/hooks/use-keyboard-sho
 import { readSqlFiles } from '@/lib/sql-files'
 import { toastManager } from '../ui/toast'
 import { schemaStore } from '@/lib/schema-store'
+
+const styles = stylex.create({
+  layout: { position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' },
+  content: {
+    pointerEvents: 'none',
+    position: 'absolute',
+    inset: '0.25rem',
+    zIndex: 50,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.5rem',
+    borderStyle: 'dashed',
+    borderWidth: '1px',
+    borderColor: 'var(--primary)',
+    backgroundColor: 'color-mix(in oklab, var(--background) 95%, transparent)',
+    padding: '1rem',
+    textAlign: 'center',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--primary)',
+  },
+  icon24: { width: '1.5rem', height: '1.5rem' },
+  toolbar: {
+    containerType: 'inline-size',
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    height: '2rem',
+    flexShrink: 0,
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+    overflow: 'hidden',
+  },
+  emptyState: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'var(--color-gray-50)',
+    color: 'var(--color-gray-500)',
+  },
+  actions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.5rem' },
+  pane: { flex: '1 1 0%', minHeight: '0' },
+  queryToolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    minHeight: '2.5rem',
+    flexShrink: 0,
+    overflowX: 'auto',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.125rem',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-white)',
+  },
+  kbd: {
+    height: 'auto',
+    minWidth: '0',
+    backgroundColor: 'transparent',
+    paddingInline: '0',
+    color: 'inherit',
+    opacity: 0.5,
+  },
+  queryActions: { display: 'flex' },
+  formatButton: { borderTopRightRadius: '0', borderBottomRightRadius: '0', borderRightWidth: '0' },
+  button: { borderTopLeftRadius: '0', borderBottomLeftRadius: '0', paddingInline: '0.375rem' },
+  chevronDown: { width: '0.875rem', height: '0.875rem', opacity: 0.5 },
+  quickSQLChevronDown: { width: '0.875rem', height: '0.875rem', marginLeft: '0.25rem', opacity: 0.5 },
+  activity: { width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' },
+  splitPane: { flex: '1 1 0%', display: 'flex', flexDirection: 'column', minHeight: '0' },
+  editorPane: { flexShrink: 0, display: 'flex', flexDirection: 'column' },
+  editorContainer: { flex: '1 1 0%', minHeight: '0', position: 'relative' },
+  statusBar: {
+    height: '1.5rem',
+    paddingInline: '0.5rem',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+  },
+  tooltipTrigger: { cursor: 'default' },
+  lnText: { fontVariantNumeric: 'tabular-nums' },
+})
 
 interface EditorAreaProps {
   editorTabs: ReturnType<typeof useEditorTabs>
@@ -483,7 +580,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
 
   return (
     <div
-      className="relative h-full flex flex-col"
+      {...stylex.props(styles.layout)}
       onDragOverCapture={event => {
         if (!event.dataTransfer.types.includes('Files')) return
         event.preventDefault()
@@ -516,12 +613,12 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
         }}
       />
       {draggingFiles && (
-        <div className="pointer-events-none absolute inset-1 z-50 flex flex-col items-center justify-center gap-2 border border-dashed border-primary bg-background/95 p-4 text-center text-sm text-primary">
-          <FolderOpen className="size-6" />
+        <div {...stylex.props(styles.content)}>
+          <FolderOpen {...stylex.props(styles.icon24)} />
           Drop SQL files to open in new tabs
         </div>
       )}
-      <div className="@container relative flex items-center h-8 shrink-0 border-b border-gray-200 bg-gray-50 overflow-hidden">
+      <div {...stylex.props(styles.toolbar)}>
         <EditorTabs
           tabs={tabs}
           activeTabId={activeTabId}
@@ -536,15 +633,15 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
         />
       </div>
       {!activeTab ? (
-        <div className="flex-1 flex flex-col gap-2 items-center justify-center bg-gray-50 text-gray-500">
+        <div {...stylex.props(styles.emptyState)}>
           <p>No query tabs open</p>
-          <div className="flex flex-wrap justify-center gap-2">
+          <div {...stylex.props(styles.actions)}>
             <Button variant="outline" size="sm" onClick={() => createTab()}>New Query</Button>
             <Button variant="outline" size="sm" onClick={chooseFiles}>Open SQL file…</Button>
           </div>
         </div>
       ) : activeTab.tab.type === 'schema' ? (
-        <div className="flex-1 min-h-0">
+        <div {...stylex.props(styles.pane)}>
           <SchemaTabContent
             target={target}
             schema={activeTab.tab.schema}
@@ -558,7 +655,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
         </div>
       ) : (
         <>
-          <div className="flex items-center gap-2 min-h-10 shrink-0 overflow-x-auto px-2 py-0.5 border-b border-gray-200 bg-white [&_button]:focus-visible:ring-0" onMouseDown={(e) => e.preventDefault()}>
+          <div className={cn(styles.queryToolbar, selectors.queryToolbar)} onMouseDown={(e) => e.preventDefault()}>
             <Button
               variant="outline"
               size="sm"
@@ -566,7 +663,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
               disabled={activeTab.isExecuting}
             >
               Run
-              <Kbd className="h-auto min-w-0 bg-transparent px-0 text-inherit opacity-50">
+              <Kbd {...stylex.props(styles.kbd)}>
                 {navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}↵
               </Kbd>
             </Button>
@@ -580,13 +677,13 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                 Explain
               </Button>
             )}
-            <div className="flex">
+            <div {...stylex.props(styles.queryActions)}>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={activeTab.isExecuting}
                 onClick={() => handleFormat('pretty')}
-                className="rounded-r-none border-r-0"
+                xstyle={styles.formatButton}
               >
                 Format
               </Button>
@@ -597,9 +694,9 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                       variant="outline"
                       size="sm"
                       disabled={activeTab.isExecuting}
-                      className="rounded-l-none px-1.5"
+                      xstyle={styles.button}
                     >
-                      <ChevronDown className="size-3.5 opacity-50" />
+                      <ChevronDown {...stylex.props(styles.chevronDown)} />
                     </Button>
                   }
                 />
@@ -619,7 +716,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                   render={
                     <Button variant="outline" size="sm">
                       Quick SQL
-                      <ChevronDown className="size-3.5 ml-1 opacity-50" />
+                      <ChevronDown {...stylex.props(styles.quickSQLChevronDown)} />
                     </Button>
                   }
                 />
@@ -654,16 +751,16 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
               size="sm"
               onClick={() => setProcessesOpen(true)}
             >
-              <Activity className="size-3.5 mr-1" />
+              <Activity {...stylex.props(styles.activity)} />
               Processes
             </Button>
           </div>
-          <div ref={containerRef} className="flex-1 flex flex-col min-h-0">
+          <div ref={containerRef} {...stylex.props(styles.splitPane)}>
             <div
               style={{ height: `${editorHeightPercent}%` }}
-              className="shrink-0 flex flex-col"
+              className={stylex.props(styles.editorPane).className}
             >
-              <div className="flex-1 min-h-0 relative">
+              <div {...stylex.props(styles.editorContainer)}>
                 <QueryEditor
                   ref={editorRef}
                   key={activeTabId}
@@ -686,9 +783,9 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                   rewritingTooltipPos={rewritingTooltipPos}
                 />
               </div>
-              <div className="h-6 px-2 border-t border-gray-200 bg-gray-50 flex items-center justify-between text-xs text-gray-500">
+              <div {...stylex.props(styles.statusBar)}>
                 <Tooltip>
-                  <TooltipTrigger className="cursor-default">
+                  <TooltipTrigger {...stylex.props(styles.tooltipTrigger)}>
                     search_path: {selectedSchema && selectedSchema !== 'public'
                       ? `${selectedSchema}, public`
                       : 'public'}
@@ -697,7 +794,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                     Schema search path for queries
                   </TooltipContent>
                 </Tooltip>
-                <span className="tabular-nums">
+                <span {...stylex.props(styles.lnText)}>
                   Ln {cursorPosition.line}, Col {cursorPosition.column}, Pos {cursorPosition.offset}/{cursorPosition.length}
                 </span>
               </div>
@@ -707,7 +804,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
               isDragging={isDragging}
               onMouseDown={handleMouseDown}
             />
-            <div className="flex-1 min-h-0">
+            <div {...stylex.props(styles.pane)}>
               <QueryResults
                 resultTabs={activeTab.resultTabs}
                 activeResultTabId={activeTab.activeResultTabId}

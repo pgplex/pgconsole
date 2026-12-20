@@ -1,20 +1,23 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./toggle-group.module.css";
+import { cn } from "@/lib/utils";
 
 import type { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import type { VariantProps } from "class-variance-authority";
+import type { VariantProps } from "@/lib/variants";
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
-import {
-  Toggle as ToggleComponent,
-  type toggleVariants,
-} from "@/components/ui/toggle";
+import { Toggle as ToggleComponent, type toggleVariants } from "@/components/ui/toggle";
 
-const ToggleGroupContext = React.createContext<
-  VariantProps<typeof toggleVariants>
->({
+const styles = stylex.create({
+  toggleGroup: { display: "flex", width: "fit-content" },
+  spaced: { gap: "0.125rem" },
+  joinedVertical: { flexDirection: "column" },
+});
+
+const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({
   size: "default",
   variant: "default",
 });
@@ -30,15 +33,14 @@ function ToggleGroup({
   return (
     <ToggleGroupPrimitive
       className={cn(
-        "flex w-fit *:focus-visible:z-10",
-        orientation === "horizontal"
-          ? "*:pointer-coarse:after:min-w-auto"
-          : "*:pointer-coarse:after:min-h-auto",
+        styles.toggleGroup,
+        selectors.toggleGroup,
+        orientation === "horizontal" ? selectors.horizontal : selectors.vertical,
         variant === "default"
-          ? "gap-0.5"
+          ? styles.spaced
           : orientation === "horizontal"
-            ? "*:not-first:before:-start-[0.5px] *:not-last:before:-end-[0.5px] *:not-first:rounded-s-none *:not-last:rounded-e-none *:not-first:border-s-0 *:not-last:border-e-0 *:not-first:before:rounded-s-none *:not-last:before:rounded-e-none"
-            : "*:not-first:before:-top-[0.5px] *:not-last:before:-bottom-[0.5px] flex-col *:not-first:rounded-t-none *:not-last:rounded-b-none *:not-first:border-t-0 *:not-last:border-b-0 *:not-last:before:hidden *:not-first:before:rounded-t-none *:not-last:before:rounded-b-none dark:*:last:before:hidden dark:*:first:before:block",
+            ? selectors.joinedHorizontal
+            : [styles.joinedVertical, selectors.joinedVertical],
         className,
       )}
       data-size={size}
@@ -47,9 +49,7 @@ function ToggleGroup({
       orientation={orientation}
       {...props}
     >
-      <ToggleGroupContext.Provider value={{ size, variant }}>
-        {children}
-      </ToggleGroupContext.Provider>
+      <ToggleGroupContext.Provider value={{ size, variant }}>{children}</ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
   );
 }
@@ -87,9 +87,7 @@ function ToggleGroupSeparator({
 }: {
   className?: string;
 } & React.ComponentProps<typeof Separator>) {
-  return (
-    <Separator className={className} orientation={orientation} {...props} />
-  );
+  return <Separator className={className} orientation={orientation} {...props} />;
 }
 
 export { ToggleGroup, Toggle, Toggle as ToggleGroupItem, ToggleGroupSeparator };

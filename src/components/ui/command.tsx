@@ -1,9 +1,12 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./command.module.css";
+import { cn } from "@/lib/utils";
 
 import { Dialog as CommandDialogPrimitive } from "@base-ui/react/dialog";
 import { SearchIcon } from "lucide-react";
 import * as React from "react";
-import { cn } from "@/lib/utils";
 import {
   Autocomplete,
   AutocompleteCollection,
@@ -16,6 +19,80 @@ import {
   AutocompleteSeparator,
 } from "@/components/ui/autocomplete";
 
+const styles = stylex.create({
+  commandDialogViewport: {
+    position: "fixed",
+    inset: "0",
+    zIndex: 50,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: "1rem",
+    paddingBlock: { default: "max(1rem, 4vh)", "@media (width >= 40rem)": "10vh" },
+  },
+  commandDialogPopup: {
+    translate: "0 calc(calc(1.25rem * var(--nested-dialogs)) * -1)",
+    position: "relative",
+    gridRowStart: 2,
+    display: "flex",
+    maxHeight: "25rem",
+    minHeight: "0",
+    width: "100%",
+    minWidth: "0",
+    maxWidth: "36rem",
+    scale: "calc(1 - 0.1 * var(--nested-dialogs))",
+    flexDirection: "column",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    color: "var(--popover-foreground)",
+    opacity: "calc(1 - 0.1 * var(--nested-dialogs))",
+    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    transitionProperty: "scale,opacity,translate",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "200ms",
+    willChange: "transform",
+  },
+  inputContainer: { paddingInline: "0.625rem", paddingBlock: "0.375rem" },
+  autocompleteInput: { boxShadow: "none" },
+  surface: {
+    marginInline: "-1px",
+    position: "relative",
+    minHeight: "0",
+    borderTopLeftRadius: "0",
+    borderTopRightRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    clipPath: "inset(0 1px)",
+  },
+  commandItem: { paddingBlock: "0.375rem" },
+  commandSeparator: { marginBlock: "0.5rem" },
+  commandShortcut: {
+    marginInlineStart: "auto",
+    fontWeight: 500,
+    color: "color-mix(in oklab, var(--muted-foreground) 72%, transparent)",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+    letterSpacing: "0.1em",
+  },
+  commandFooter: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.5rem",
+    borderBottomRightRadius: "0",
+    borderBottomLeftRadius: "0",
+    paddingInline: "1.25rem",
+    paddingBlock: "0.75rem",
+    color: "var(--muted-foreground)",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+  },
+});
+
 const CommandInputContext = React.createContext<{
   inputRef: React.RefObject<HTMLInputElement | null> | null;
 }>({
@@ -27,51 +104,30 @@ const CommandDialog = CommandDialogPrimitive.Root;
 const CommandDialogPortal = CommandDialogPrimitive.Portal;
 
 function CommandDialogTrigger(props: CommandDialogPrimitive.Trigger.Props) {
-  return (
-    <CommandDialogPrimitive.Trigger
-      data-slot="command-dialog-trigger"
-      {...props}
-    />
-  );
+  return <CommandDialogPrimitive.Trigger data-slot="command-dialog-trigger" {...props} />;
 }
 
-function CommandDialogBackdrop({
-  className,
-  ...props
-}: CommandDialogPrimitive.Backdrop.Props) {
+function CommandDialogBackdrop({ className, ...props }: CommandDialogPrimitive.Backdrop.Props) {
   return (
     <CommandDialogPrimitive.Backdrop
-      className={cn(
-        "fixed inset-0 z-50 bg-black/32 backdrop-blur-sm transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
-        className,
-      )}
+      className={cn(shared.dialogBackdrop, selectors.commandDialogBackdrop, className)}
       data-slot="command-dialog-backdrop"
       {...props}
     />
   );
 }
 
-function CommandDialogViewport({
-  className,
-  ...props
-}: CommandDialogPrimitive.Viewport.Props) {
+function CommandDialogViewport({ className, ...props }: CommandDialogPrimitive.Viewport.Props) {
   return (
     <CommandDialogPrimitive.Viewport
-      className={cn(
-        "fixed inset-0 z-50 flex flex-col items-center px-4 py-[max(--spacing(4),4vh)] sm:py-[10vh]",
-        className,
-      )}
+      className={cn(styles.commandDialogViewport, className)}
       data-slot="command-dialog-viewport"
       {...props}
     />
   );
 }
 
-function CommandDialogPopup({
-  className,
-  children,
-  ...props
-}: CommandDialogPrimitive.Popup.Props) {
+function CommandDialogPopup({ className, children, ...props }: CommandDialogPrimitive.Popup.Props) {
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   return (
@@ -79,17 +135,12 @@ function CommandDialogPopup({
       <CommandDialogBackdrop />
       <CommandDialogViewport>
         <CommandDialogPrimitive.Popup
-          className={cn(
-            "-translate-y-[calc(1.25rem*var(--nested-dialogs))] relative row-start-2 flex max-h-100 min-h-0 w-full min-w-0 max-w-xl scale-[calc(1-0.1*var(--nested-dialogs))] flex-col rounded-2xl border bg-popover bg-clip-padding text-popover-foreground opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-lg transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:bg-muted/50 before:shadow-[0_1px_--theme(--color-black/4%)] data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 **:data-[slot=scroll-area-viewport]:data-has-overflow-y:pe-1 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-            className,
-          )}
+          className={cn(styles.commandDialogPopup, selectors.commandDialogPopup, className)}
           data-slot="command-dialog-popup"
           initialFocus={inputRef}
           {...props}
         >
-          <CommandInputContext.Provider value={{ inputRef }}>
-            {children}
-          </CommandInputContext.Provider>
+          <CommandInputContext.Provider value={{ inputRef }}>{children}</CommandInputContext.Provider>
         </CommandDialogPrimitive.Popup>
       </CommandDialogViewport>
     </CommandDialogPortal>
@@ -103,12 +154,7 @@ function Command({
   ...props
 }: React.ComponentProps<typeof Autocomplete>) {
   return (
-    <Autocomplete
-      autoHighlight={autoHighlight}
-      keepHighlight={keepHighlight}
-      open={open}
-      {...props}
-    />
+    <Autocomplete autoHighlight={autoHighlight} keepHighlight={keepHighlight} open={open} {...props} />
   );
 }
 
@@ -120,12 +166,9 @@ function CommandInput({
   const { inputRef } = React.useContext(CommandInputContext);
 
   return (
-    <div className="px-2.5 py-1.5">
+    <div {...stylex.props(styles.inputContainer)}>
       <AutocompleteInput
-        className={cn(
-          "border-transparent! bg-transparent! shadow-none before:hidden has-focus-visible:ring-0",
-          className,
-        )}
+        className={cn(styles.autocompleteInput, selectors.autocompleteInput, className)}
         placeholder={placeholder}
         ref={inputRef}
         size="lg"
@@ -136,26 +179,22 @@ function CommandInput({
   );
 }
 
-function CommandList({
-  className,
-  ...props
-}: React.ComponentProps<typeof AutocompleteList>) {
+function CommandList({ className, ...props }: React.ComponentProps<typeof AutocompleteList>) {
   return (
     <AutocompleteList
-      className={cn("not-empty:scroll-py-2 not-empty:p-2", className)}
+      xstyle={selectors.commandList}
+      className={className}
       data-slot="command-list"
       {...props}
     />
   );
 }
 
-function CommandEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof AutocompleteEmpty>) {
+function CommandEmpty({ className, ...props }: React.ComponentProps<typeof AutocompleteEmpty>) {
   return (
     <AutocompleteEmpty
-      className={cn("not-empty:py-6", className)}
+      xstyle={selectors.commandEmpty}
+      className={className}
       data-slot="command-empty"
       {...props}
     />
@@ -163,69 +202,40 @@ function CommandEmpty({
 }
 
 function CommandPanel({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "-mx-px relative min-h-0 rounded-t-xl border bg-popover bg-clip-padding shadow-xs [clip-path:inset(0_1px)] before:pointer-events-none before:absolute before:inset-0 before:rounded-t-[calc(var(--radius-xl)-1px)] **:data-[slot=scroll-area-scrollbar]:mt-2 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn(styles.surface, selectors.surface, className)} {...props} />;
 }
 
-function CommandGroup({
-  className,
-  ...props
-}: React.ComponentProps<typeof AutocompleteGroup>) {
-  return (
-    <AutocompleteGroup
-      className={className}
-      data-slot="command-group"
-      {...props}
-    />
-  );
+function CommandGroup({ className, ...props }: React.ComponentProps<typeof AutocompleteGroup>) {
+  return <AutocompleteGroup className={className} data-slot="command-group" {...props} />;
 }
 
 function CommandGroupLabel({
   className,
   ...props
 }: React.ComponentProps<typeof AutocompleteGroupLabel>) {
-  return (
-    <AutocompleteGroupLabel
-      className={className}
-      data-slot="command-group-label"
-      {...props}
-    />
-  );
+  return <AutocompleteGroupLabel className={className} data-slot="command-group-label" {...props} />;
 }
 
-function CommandCollection({
-  ...props
-}: React.ComponentProps<typeof AutocompleteCollection>) {
+function CommandCollection({ ...props }: React.ComponentProps<typeof AutocompleteCollection>) {
   return <AutocompleteCollection data-slot="command-collection" {...props} />;
 }
 
-function CommandItem({
-  className,
-  ...props
-}: React.ComponentProps<typeof AutocompleteItem>) {
+function CommandItem({ className, ...props }: React.ComponentProps<typeof AutocompleteItem>) {
   return (
     <AutocompleteItem
-      className={cn("py-1.5", className)}
+      xstyle={styles.commandItem}
+      className={className}
       data-slot="command-item"
       {...props}
     />
   );
 }
 
-function CommandSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof AutocompleteSeparator>) {
+function CommandSeparator({ className, ...props }: React.ComponentProps<typeof AutocompleteSeparator>) {
   return (
     <AutocompleteSeparator
-      className={cn("my-2", className)}
+      xstyle={styles.commandSeparator}
+      className={className}
       data-slot="command-separator"
       {...props}
     />
@@ -234,28 +244,12 @@ function CommandSeparator({
 
 function CommandShortcut({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
-    <span
-      className={cn(
-        "ms-auto font-medium text-muted-foreground/72 text-xs tracking-widest",
-        className,
-      )}
-      data-slot="command-shortcut"
-      {...props}
-    />
+    <span className={cn(styles.commandShortcut, className)} data-slot="command-shortcut" {...props} />
   );
 }
 
 function CommandFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-2 rounded-b-[calc(var(--radius-2xl)-1px)] px-5 py-3 text-muted-foreground text-xs",
-        className,
-      )}
-      data-slot="command-footer"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.commandFooter, className)} data-slot="command-footer" {...props} />;
 }
 
 export {

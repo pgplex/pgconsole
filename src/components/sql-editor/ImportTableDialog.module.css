@@ -1,0 +1,8 @@
+@media (width < 40rem) {
+  .dialogFooter button {
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.333333;
+  }
+}

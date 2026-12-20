@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './ImportSteps.module.css'
+import { cn } from '@/lib/utils'
 import { useRef, useState } from 'react'
 import { Braces, FileJson, Table2, FileSpreadsheet, FileUp, RefreshCw, Sheet, TriangleAlert } from 'lucide-react'
 import type { ColumnInfo } from '@/gen/query_pb'
@@ -5,23 +8,255 @@ import { delimiters, maxCsvBytes, rowCount, type CsvPreview, type CsvRow, type M
 import { columnLetter, sheetPreview, type SheetSelection, type Worksheet } from '@/lib/excel-import'
 import { jsonValue, type JsonData, type JsonMapping } from '@/lib/json-import'
 import { JsonViewer } from './JsonViewer'
-import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
 
-const selectClass = 'h-11 min-w-0 max-w-full border border-input bg-background px-2 text-base focus-visible:outline-primary sm:h-8 sm:text-[13px]'
+const styles = stylex.create({
+  selectControl: {
+    height: { default: '2.75rem', '@media (width >= 40rem)': '2rem' },
+    minWidth: '0',
+    maxWidth: '100%',
+    borderWidth: '1px',
+    borderColor: 'var(--input)',
+    backgroundColor: 'var(--background)',
+    paddingInline: '0.5rem',
+    fontSize: { default: '1rem', '@media (width >= 40rem)': '13px' },
+    lineHeight: 1.5,
+    outlineColor: { default: null, ':focus-visible': 'var(--primary)' },
+  },
+  cellErrorText: { color: 'var(--color-amber-800)' },
+  muted: { color: 'var(--muted-foreground)' },
+  previewHeader: { marginBottom: '0.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' },
+  previewToggle: { marginTop: '1rem' },
+  hideOnMobile: { display: { default: null, '@media (width < 40rem)': 'none' } },
+  sheetName: { fontWeight: 400, color: 'var(--muted-foreground)' },
+  formatToggle: { display: 'flex' },
+  formatButton: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    height: { default: '1.75rem', '@media (width < 40rem)': '2.75rem' },
+  },
+  rowCount: {
+    marginLeft: 'auto',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  jsonViewer: {
+    maxHeight: '16rem',
+    overflow: 'auto',
+    borderWidth: '1px',
+    backgroundColor: 'color-mix(in oklab, var(--muted) 30%, transparent)',
+    padding: '0.75rem',
+  },
+  scrollRegion: { overflow: 'auto', borderWidth: '1px' },
+  table: {
+    width: '100%',
+    textAlign: 'left',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    whiteSpace: 'nowrap',
+  },
+  thead: { borderBottomWidth: '1px' },
+  columnLetter: { marginRight: '0.5rem', fontSize: '11px', color: 'var(--muted-foreground)' },
+  td: { width: '2.25rem', textAlign: 'right', color: 'var(--muted-foreground)' },
+  savedFormulaResultText: { marginLeft: '0.5rem', color: 'var(--primary)' },
+  alertBlock: {
+    marginBlock: '0.75rem',
+    display: 'flex',
+    gap: '0.5rem',
+    backgroundColor: 'var(--color-amber-50)',
+    padding: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-amber-900)',
+  },
+  icon16Fixed: { width: '1rem', height: '1rem', flexShrink: 0 },
+  singleSheet: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  icon16: { width: '1rem', height: '1rem' },
+  worksheetLabel: {
+    display: 'flex',
+    minWidth: '0',
+    alignItems: 'center',
+    gap: '0.5rem',
+    width: { default: null, '@media (width < 40rem)': '100%' },
+    justifyContent: { default: null, '@media (width < 40rem)': 'space-between' },
+  },
+  worksheetSelect: { maxWidth: { default: '100%', '@media (width >= 40rem)': '15rem' } },
+  dropZone: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.75rem',
+    borderWidth: '1px',
+    backgroundColor: 'color-mix(in oklab, var(--muted) 30%, transparent)',
+    padding: '0.75rem',
+  },
+  emptyDropZone: { flexDirection: 'column', borderStyle: 'dashed', paddingBlock: '2.5rem' },
+  dragging: { borderColor: 'var(--primary)', backgroundColor: 'var(--accent)' },
+  icon: {
+    width: '1.5rem',
+    height: '1.5rem',
+    flexShrink: 0,
+    display: { default: null, '@media (width < 40rem)': 'none' },
+  },
+  workbookIcon: { color: 'var(--color-green-700)' },
+  fileIcon: { color: 'var(--primary)' },
+  fileDetails: { minWidth: '0' },
+  fileStrong: { wordBreak: 'break-all' },
+  kindP: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
+  changeFileButton: {
+    marginLeft: 'auto',
+    height: { default: '1.75rem', '@media (width < 40rem)': '2.75rem' },
+    fontSize: { default: '0.875rem', '@media (width < 40rem)': '0.75rem' },
+    lineHeight: { default: 'var(--line-height-sm)', '@media (width < 40rem)': 'var(--line-height-xs)' },
+  },
+  fileUp: { width: '1.75rem', height: '1.75rem', color: 'var(--primary)' },
+  fileTypes: {
+    textAlign: 'center',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  fileOptions: {
+    marginBlock: '1rem',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.5rem',
+  },
+  delimiterLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    width: { default: null, '@media (width < 40rem)': '100%' },
+    justifyContent: { default: null, '@media (width < 40rem)': 'space-between' },
+  },
+  label: {
+    display: 'flex',
+    cursor: 'pointer',
+    alignItems: 'center',
+    gap: '0.5rem',
+    minHeight: { default: null, '@media (width < 40rem)': '2.75rem' },
+  },
+  input: { width: '1rem', height: '1rem', accentColor: 'var(--primary)' },
+  label2: {
+    marginBottom: '1rem',
+    display: 'flex',
+    cursor: 'pointer',
+    alignItems: 'center',
+    gap: '0.5rem',
+    minHeight: { default: null, '@media (width < 40rem)': '2.75rem' },
+  },
+  input2: { width: '1rem', height: '1rem', flexShrink: 0, accentColor: 'var(--primary)' },
+  matchingRows: {
+    marginLeft: '0.5rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  matchingSheets: { display: 'block', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
+  alertP: { marginTop: '0.75rem', color: 'var(--destructive)' },
+  formulaWarning: {
+    marginTop: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  summary: {
+    marginTop: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  mappingRow: {
+    display: 'grid',
+    gridTemplateColumns: {
+      default: 'minmax(0,2fr) minmax(0,3fr)',
+      '@media (width >= 40rem)': 'minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)',
+    },
+    columnGap: '0.75rem',
+    rowGap: '0.25rem',
+    alignItems: 'center',
+    paddingInline: { default: '0.5rem', '@media (width >= 40rem)': '0.75rem' },
+    paddingBlock: '0.5rem',
+  },
+  mappingHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  changeMapping: {
+    paddingInline: '0',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--primary)',
+    height: { default: '1.75rem', '@media (width < 40rem)': '2.75rem' },
+  },
+  statusBlock: { marginTop: '0.25rem', marginBottom: '0.75rem', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  mappingTable: { borderWidth: '1px' },
+  mappingHeading: {
+    backgroundColor: 'color-mix(in oklab, var(--muted) 50%, transparent)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  missingMapping: { backgroundColor: 'var(--color-amber-50)' },
+  missingSelect: { borderColor: 'var(--color-amber-500)', color: 'var(--color-amber-900)' },
+  label3: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    gridColumnStart: { default: null, '@media (width < 40rem)': 2 },
+  },
+  mobileLabel: { display: { default: null, '@media (width >= 40rem)': 'none' } },
+  transactionHint: {
+    marginTop: '0.25rem',
+    marginBottom: '1rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  sheetTabs: { marginBottom: '1rem', display: 'flex', overflowX: 'auto' },
+  sheetTab: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    height: { default: '2rem', '@media (width < 40rem)': '2.75rem' },
+  },
+  activeSheet: {
+    borderColor: 'var(--primary)',
+    backgroundColor: 'var(--color-blue-50)',
+    color: 'var(--primary)',
+  },
+  dl: {
+    marginTop: '1rem',
+    display: 'grid',
+    gridTemplateColumns: '1fr 2fr',
+    gap: '0.5rem',
+    backgroundColor: 'color-mix(in oklab, var(--muted) 50%, transparent)',
+    padding: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+  },
+  columnDetails: { display: 'contents' },
+  skippedP: {
+    marginTop: '0.75rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-amber-800)',
+  },
+})
+
 
 function Value({ value, issue }: { value: string | null; issue?: boolean }) {
-  if (issue) return <span className="text-amber-800">Cell error</span>
+  if (issue) return <span {...stylex.props(styles.cellErrorText)}>Cell error</span>
   if (value) return value.length > 256 ? value.slice(0, 256) + '…' : value
-  return <em className="text-muted-foreground">{value === null ? 'NULL' : '""'}</em>
+  return <em {...stylex.props(styles.muted)}>{value === null ? 'NULL' : '""'}</em>
 }
 
 function SourceValue({ json, row, source, value, issue }: {
   json?: JsonData; row: number; source: number; value: string | null; issue?: boolean
 }) {
   if (json && value === null) {
-    return json.sample[row].has(json.keys[source]) ? <em className="text-muted-foreground">null</em>
-      : <em className="text-amber-800">Missing</em>
+    return json.sample[row].has(json.keys[source]) ? <em {...stylex.props(styles.muted)}>null</em>
+      : <em {...stylex.props(styles.cellErrorText)}>Missing</em>
   }
   return <Value value={value} issue={issue} />
 }
@@ -41,39 +276,39 @@ function Preview({ names, rows, count, sheet, header, sources, json }: {
   const line = (i: number) => sheet ? sheet.rowNumbers[i + (header ? 1 : 0)] : json?.lines?.[i] ?? i + 1
   return (
     <>
-      <div className={cn('mb-2 flex flex-wrap items-center gap-2', toggle && 'mt-4')}>
-        <strong className={toggle ? 'max-sm:hidden' : undefined}>Preview{sheet && <span className="font-normal text-muted-foreground"> · {sheet.name}</span>}</strong>
+      <div className={cn(styles.previewHeader, toggle && styles.previewToggle)}>
+        <strong className={cn(toggle ? styles.hideOnMobile : undefined)}>Preview{sheet && <span {...stylex.props(styles.sheetName)}> · {sheet.name}</span>}</strong>
         {toggle && (
-          <div role="group" aria-label="Preview format" className="flex">
+          <div role="group" aria-label="Preview format" {...stylex.props(styles.formatToggle)}>
             {['Table', 'JSON'].map((label, i) => (
               <Button key={label} size="sm" variant="outline" aria-pressed={raw === !!i} onClick={() => setRaw(!!i)}
-                className="text-xs aria-pressed:border-primary aria-pressed:bg-blue-50 aria-pressed:text-primary max-sm:h-11">
+                xstyle={[styles.formatButton, selectors.formatButton]}>
                 {i ? <Braces /> : <Table2 />} {label}
               </Button>
             ))}
           </div>
         )}
-        <span className="ml-auto text-xs text-muted-foreground">{count > rows.length && 'First 5 of '}{rowCount(count)}</span>
+        <span {...stylex.props(styles.rowCount)}>{count > rows.length && 'First 5 of '}{rowCount(count)}</span>
       </div>
       {toggle && raw ? (
-        <JsonViewer value={json.source} className="max-h-64 overflow-auto border bg-muted/30 p-3" />
+        <JsonViewer value={json.source} {...stylex.props(styles.jsonViewer)} />
       ) : (
-        <div className="overflow-auto border" tabIndex={0}>
-          <table className="w-full text-left text-xs whitespace-nowrap [&_th]:bg-muted/50 [&_th]:font-medium [&_th]:text-muted-foreground [&_tr+tr]:border-t [&_tr>*]:max-w-56 [&_tr>*]:truncate [&_tr>*]:px-2.5 [&_tr>*]:py-2 [&_tr>*+*]:border-l">
-            <thead className="border-b"><tr><th>{json?.lines ? 'Line' : '#'}</th>{names.map((name, i) => <th key={i}>
-              {sheet && <span className="mr-2 text-[11px] text-muted-foreground">{columnLetter(source(i))}</span>}{name}
+        <div {...stylex.props(styles.scrollRegion)} tabIndex={0}>
+          <table className={cn(styles.table, selectors.table)}>
+            <thead {...stylex.props(styles.thead)}><tr><th>{json?.lines ? 'Line' : '#'}</th>{names.map((name, i) => <th key={i}>
+              {sheet && <span {...stylex.props(styles.columnLetter)}>{columnLetter(source(i))}</span>}{name}
             </th>)}</tr></thead>
             <tbody>
               {rows.map((row, i) => (
                 <tr key={i}>
-                  <td className="w-9 text-right text-muted-foreground">{line(i)}</td>
+                  <td {...stylex.props(styles.td)}>{line(i)}</td>
                   {row.map((value, j) => {
                     const issue = sheet?.sampleErrors.has(columnLetter(source(j)) + line(i))
                     const formula = sheet?.sampleFormulas.has(columnLetter(source(j)) + line(i))
                     return (
                       <td key={j}>
                         <SourceValue json={toggle ? json : undefined} row={i} source={j} value={value} issue={issue} />
-                        {formula && !issue && <span className="ml-2 text-primary" title="Saved formula result">ƒx</span>}
+                        {formula && !issue && <span {...stylex.props(styles.savedFormulaResultText)} title="Saved formula result">ƒx</span>}
                       </td>
                     )
                   })}
@@ -91,8 +326,8 @@ type Issue = SheetSelection['issues'][number]
 
 function CellWarning({ issue }: { issue: Issue }) {
   return (
-    <div className="my-3 flex gap-2 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
-      <TriangleAlert className="size-4 shrink-0" />
+    <div {...stylex.props(styles.alertBlock)} role="alert">
+      <TriangleAlert {...stylex.props(styles.icon16Fixed)} />
       <div>
         <strong>{issue.address} · {issue.reason}</strong>
         <p>Correct the cell and save the workbook, or leave this column unmapped.</p>
@@ -103,11 +338,11 @@ function CellWarning({ issue }: { issue: Issue }) {
 
 function SheetPicker({ selection, onSheet }: { selection: SheetSelection; onSheet: (i: number) => void }) {
   const { book, main, header } = selection
-  if (book.sheets.length === 1) return <span className="flex items-center gap-2"><Sheet className="size-4" />{main.name}</span>
+  if (book.sheets.length === 1) return <span {...stylex.props(styles.singleSheet)}><Sheet {...stylex.props(styles.icon16)} />{main.name}</span>
   return (
-    <label className="flex min-w-0 items-center gap-2 max-sm:w-full max-sm:justify-between">
+    <label {...stylex.props(styles.worksheetLabel)}>
       Worksheet
-      <select className={cn(selectClass, 'sm:max-w-60')} value={book.sheets.indexOf(main)} onChange={e => onSheet(Number(e.target.value))}>
+      <select className={cn(styles.selectControl, styles.worksheetSelect)} value={book.sheets.indexOf(main)} onChange={e => onSheet(Number(e.target.value))}>
         {book.sheets.map((s, i) => (
           <option key={i} value={i}>{s.name} · {rowCount(Math.max(0, s.rowNumbers.length - Number(header)))}</option>
         ))}
@@ -145,7 +380,7 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
         e.target.value = ''
       }} />
       <div
-        className={cn('flex items-center gap-3 border bg-muted/30 p-3', !file && 'flex-col border-dashed py-10', drag && 'border-primary bg-accent')}
+        className={cn(styles.dropZone, !file && styles.emptyDropZone, drag && styles.dragging)}
         onDragOver={e => { e.preventDefault(); setDrag(true) }}
         onDragLeave={() => setDrag(false)}
         onDrop={e => {
@@ -156,63 +391,63 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
       >
         {file ? (
           <>
-            <Icon className={cn('size-6 shrink-0 max-sm:hidden', book ? 'text-green-700' : 'text-primary')} />
-            <div className="min-w-0">
-              <strong className="break-all">{file}</strong>
+            <Icon className={cn(styles.icon, book ? styles.workbookIcon : styles.fileIcon)} />
+            <div {...stylex.props(styles.fileDetails)}>
+              <strong {...stylex.props(styles.fileStrong)}>{file}</strong>
               {json ? (
-                <p className="text-xs text-muted-foreground">
+                <p {...stylex.props(styles.kindP)}>
                   {json.kind} · {rowCount(json.preview.count)} · {json.keys.length} {json.keys.length === 1 ? 'key' : 'keys'}
                 </p>
               ) : book ? (
-                <p className="text-xs text-muted-foreground">
+                <p {...stylex.props(styles.kindP)}>
                   Excel · {book.sheets.length} visible worksheet{book.sheets.length !== 1 && 's'}
                   {!!book.hidden && ` · ${book.hidden} hidden`}
                 </p>
-              ) : preview && <p className="text-xs text-muted-foreground">{rowCount(preview.count)} · {preview.names.length} columns · UTF-8</p>}
+              ) : preview && <p {...stylex.props(styles.kindP)}>{rowCount(preview.count)} · {preview.names.length} columns · UTF-8</p>}
             </div>
-            <Button className="ml-auto max-sm:h-11 max-sm:text-xs" variant="outline" size="sm" onClick={() => onFile()}>Change file</Button>
+            <Button xstyle={styles.changeFileButton} variant="outline" size="sm" onClick={() => onFile()}>Change file</Button>
           </>
         ) : (
           <>
-            <FileUp className="size-7 text-primary" />
+            <FileUp {...stylex.props(styles.fileUp)} />
             <strong>Drop a CSV, Excel or JSON file here</strong>
             <Button variant="outline" onClick={() => input.current?.click()}>Choose file…</Button>
-            <span className="text-center text-xs text-muted-foreground">.csv, .xlsx, .json, .jsonl or .ndjson · Up to {maxCsvBytes / 1024 / 1024} MiB</span>
+            <span {...stylex.props(styles.fileTypes)}>.csv, .xlsx, .json, .jsonl or .ndjson · Up to {maxCsvBytes / 1024 / 1024} MiB</span>
           </>
         )}
       </div>
       {file && !json && (
-        <div className="my-4 flex flex-wrap items-center justify-between gap-2">
+        <div {...stylex.props(styles.fileOptions)}>
           {selection ? <SheetPicker selection={selection} onSheet={onSheet} /> : (
-            <label className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
+            <label {...stylex.props(styles.delimiterLabel)}>
               Delimiter
-              <select className={selectClass} value={delimiter} onChange={e => setDelimiter(e.target.value)}>
+              <select {...stylex.props(styles.selectControl)} value={delimiter} onChange={e => setDelimiter(e.target.value)}>
                 {[...delimiters].map(([d, label]) => <option key={d} value={d}>{label}{d === detected && ' (detected)'}</option>)}
               </select>
             </label>
           )}
-          <label className="flex cursor-pointer items-center gap-2 max-sm:min-h-11">
-            <input className="size-4 accent-primary" type="checkbox" checked={header} onChange={e => setHeader(e.target.checked)} />
+          <label {...stylex.props(styles.label)}>
+            <input {...stylex.props(styles.input)} type="checkbox" checked={header} onChange={e => setHeader(e.target.checked)} />
             First row is a header
           </label>
         </div>
       )}
       {!!matching.length && (
-        <label className="mb-4 flex cursor-pointer items-center gap-2 max-sm:min-h-11">
-          <input type="checkbox" className="size-4 shrink-0 accent-primary" checked={combine} onChange={e => setCombine(e.target.checked)} />
+        <label {...stylex.props(styles.label2)}>
+          <input type="checkbox" {...stylex.props(styles.input2)} checked={combine} onChange={e => setCombine(e.target.checked)} />
           <span>
             Also import {matching.length === 1 ? matching[0].name : `${matching.length} matching worksheets`}
-            <span className="ml-2 text-xs text-muted-foreground">(+{rowCount(matching.reduce((n, s) => n + s.rowNumbers.length - 1, 0))})</span>
-            {matching.length > 1 && <span className="block text-xs text-muted-foreground">{matching.map(s => s.name).join(', ')}</span>}
+            <span {...stylex.props(styles.matchingRows)}>(+{rowCount(matching.reduce((n, s) => n + s.rowNumbers.length - 1, 0))})</span>
+            {matching.length > 1 && <span {...stylex.props(styles.matchingSheets)}>{matching.map(s => s.name).join(', ')}</span>}
           </span>
         </label>
       )}
-      {error && <p className="mt-3 text-destructive" role="alert">{error}</p>}
+      {error && <p {...stylex.props(styles.alertP)} role="alert">{error}</p>}
       {preview && !error && (
         <>
           <Preview {...preview} json={json} sheet={selection?.main} header={header} />
           {selection?.issues.length ? <CellWarning issue={selection.issues[0]} /> : (
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p {...stylex.props(styles.formulaWarning)}>
               {json ? 'Missing keys and null become SQL NULL. Empty strings stay empty. Each nested object or array maps to one column.'
                 : selection ? 'Blank cells become NULL. Empty rows are skipped.' : 'Unquoted empty fields become NULL. Quoted empty fields ("") stay empty strings.'}
               {selection?.selected.some(s => s.hasFormulas) && ' Formulas use saved results and are never run.'}
@@ -237,7 +472,7 @@ interface MappingProps {
 function NullCounts({ plan }: { plan?: JsonMapping }) {
   if (!plan?.counts.length) return null
   return (
-    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+    <div className={cn(styles.summary, selectors.summary)}>
       {plan.counts.map(({ column, missing, nulls }) => (
         <p key={column}>{column} · {[
           missing && missing.toLocaleString() + ' missing', nulls && nulls.toLocaleString() + ' null',
@@ -260,29 +495,28 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
 }) {
   const used = new Set(mapping.values())
   const noun = json ? 'keys' : 'columns'
-  const grid = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-x-3 gap-y-1 items-center px-2 sm:px-3 py-2'
   return (
     <>
-      <div className="flex items-center justify-between">
+      <div {...stylex.props(styles.mappingHeader)}>
         <strong>{mapping.size} columns mapped</strong>
-        <Button size="sm" variant="link" className="px-0 text-xs text-primary max-sm:h-11" onClick={() => onChange()}>
+        <Button size="sm" variant="link" xstyle={styles.changeMapping} onClick={() => onChange()}>
           <RefreshCw /> Reset matches
         </Button>
       </div>
-      <div role="status" className="mt-1 mb-3 space-y-1 text-xs">
-        {missing.length > 0 && <p className="text-amber-800">Map {missing.join(', ')} to continue.</p>}
-        <p className="text-muted-foreground">* Required · {skipped.length ? 'Unused ' + noun + ' — ' + skipped.join(', ') : 'All source ' + noun + ' are mapped.'}</p>
+      <div role="status" className={cn(styles.statusBlock, selectors.statusBlock)}>
+        {missing.length > 0 && <p {...stylex.props(styles.cellErrorText)}>Map {missing.join(', ')} to continue.</p>}
+        <p {...stylex.props(styles.muted)}>* Required · {skipped.length ? 'Unused ' + noun + ' — ' + skipped.join(', ') : 'All source ' + noun + ' are mapped.'}</p>
       </div>
       {blocked && <CellWarning issue={blocked} />}
       {plan?.issue && (
-        <div className="my-3 flex gap-2 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
-          <TriangleAlert className="size-4 shrink-0" />
+        <div {...stylex.props(styles.alertBlock)} role="alert">
+          <TriangleAlert {...stylex.props(styles.icon16Fixed)} />
           <div><strong>{plan.issue.message}</strong><p>{plan.issue.help}</p></div>
         </div>
       )}
-      <div className="divide-y border">
-        <div className={cn(grid, 'bg-muted/50 text-xs text-muted-foreground')}>
-          <span>Table column</span><span>{json ? 'JSON key' : selection ? 'Worksheet column' : 'CSV column'}</span><span className="max-sm:hidden">First value</span>
+      <div className={cn(styles.mappingTable, selectors.mappingTable)}>
+        <div className={cn(styles.mappingRow, styles.mappingHeading)}>
+          <span>Table column</span><span>{json ? 'JSON key' : selection ? 'Worksheet column' : 'CSV column'}</span><span {...stylex.props(styles.hideOnMobile)}>First value</span>
         </div>
         {columns.map(column => {
           const { name, automatic, nullable, defaultValue } = column
@@ -293,13 +527,13 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
           const required = !automatic && !nullable && !defaultValue
           const needed = (required && source === undefined) || (blocked && blocked.column === source) || (plan?.issue && plan.issue.source === source)
           return (
-            <div className={cn(grid, needed && 'bg-amber-50')} key={name}>
+            <div className={cn(styles.mappingRow, needed && styles.missingMapping)} key={name}>
               <div>
-                <strong>{name}</strong>{required && <span className="text-amber-800"> *</span>}
-                <div className="text-xs text-muted-foreground">{column.displayType || column.type}</div>
+                <strong>{name}</strong>{required && <span {...stylex.props(styles.cellErrorText)}> *</span>}
+                <div {...stylex.props(styles.kindP)}>{column.displayType || column.type}</div>
               </div>
-              {automatic ? <span className="text-xs text-muted-foreground">{fallback(column)}</span> : (
-                <select title={source === undefined ? fallback(column) : preview.names[source]} aria-label={name} required={required} className={cn(selectClass, needed && 'border-amber-500 text-amber-900')}
+              {automatic ? <span {...stylex.props(styles.kindP)}>{fallback(column)}</span> : (
+                <select title={source === undefined ? fallback(column) : preview.names[source]} aria-label={name} required={required} className={cn(styles.selectControl, needed && styles.missingSelect)}
                   value={source ?? ''} onChange={e => {
                     const next = new Map(mapping)
                     if (e.target.value === '') next.delete(name)
@@ -310,8 +544,8 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
                   {preview.names.map((label, i) => <option key={i} value={i} disabled={used.has(i) && source !== i}>{selection?.header && columnLetter(i) + ' · '}{label}</option>)}
                 </select>
               )}
-              <div className={cn('truncate text-xs max-sm:col-start-2', source === undefined && 'max-sm:hidden')}>
-                {source === undefined ? '—' : <><span className="sm:hidden">Sample · </span><SourceValue json={json} row={0} source={source} value={preview.rows[0][source]} issue={firstError} /></>}
+              <div className={cn(styles.label3, source === undefined && styles.hideOnMobile)}>
+                {source === undefined ? '—' : <><span {...stylex.props(styles.mobileLabel)}>Sample · </span><SourceValue json={json} row={0} source={source} value={preview.rows[0][source]} issue={firstError} /></>}
               </div>
             </div>
           )
@@ -335,12 +569,12 @@ export function ReviewStep({ file, columns, preview, mapping, skipped, selection
   return (
     <>
       <strong>Insert {rowCount(selection?.count ?? preview.count)} from {file}</strong>
-      <p className="mt-1 mb-4 text-xs text-muted-foreground">Insert only. If any row fails, the entire import rolls back.</p>
+      <p {...stylex.props(styles.transactionHint)}>Insert only. If any row fails, the entire import rolls back.</p>
       {selection && selection.selected.length > 1 && (
-        <div className="mb-4 flex overflow-x-auto">
+        <div {...stylex.props(styles.sheetTabs)}>
           {selection.selected.map((s, i) => (
             <Button key={s.name} variant="outline" aria-pressed={s === sheet} onClick={() => setIndex(i)}
-              className={cn('text-xs max-sm:h-11', s === sheet && 'border-primary bg-blue-50 text-primary')}>
+              xstyle={[styles.sheetTab, s === sheet && styles.activeSheet]}>
               <Sheet /> {s.name} · {rowCount(s.rowNumbers.length - 1)}
             </Button>
           ))}
@@ -350,18 +584,18 @@ export function ReviewStep({ file, columns, preview, mapping, skipped, selection
         sources={sources} sheet={sheet} header={selection?.header} />
       <NullCounts plan={plan} />
       {!!omitted.length && (
-        <dl className="mt-4 grid grid-cols-[1fr_2fr] gap-2 bg-muted/50 p-3 text-xs">
+        <dl {...stylex.props(styles.dl)}>
           {omitted.map(c => (
-            <div className="contents" key={c.name}>
-              <dt className="text-muted-foreground">{c.name}</dt><dd>{fallback(c)}</dd>
+            <div {...stylex.props(styles.columnDetails)} key={c.name}>
+              <dt {...stylex.props(styles.muted)}>{c.name}</dt><dd>{fallback(c)}</dd>
             </div>
           ))}
         </dl>
       )}
       {selection?.selected.some(s => s.hasFormulas) && (
-        <p className="mt-3 text-xs text-muted-foreground">Saved formula results may be out of date. Recalculate and save in Excel to refresh them.</p>
+        <p {...stylex.props(styles.formulaWarning)}>Saved formula results may be out of date. Recalculate and save in Excel to refresh them.</p>
       )}
-      {!!skipped.length && <p className="mt-3 text-xs text-amber-800">Skipped {json ? 'keys' : 'columns'} — {skipped.join(', ')}</p>}
+      {!!skipped.length && <p {...stylex.props(styles.skippedP)}>Skipped {json ? 'keys' : 'columns'} — {skipped.join(', ')}</p>}
     </>
   )
 }

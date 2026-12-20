@@ -1,0 +1,71 @@
+.base:has(> svg):has([data-slot="alert-action"]) {
+  grid-template-columns: 1rem 1fr auto;
+}
+.base:has(> svg) {
+  grid-template-columns: 1rem 1fr;
+  column-gap: 0.5rem;
+}
+.base:has([data-slot="alert-action"]) {
+  grid-template-columns: 1fr auto;
+}
+.base > svg {
+  height: 1lh;
+  width: 1rem;
+}
+
+.variantDefault:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+.variantDefault > svg {
+  color: var(--muted-foreground);
+}
+
+.variantError > svg {
+  color: var(--destructive);
+}
+
+.variantInfo > svg {
+  color: var(--info);
+}
+
+.variantSuccess > svg {
+  color: var(--success);
+}
+
+.variantWarning > svg {
+  color: var(--warning);
+}
+
+svg ~ .alertTitle {
+  grid-column-start: 2;
+}
+
+svg ~ .alertDescription {
+  grid-column-start: 2;
+}
+
+@media (width >= 40rem) {
+  [data-slot="alert-description"] ~ .alertAction {
+    grid-column-start: 2;
+  }
+}
+@media (width >= 40rem) {
+  [data-slot="alert-title"] ~ .alertAction {
+    grid-column-start: 2;
+  }
+}
+@media (width >= 40rem) {
+  svg ~ .alertAction {
+    grid-column-start: 2;
+  }
+}
+@media (width >= 40rem) {
+  svg ~ [data-slot="alert-description"] ~ .alertAction {
+    grid-column-start: 3;
+  }
+}
+@media (width >= 40rem) {
+  svg ~ [data-slot="alert-title"] ~ .alertAction {
+    grid-column-start: 3;
+  }
+}

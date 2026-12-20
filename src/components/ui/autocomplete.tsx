@@ -1,11 +1,129 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./autocomplete.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import { ChevronsUpDownIcon, XIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+const styles = stylex.create({
+  inputContainer: { position: "relative", width: "100%" },
+  autocompleteStartAddon: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetBlock: "0",
+    insetInlineStart: "1px",
+    zIndex: 10,
+    display: "flex",
+    alignItems: "center",
+    paddingInlineStart: "calc(0.75rem - 1px)",
+    opacity: 0.8,
+  },
+  autocompleteTrigger: {
+    translate: "0 -50%",
+    position: "absolute",
+    top: "50%",
+    display: "inline-flex",
+    width: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    height: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    flexShrink: 0,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: "transparent",
+    opacity: { default: 0.8, "@media (hover: hover)": { default: null, ":hover": 1 } },
+    outlineStyle: "none",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  compactTrigger: { insetInlineEnd: "0" },
+  regularTrigger: { insetInlineEnd: "0.125rem" },
+  popupFrame: {
+    position: "relative",
+    display: "flex",
+    maxHeight: "100%",
+    transformOrigin: "var(--transform-origin)",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    transitionProperty: "scale,opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  autocompletePopup: {
+    display: "flex",
+    maxHeight: "min(var(--available-height), 23rem)",
+    width: "var(--anchor-width)",
+    maxWidth: "var(--available-width)",
+    flexDirection: "column",
+  },
+  autocompleteItem: {
+    display: "flex",
+    minHeight: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    cursor: "default",
+    userSelect: "none",
+    alignItems: "center",
+    borderRadius: "0",
+    paddingInline: "0.5rem",
+    paddingBlock: "0.25rem",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    outlineStyle: "none",
+  },
+  autocompleteSeparator: {
+    marginInline: "0.5rem",
+    marginBlock: "0.25rem",
+    height: "1px",
+    backgroundColor: "var(--border)",
+    display: { default: null, ":last-child": "none" },
+  },
+  autocompleteEmpty: {
+    textAlign: "center",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    color: "var(--muted-foreground)",
+  },
+  autocompleteClear: {
+    translate: "0 -50%",
+    position: "absolute",
+    insetInlineEnd: "0.125rem",
+    top: "50%",
+    display: "inline-flex",
+    width: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    height: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    flexShrink: 0,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: "transparent",
+    opacity: { default: 0.8, "@media (hover: hover)": { default: null, ":hover": 1 } },
+    outlineStyle: "none",
+    transitionProperty: "color,background-color,box-shadow,opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  autocompleteStatus: {
+    paddingInline: "0.75rem",
+    paddingBlock: "0.5rem",
+    fontWeight: 500,
+    color: "var(--muted-foreground)",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+    margin: { default: null, ":empty": "0" },
+    padding: { default: null, ":empty": "0" },
+  },
+});
 
 const Autocomplete = AutocompletePrimitive.Root;
 
@@ -26,11 +144,11 @@ function AutocompleteInput({
   const sizeValue = (size ?? "default") as "sm" | "default" | "lg" | number;
 
   return (
-    <div className="relative w-full">
+    <div {...stylex.props(styles.inputContainer)}>
       {startAddon && (
         <div
           aria-hidden="true"
-          className="[&_svg]:-mx-0.5 pointer-events-none absolute inset-y-0 start-px z-10 flex items-center ps-[calc(--spacing(3)-1px)] opacity-80 has-[+[data-size=sm]]:ps-[calc(--spacing(2.5)-1px)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4"
+          className={cn(styles.autocompleteStartAddon, selectors.autocompleteStartAddon)}
           data-slot="autocomplete-start-addon"
         >
           {startAddon}
@@ -38,11 +156,8 @@ function AutocompleteInput({
       )}
       <AutocompletePrimitive.Input
         className={cn(
-          startAddon &&
-            "data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7.5)-1px)] *:data-[slot=autocomplete-input]:ps-[calc(--spacing(8.5)-1px)] sm:data-[size=sm]:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(7)-1px)] sm:*:data-[slot=autocomplete-input]:ps-[calc(--spacing(8)-1px)]",
-          sizeValue === "sm"
-            ? "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-6.5"
-            : "has-[+[data-slot=autocomplete-trigger],+[data-slot=autocomplete-clear]]:*:data-[slot=autocomplete-input]:pe-7",
+          !!startAddon && selectors.autocompleteInputStartAddon,
+          sizeValue === "sm" ? selectors.compactInput : selectors.regularInput,
           className,
         )}
         data-slot="autocomplete-input"
@@ -52,8 +167,9 @@ function AutocompleteInput({
       {showTrigger && (
         <AutocompleteTrigger
           className={cn(
-            "-translate-y-1/2 absolute top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-colors pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=autocomplete-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-            sizeValue === "sm" ? "end-0" : "end-0.5",
+            styles.autocompleteTrigger,
+            selectors.autocompleteTrigger,
+            sizeValue === "sm" ? styles.compactTrigger : styles.regularTrigger,
           )}
         >
           <ChevronsUpDownIcon />
@@ -62,8 +178,9 @@ function AutocompleteInput({
       {showClear && (
         <AutocompleteClear
           className={cn(
-            "-translate-y-1/2 absolute top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-colors pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 has-[+[data-slot=autocomplete-clear]]:hidden sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-            sizeValue === "sm" ? "end-0" : "end-0.5",
+            styles.autocompleteTrigger,
+            selectors.autocompleteTrigger,
+            sizeValue === "sm" ? styles.compactTrigger : styles.regularTrigger,
           )}
         >
           <XIcon />
@@ -84,18 +201,22 @@ function AutocompletePopup({
   return (
     <AutocompletePrimitive.Portal>
       <AutocompletePrimitive.Positioner
-        className="z-50 select-none"
+        {...stylex.props(shared.listPositioner)}
         data-slot="autocomplete-positioner"
         sideOffset={sideOffset}
       >
         <span
           className={cn(
-            "relative flex max-h-full origin-(--transform-origin) rounded-lg border bg-popover bg-clip-padding transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-lg has-data-starting-style:scale-98 has-data-starting-style:opacity-0 dark:not-in-data-[slot=group]:bg-clip-border",
-            className,
+            styles.popupFrame,
+            selectors.popupFrame,
+            typeof className === "string" && className,
           )}
         >
           <AutocompletePrimitive.Popup
-            className="flex max-h-[min(var(--available-height),23rem)] w-(--anchor-width) max-w-(--available-width) flex-col"
+            className={cn(
+              styles.autocompletePopup,
+              typeof className === "function" ? className : undefined,
+            )}
             data-slot="autocomplete-popup"
             {...props}
           >
@@ -108,16 +229,14 @@ function AutocompletePopup({
 }
 
 function AutocompleteItem({
+  xstyle,
   className,
   children,
   ...props
-}: AutocompletePrimitive.Item.Props) {
+}: AutocompletePrimitive.Item.Props & StyleProps) {
   return (
     <AutocompletePrimitive.Item
-      className={cn(
-        "flex min-h-8 cursor-default select-none items-center rounded-sm px-2 py-1 text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm",
-        className,
-      )}
+      className={cn(styles.autocompleteItem, selectors.autocompleteItem, xstyle, className)}
       data-slot="autocomplete-item"
       {...props}
     >
@@ -127,41 +246,33 @@ function AutocompleteItem({
 }
 
 function AutocompleteSeparator({
+  xstyle,
   className,
   ...props
-}: AutocompletePrimitive.Separator.Props) {
+}: AutocompletePrimitive.Separator.Props & StyleProps) {
   return (
     <AutocompletePrimitive.Separator
-      className={cn("mx-2 my-1 h-px bg-border last:hidden", className)}
+      className={cn(styles.autocompleteSeparator, xstyle, className)}
       data-slot="autocomplete-separator"
       {...props}
     />
   );
 }
 
-function AutocompleteGroup({
-  className,
-  ...props
-}: AutocompletePrimitive.Group.Props) {
+function AutocompleteGroup({ className, ...props }: AutocompletePrimitive.Group.Props) {
   return (
     <AutocompletePrimitive.Group
-      className={cn("[[role=group]+&]:mt-1.5", className)}
+      className={cn(selectors.autocompleteGroup, className)}
       data-slot="autocomplete-group"
       {...props}
     />
   );
 }
 
-function AutocompleteGroupLabel({
-  className,
-  ...props
-}: AutocompletePrimitive.GroupLabel.Props) {
+function AutocompleteGroupLabel({ className, ...props }: AutocompletePrimitive.GroupLabel.Props) {
   return (
     <AutocompletePrimitive.GroupLabel
-      className={cn(
-        "px-2 py-1.5 font-medium text-muted-foreground text-xs",
-        className,
-      )}
+      className={cn(shared.groupLabel, className)}
       data-slot="autocomplete-group-label"
       {...props}
     />
@@ -169,51 +280,36 @@ function AutocompleteGroupLabel({
 }
 
 function AutocompleteEmpty({
+  xstyle,
   className,
   ...props
-}: AutocompletePrimitive.Empty.Props) {
+}: AutocompletePrimitive.Empty.Props & StyleProps) {
   return (
     <AutocompletePrimitive.Empty
-      className={cn(
-        "not-empty:p-2 text-center text-base text-muted-foreground sm:text-sm",
-        className,
-      )}
+      className={cn(styles.autocompleteEmpty, selectors.autocompleteEmpty, xstyle, className)}
       data-slot="autocomplete-empty"
       {...props}
     />
   );
 }
 
-function AutocompleteRow({
-  className,
-  ...props
-}: AutocompletePrimitive.Row.Props) {
-  return (
-    <AutocompletePrimitive.Row
-      className={className}
-      data-slot="autocomplete-row"
-      {...props}
-    />
-  );
+function AutocompleteRow({ className, ...props }: AutocompletePrimitive.Row.Props) {
+  return <AutocompletePrimitive.Row className={className} data-slot="autocomplete-row" {...props} />;
 }
 
 function AutocompleteValue({ ...props }: AutocompletePrimitive.Value.Props) {
-  return (
-    <AutocompletePrimitive.Value data-slot="autocomplete-value" {...props} />
-  );
+  return <AutocompletePrimitive.Value data-slot="autocomplete-value" {...props} />;
 }
 
 function AutocompleteList({
+  xstyle,
   className,
   ...props
-}: AutocompletePrimitive.List.Props) {
+}: AutocompletePrimitive.List.Props & StyleProps) {
   return (
     <ScrollArea scrollbarGutter scrollFade>
       <AutocompletePrimitive.List
-        className={cn(
-          "not-empty:scroll-py-1 not-empty:p-1 in-data-has-overflow-y:pe-3",
-          className,
-        )}
+        className={cn(selectors.autocompleteList, xstyle, className)}
         data-slot="autocomplete-list"
         {...props}
       />
@@ -221,16 +317,10 @@ function AutocompleteList({
   );
 }
 
-function AutocompleteClear({
-  className,
-  ...props
-}: AutocompletePrimitive.Clear.Props) {
+function AutocompleteClear({ className, ...props }: AutocompletePrimitive.Clear.Props) {
   return (
     <AutocompletePrimitive.Clear
-      className={cn(
-        "-translate-y-1/2 absolute end-0.5 top-1/2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent opacity-80 outline-none transition-[color,background-color,box-shadow,opacity] pointer-coarse:after:absolute pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:opacity-100 sm:size-7 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        className,
-      )}
+      className={cn(styles.autocompleteClear, selectors.autocompleteClear, className)}
       data-slot="autocomplete-clear"
       {...props}
     >
@@ -239,43 +329,23 @@ function AutocompleteClear({
   );
 }
 
-function AutocompleteStatus({
-  className,
-  ...props
-}: AutocompletePrimitive.Status.Props) {
+function AutocompleteStatus({ className, ...props }: AutocompletePrimitive.Status.Props) {
   return (
     <AutocompletePrimitive.Status
-      className={cn(
-        "px-3 py-2 font-medium text-muted-foreground text-xs empty:m-0 empty:p-0",
-        className,
-      )}
+      className={cn(styles.autocompleteStatus, className)}
       data-slot="autocomplete-status"
       {...props}
     />
   );
 }
 
-function AutocompleteCollection({
-  ...props
-}: AutocompletePrimitive.Collection.Props) {
-  return (
-    <AutocompletePrimitive.Collection
-      data-slot="autocomplete-collection"
-      {...props}
-    />
-  );
+function AutocompleteCollection({ ...props }: AutocompletePrimitive.Collection.Props) {
+  return <AutocompletePrimitive.Collection data-slot="autocomplete-collection" {...props} />;
 }
 
-function AutocompleteTrigger({
-  className,
-  ...props
-}: AutocompletePrimitive.Trigger.Props) {
+function AutocompleteTrigger({ className, ...props }: AutocompletePrimitive.Trigger.Props) {
   return (
-    <AutocompletePrimitive.Trigger
-      className={className}
-      data-slot="autocomplete-trigger"
-      {...props}
-    />
+    <AutocompletePrimitive.Trigger className={className} data-slot="autocomplete-trigger" {...props} />
   );
 }
 

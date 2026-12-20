@@ -1,0 +1,34 @@
+.base svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.variantIcon::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.variantIcon:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+@layer base {
+  :where(.variantIcon svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+
+.emptyDescription > a:hover {
+  color: var(--primary);
+}
+.emptyDescription > a {
+  text-decoration-line: underline;
+  text-underline-offset: 4px;
+}
+[data-slot="empty-title"] + .emptyDescription {
+  margin-top: 0.25rem;
+}

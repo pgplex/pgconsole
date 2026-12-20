@@ -1,0 +1,6 @@
+.collapsiblePanel[data-ending-style] {
+  height: 0;
+}
+.collapsiblePanel[data-starting-style] {
+  height: 0;
+}

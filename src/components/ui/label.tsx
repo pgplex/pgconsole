@@ -1,18 +1,22 @@
+import * as stylex from "@stylexjs/stylex";
+import { cn, type StyleProps } from "@/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  label: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    fontWeight: 500,
+  },
+});
 
-function Label({
-  className,
-  render,
-  ...props
-}: useRender.ComponentProps<"label">) {
+function Label({ xstyle, className, render, ...props }: useRender.ComponentProps<"label"> & StyleProps) {
   const defaultProps = {
-    className: cn(
-      "inline-flex items-center gap-2 text-base/4.5 sm:text-sm/4 font-medium",
-      className,
-    ),
+    className: cn(styles.label, xstyle, className),
     "data-slot": "label",
   };
 

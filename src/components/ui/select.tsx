@@ -1,13 +1,119 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./select.module.css";
+import { cn } from "@/lib/utils";
 
 import { Select as SelectPrimitive } from "@base-ui/react/select";
-import {
-  ChevronDownIcon,
-  ChevronsUpDownIcon,
-  ChevronUpIcon,
-} from "lucide-react";
+import { ChevronDownIcon, ChevronsUpDownIcon, ChevronUpIcon } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  selectTrigger: {
+    position: "relative",
+    display: "inline-flex",
+    minHeight: { default: "2.25rem", "@media (width >= 40rem)": "2rem" },
+    width: "100%",
+    minWidth: "9rem",
+    userSelect: "none",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.5rem",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: { default: "var(--input)", ":focus-visible": "var(--ring)" },
+    backgroundColor: "var(--background)",
+    backgroundClip: "padding-box",
+    paddingInline: "calc(0.75rem - 1px)",
+    textAlign: "left",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    boxShadow: {
+      default: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      ":focus-visible": "0 0 0 3px var(--focus-color, currentColor)",
+    },
+    outlineStyle: "none",
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    "--focus-color": "color-mix(in oklab, var(--ring) 24%, transparent)",
+  },
+  selectTriggerSizeSm: {
+    minHeight: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    gap: "0.375rem",
+    paddingInline: "calc(0.625rem - 1px)",
+  },
+  selectTriggerSizeLg: { minHeight: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" } },
+  chevronsUpDownIcon: {
+    marginInlineEnd: "-0.25rem",
+    width: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    height: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    opacity: 0.8,
+  },
+  selectValue: { flex: "1 1 0%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  selectPopup: {
+    transformOrigin: "var(--transform-origin)",
+    transitionProperty: "scale,opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  selectScrollUpArrow: {
+    top: "0",
+    zIndex: 50,
+    display: "flex",
+    height: "1.5rem",
+    width: "100%",
+    cursor: "default",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chevronUpIcon: {
+    position: "relative",
+    width: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    height: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+  },
+  surface: {
+    position: "relative",
+    display: "block",
+    height: "100%",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+  },
+  selectList: {
+    maxHeight: "var(--available-height)",
+    minWidth: "var(--anchor-width)",
+    overflowY: "auto",
+    padding: "0.25rem",
+  },
+  selectScrollDownArrow: {
+    bottom: "0",
+    zIndex: 50,
+    display: "flex",
+    height: "1.5rem",
+    width: "100%",
+    cursor: "default",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectItem: {
+    display: "grid",
+    minHeight: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    cursor: "pointer",
+    gridTemplateColumns: "1rem 1fr",
+    alignItems: "center",
+    gap: "0.5rem",
+    borderRadius: "0",
+    paddingBlock: "0.25rem",
+    paddingInlineStart: "0.5rem",
+    paddingInlineEnd: "1rem",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    outlineStyle: "none",
+  },
+  itemIndicator: { gridColumnStart: 1 },
+  childrenItemText: { gridColumnStart: 2, minWidth: "0" },
+});
 
 const Select = SelectPrimitive.Root;
 
@@ -22,10 +128,10 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "relative inline-flex min-h-9 w-full min-w-36 select-none items-center justify-between gap-2 rounded-lg border border-input bg-background bg-clip-padding px-[calc(--spacing(3)-1px)] text-left text-base shadow-xs outline-none ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] not-data-disabled:not-focus-visible:not-aria-invalid:not-data-pressed:before:shadow-[0_1px_--theme(--color-black/4%)] pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 focus-visible:border-ring focus-visible:ring-[3px] aria-invalid:border-destructive/36 focus-visible:aria-invalid:border-destructive/64 focus-visible:aria-invalid:ring-destructive/16 data-disabled:pointer-events-none data-disabled:opacity-64 sm:min-h-8 sm:text-sm dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border dark:aria-invalid:ring-destructive/24 dark:not-data-disabled:not-focus-visible:not-aria-invalid:not-data-pressed:before:shadow-[0_-1px_--theme(--color-white/8%)] [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [[data-disabled],:focus-visible,[aria-invalid],[data-pressed]]:shadow-none",
-        size === "sm" &&
-          "min-h-8 gap-1.5 px-[calc(--spacing(2.5)-1px)] sm:min-h-7",
-        size === "lg" && "min-h-10 sm:min-h-9",
+        styles.selectTrigger,
+        selectors.selectTrigger,
+        size === "sm" && styles.selectTriggerSizeSm,
+        size === "lg" && styles.selectTriggerSizeLg,
         className,
       )}
       data-slot="select-trigger"
@@ -33,7 +139,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon data-slot="select-icon">
-        <ChevronsUpDownIcon className="-me-1 size-4.5 opacity-80 sm:size-4" />
+        <ChevronsUpDownIcon {...stylex.props(styles.chevronsUpDownIcon)} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -42,10 +148,7 @@ function SelectTrigger({
 function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
-      className={cn(
-        "flex-1 truncate data-placeholder:text-muted-foreground",
-        className,
-      )}
+      className={cn(styles.selectValue, selectors.selectValue, className)}
       data-slot="select-value"
       {...props}
     />
@@ -66,37 +169,38 @@ function SelectPopup({
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         alignItemWithTrigger={alignItemWithTrigger}
-        className="z-50 select-none"
+        {...stylex.props(shared.listPositioner)}
         data-slot="select-positioner"
         sideOffset={sideOffset}
       >
         <SelectPrimitive.Popup
-          className="origin-(--transform-origin) transition-[scale,opacity] has-data-[side=none]:scale-100 has-data-starting-style:scale-98 has-data-starting-style:opacity-0 has-data-[side=none]:transition-none"
+          className={cn(
+            styles.selectPopup,
+            selectors.selectPopup,
+            typeof className === "function" ? className : undefined,
+          )}
           data-slot="select-popup"
           {...props}
         >
           <SelectPrimitive.ScrollUpArrow
-            className="top-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:top-px before:h-[200%] before:rounded-t-[calc(var(--radius-lg)-1px)] before:bg-linear-to-b before:from-50% before:from-popover"
+            className={cn(styles.selectScrollUpArrow, selectors.selectScrollUpArrow)}
             data-slot="select-scroll-up-arrow"
           >
-            <ChevronUpIcon className="relative size-4.5 sm:size-4" />
+            <ChevronUpIcon {...stylex.props(styles.chevronUpIcon)} />
           </SelectPrimitive.ScrollUpArrow>
-          <span className="relative block h-full rounded-lg border bg-popover bg-clip-padding before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-lg dark:not-in-data-[slot=group]:bg-clip-border">
+          <span className={cn(styles.surface, selectors.surface)}>
             <SelectPrimitive.List
-              className={cn(
-                "max-h-(--available-height) min-w-(--anchor-width) overflow-y-auto p-1",
-                className,
-              )}
+              className={cn(styles.selectList, typeof className === "string" && className)}
               data-slot="select-list"
             >
               {children}
             </SelectPrimitive.List>
           </span>
           <SelectPrimitive.ScrollDownArrow
-            className="bottom-0 z-50 flex h-6 w-full cursor-default items-center justify-center before:pointer-events-none before:absolute before:inset-x-px before:bottom-px before:h-[200%] before:rounded-b-[calc(var(--radius-lg)-1px)] before:bg-linear-to-t before:from-50% before:from-popover"
+            className={cn(styles.selectScrollDownArrow, selectors.selectScrollDownArrow)}
             data-slot="select-scroll-down-arrow"
           >
-            <ChevronDownIcon className="relative size-4.5 sm:size-4" />
+            <ChevronDownIcon {...stylex.props(styles.chevronUpIcon)} />
           </SelectPrimitive.ScrollDownArrow>
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
@@ -104,21 +208,14 @@ function SelectPopup({
   );
 }
 
-function SelectItem({
-  className,
-  children,
-  ...props
-}: SelectPrimitive.Item.Props) {
+function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Props) {
   return (
     <SelectPrimitive.Item
-      className={cn(
-        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer grid-cols-[1rem_1fr] items-center gap-2 rounded-sm py-1 ps-2 pe-4 text-base outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        className,
-      )}
+      className={cn(styles.selectItem, selectors.selectItem, className)}
       data-slot="select-item"
       {...props}
     >
-      <SelectPrimitive.ItemIndicator className="col-start-1">
+      <SelectPrimitive.ItemIndicator {...stylex.props(styles.itemIndicator)}>
         <svg
           fill="none"
           height="24"
@@ -133,20 +230,17 @@ function SelectItem({
           <path d="M5.252 12.7 10.2 18.63 18.748 5.37" />
         </svg>
       </SelectPrimitive.ItemIndicator>
-      <SelectPrimitive.ItemText className="col-start-2 min-w-0">
+      <SelectPrimitive.ItemText {...stylex.props(styles.childrenItemText)}>
         {children}
       </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
 }
 
-function SelectSeparator({
-  className,
-  ...props
-}: SelectPrimitive.Separator.Props) {
+function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Props) {
   return (
     <SelectPrimitive.Separator
-      className={cn("mx-2 my-1 h-px bg-border", className)}
+      className={cn(shared.menuSeparator, className)}
       data-slot="select-separator"
       {...props}
     />
@@ -160,7 +254,7 @@ function SelectGroup(props: SelectPrimitive.Group.Props) {
 function SelectGroupLabel(props: SelectPrimitive.GroupLabel.Props) {
   return (
     <SelectPrimitive.GroupLabel
-      className="px-2 py-1.5 font-medium text-muted-foreground text-xs"
+      {...stylex.props(shared.groupLabel)}
       data-slot="select-group-label"
       {...props}
     />

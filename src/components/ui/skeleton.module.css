@@ -1,0 +1,3 @@
+.skeleton:is(:global(.dark) *) {
+  --skeleton-highlight: color-mix(in oklab, var(--color-white) 4%, transparent);
+}

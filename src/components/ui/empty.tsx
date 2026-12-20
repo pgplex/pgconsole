@@ -1,47 +1,102 @@
-import { cva, type VariantProps } from "class-variance-authority";
-
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./empty.module.css";
 import { cn } from "@/lib/utils";
+import { styleVariants, type VariantProps } from "@/lib/variants";
+
+const styles = stylex.create({
+  empty: {
+    display: "flex",
+    minWidth: "0",
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "1.5rem",
+    textWrap: "balance",
+    borderRadius: "0",
+    borderStyle: "dashed",
+    padding: { default: "1.5rem", "@media (width >= 48rem)": "3rem" },
+    textAlign: "center",
+  },
+  emptyHeader: {
+    display: "flex",
+    maxWidth: "24rem",
+    flexDirection: "column",
+    alignItems: "center",
+    textAlign: "center",
+  },
+  base: { display: "flex", flexShrink: 0, alignItems: "center", justifyContent: "center" },
+  variantDefault: { backgroundColor: "transparent" },
+  variantIcon: {
+    position: "relative",
+    display: "flex",
+    width: "2.25rem",
+    height: "2.25rem",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--card)",
+    color: "var(--foreground)",
+    boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+  },
+  emptyMedia: { position: "relative", marginBottom: "1.5rem" },
+  leftIcon: {
+    translate: "-0.125rem 0",
+    rotate: "calc(10deg * -1)",
+    pointerEvents: "none",
+    position: "absolute",
+    bottom: "1px",
+    transformOrigin: "0 100%",
+    scale: "84%",
+    boxShadow: "none",
+  },
+  rightIcon: {
+    pointerEvents: "none",
+    position: "absolute",
+    bottom: "1px",
+    transformOrigin: "100% 100%",
+    translate: "0.125rem 0",
+    rotate: "10deg",
+    scale: "84%",
+    boxShadow: "none",
+  },
+  emptyDescription: { color: "var(--muted-foreground)", fontSize: "0.875rem", lineHeight: 1.625 },
+  emptyContent: {
+    display: "flex",
+    width: "100%",
+    minWidth: "0",
+    maxWidth: "24rem",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: "1rem",
+    textWrap: "balance",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+  },
+});
 
 function Empty({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex min-w-0 flex-1 flex-col items-center justify-center gap-6 text-balance rounded-xl border-dashed p-6 text-center md:p-12",
-        className,
-      )}
-      data-slot="empty"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.empty, className)} data-slot="empty" {...props} />;
 }
 
 function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex max-w-sm flex-col items-center text-center",
-        className,
-      )}
-      data-slot="empty-header"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.emptyHeader, className)} data-slot="empty-header" {...props} />;
 }
 
-const emptyMediaVariants = cva(
-  "flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
-  {
-    defaultVariants: {
-      variant: "default",
-    },
-    variants: {
-      variant: {
-        default: "bg-transparent",
-        icon: "relative flex size-9 shrink-0 items-center justify-center rounded-md border bg-card text-foreground shadow-black/5 shadow-sm before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:before:shadow-[0_-1px_--theme(--color-white/8%)] [&_svg:not([class*='size-'])]:size-4.5",
-      },
+const emptyMediaVariants = styleVariants([styles.base, selectors.base], {
+  defaultVariants: {
+    variant: "default",
+  },
+  variants: {
+    variant: {
+      default: styles.variantDefault,
+      icon: [styles.variantIcon, selectors.variantIcon],
     },
   },
-);
+});
 
 function EmptyMedia({
   className,
@@ -50,7 +105,7 @@ function EmptyMedia({
 }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
-      className={cn("relative mb-6", className)}
+      className={cn(styles.emptyMedia, className)}
       data-slot="empty-media"
       data-variant={variant}
       {...props}
@@ -59,45 +114,27 @@ function EmptyMedia({
         <>
           <div
             aria-hidden="true"
-            className={cn(
-              emptyMediaVariants({ className, variant }),
-              "-translate-x-0.5 -rotate-10 pointer-events-none absolute bottom-px origin-bottom-left scale-84 shadow-none",
-            )}
+            className={cn(emptyMediaVariants({ variant }), className, styles.leftIcon)}
           />
           <div
             aria-hidden="true"
-            className={cn(
-              emptyMediaVariants({ className, variant }),
-              "pointer-events-none absolute bottom-px origin-bottom-right translate-x-0.5 rotate-10 scale-84 shadow-none",
-            )}
+            className={cn(emptyMediaVariants({ variant }), className, styles.rightIcon)}
           />
         </>
       )}
-      <div
-        className={cn(emptyMediaVariants({ className, variant }))}
-        {...props}
-      />
+      <div className={cn(emptyMediaVariants({ variant }), className)} {...props} />
     </div>
   );
 }
 
 function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn("font-heading text-xl leading-none", className)}
-      data-slot="empty-title"
-      {...props}
-    />
-  );
+  return <div className={cn(shared.dialogTitle, className)} data-slot="empty-title" {...props} />;
 }
 
 function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <div
-      className={cn(
-        "text-muted-foreground text-sm/relaxed [&>a:hover]:text-primary [&>a]:underline [&>a]:underline-offset-4 [[data-slot=empty-title]+&]:mt-1",
-        className,
-      )}
+      className={cn(styles.emptyDescription, selectors.emptyDescription, className)}
       data-slot="empty-description"
       {...props}
     />
@@ -105,23 +142,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      className={cn(
-        "flex w-full min-w-0 max-w-sm flex-col items-center gap-4 text-balance text-sm",
-        className,
-      )}
-      data-slot="empty-content"
-      {...props}
-    />
-  );
+  return <div className={cn(styles.emptyContent, className)} data-slot="empty-content" {...props} />;
 }
 
-export {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-  EmptyMedia,
-};
+export { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMedia };

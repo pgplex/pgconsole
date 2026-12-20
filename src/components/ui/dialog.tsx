@@ -1,10 +1,81 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./dialog.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+const styles = stylex.create({
+  dialogViewport: {
+    position: "fixed",
+    inset: "0",
+    zIndex: 50,
+    display: "grid",
+    gridTemplateRows: "1fr auto 3fr",
+    justifyItems: "center",
+    padding: "1rem",
+  },
+  mobileViewport: {
+    gridTemplateRows: { default: "1fr auto 3fr", "@media (width < 40rem)": "1fr auto" },
+    paddingTop: { default: null, "@media (width < 40rem)": "3rem" },
+  },
+  dialogPopup: {
+    translate: "0 calc(calc(1.25rem * var(--nested-dialogs)) * -1)",
+    position: "relative",
+    gridRowStart: 2,
+    display: "flex",
+    maxHeight: "100%",
+    minHeight: "0",
+    width: "100%",
+    minWidth: "0",
+    maxWidth: "32rem",
+    scale: "calc(1 - 0.1 * var(--nested-dialogs))",
+    flexDirection: "column",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    color: "var(--popover-foreground)",
+    opacity: "calc(1 - 0.1 * var(--nested-dialogs))",
+    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    transitionProperty: "scale,opacity,translate",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "200ms",
+    willChange: "transform",
+  },
+  mobilePopup: {
+    borderRadius: { default: null, "@media (width < 40rem)": "0" },
+    borderInlineWidth: { default: null, "@media (width < 40rem)": "0" },
+    borderTopWidth: { default: null, "@media (width < 40rem)": "1px" },
+    borderBottomWidth: { default: null, "@media (width < 40rem)": "0" },
+    opacity: {
+      default: "calc(1 - 0.1 * var(--nested-dialogs))",
+      "@media (width < 40rem)": "calc(1 - min(var(--nested-dialogs), 1))",
+    },
+  },
+  closeButton: { position: "absolute", insetInlineEnd: "0.5rem", top: "0.5rem" },
+  dialogHeader: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.5rem",
+    padding: "1.5rem",
+    paddingBottom: { default: null, "@media (width < 40rem)": "1rem" },
+  },
+  dialogFooter: {
+    display: "flex",
+    flexDirection: { default: "column-reverse", "@media (width >= 40rem)": "row" },
+    gap: "0.5rem",
+    paddingInline: "1.5rem",
+    justifyContent: { default: null, "@media (width >= 40rem)": "flex-end" },
+    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "0" },
+    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "0" },
+  },
+  dialogPanel: { paddingInline: "1.5rem", paddingBottom: "1.5rem" },
+});
 
 const Dialog = DialogPrimitive.Root;
 
@@ -18,32 +89,20 @@ function DialogClose(props: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogBackdrop({
-  className,
-  ...props
-}: DialogPrimitive.Backdrop.Props) {
+function DialogBackdrop({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   return (
     <DialogPrimitive.Backdrop
-      className={cn(
-        "fixed inset-0 z-50 bg-black/32 backdrop-blur-sm transition-all duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
-        className,
-      )}
+      className={cn(shared.dialogBackdrop, selectors.dialogBackdrop, className)}
       data-slot="dialog-backdrop"
       {...props}
     />
   );
 }
 
-function DialogViewport({
-  className,
-  ...props
-}: DialogPrimitive.Viewport.Props) {
+function DialogViewport({ xstyle, className, ...props }: DialogPrimitive.Viewport.Props & StyleProps) {
   return (
     <DialogPrimitive.Viewport
-      className={cn(
-        "fixed inset-0 z-50 grid grid-rows-[1fr_auto_3fr] justify-items-center p-4",
-        className,
-      )}
+      className={cn(styles.dialogViewport, xstyle, className)}
       data-slot="dialog-viewport"
       {...props}
     />
@@ -51,6 +110,7 @@ function DialogViewport({
 }
 
 function DialogPopup({
+  xstyle,
   className,
   children,
   showCloseButton = true,
@@ -61,20 +121,17 @@ function DialogPopup({
   showCloseButton?: boolean;
   portalClassName?: string;
   bottomStickOnMobile?: boolean;
-}) {
+} & StyleProps) {
   return (
     <DialogPortal className={portalClassName}>
       <DialogBackdrop />
-      <DialogViewport
-        className={cn(
-          bottomStickOnMobile && "max-sm:grid-rows-[1fr_auto] max-sm:pt-12",
-        )}
-      >
+      <DialogViewport xstyle={bottomStickOnMobile && styles.mobileViewport}>
         <DialogPrimitive.Popup
           className={cn(
-            "-translate-y-[calc(1.25rem*var(--nested-dialogs))] relative row-start-2 flex max-h-full min-h-0 w-full min-w-0 max-w-lg scale-[calc(1-0.1*var(--nested-dialogs))] flex-col rounded-2xl border bg-popover bg-clip-padding text-popover-foreground opacity-[calc(1-0.1*var(--nested-dialogs))] shadow-lg transition-[scale,opacity,translate] duration-200 ease-in-out will-change-transform before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-2xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-nested:data-ending-style:translate-y-8 data-nested:data-starting-style:translate-y-8 data-nested-dialog-open:origin-top data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-            bottomStickOnMobile &&
-              "max-sm:rounded-none max-sm:border-x-0 max-sm:border-t max-sm:border-b-0 max-sm:opacity-[calc(1-min(var(--nested-dialogs),1))] max-sm:data-ending-style:translate-y-4 max-sm:data-starting-style:translate-y-4 max-sm:before:hidden max-sm:before:rounded-none",
+            styles.dialogPopup,
+            selectors.dialogPopup,
+            bottomStickOnMobile && [styles.mobilePopup, selectors.mobilePopup],
+            xstyle,
             className,
           )}
           data-slot="dialog-popup"
@@ -84,8 +141,7 @@ function DialogPopup({
           {showCloseButton && (
             <DialogPrimitive.Close
               aria-label="Close"
-              className="absolute end-2 top-2"
-              render={<Button size="icon" variant="ghost" />}
+              render={<Button xstyle={styles.closeButton} size="icon" variant="ghost" />}
             >
               <XIcon />
             </DialogPrimitive.Close>
@@ -96,13 +152,10 @@ function DialogPopup({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DialogHeader({ xstyle, className, ...props }: React.ComponentProps<"div"> & StyleProps) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-2 p-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pb-3 max-sm:pb-4",
-        className,
-      )}
+      className={cn(styles.dialogHeader, selectors.dialogHeader, xstyle, className)}
       data-slot="dialog-header"
       {...props}
     />
@@ -110,31 +163,33 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function DialogFooter({
+  xstyle,
   className,
   variant = "default",
   ...props
 }: React.ComponentProps<"div"> & {
   variant?: "default" | "bare";
-}) {
+} & StyleProps) {
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
-        variant === "default" && "border-t bg-muted/50 py-4",
-        variant === "bare" &&
-          "in-[[data-slot=dialog-popup]:has([data-slot=dialog-panel])]:pt-3 pt-4 pb-6",
+        styles.dialogFooter,
+        variant === "default" && shared.dialogFooter,
+        variant === "bare" && [shared.bareFooter, selectors.bareFooter],
+        xstyle,
         className,
       )}
       data-slot="dialog-footer"
+      data-border-top={variant === "default" || undefined}
       {...props}
     />
   );
 }
 
-function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
+function DialogTitle({ xstyle, className, ...props }: DialogPrimitive.Title.Props & StyleProps) {
   return (
     <DialogPrimitive.Title
-      className={cn("font-heading text-xl leading-none", className)}
+      className={cn(shared.dialogTitle, xstyle, className)}
       data-slot="dialog-title"
       {...props}
     />
@@ -142,12 +197,13 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
 }
 
 function DialogDescription({
+  xstyle,
   className,
   ...props
-}: DialogPrimitive.Description.Props) {
+}: DialogPrimitive.Description.Props & StyleProps) {
   return (
     <DialogPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn(shared.description, xstyle, className)}
       data-slot="dialog-description"
       {...props}
     />
@@ -158,10 +214,7 @@ function DialogPanel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <ScrollArea>
       <div
-        className={cn(
-          "px-6 in-[[data-slot=dialog-popup]:has([data-slot=dialog-header])]:pt-1 in-[[data-slot=dialog-popup]:not(:has([data-slot=dialog-header]))]:pt-6 in-[[data-slot=dialog-popup]:not(:has([data-slot=dialog-footer]))]:pb-6! in-[[data-slot=dialog-popup]:not(:has([data-slot=dialog-footer].border-t))]:pb-1 pb-6",
-          className,
-        )}
+        className={cn(styles.dialogPanel, selectors.dialogPanel, className)}
         data-slot="dialog-panel"
         {...props}
       />

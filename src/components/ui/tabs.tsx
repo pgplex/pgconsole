@@ -1,18 +1,84 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./tabs.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  tabs: { display: "flex", flexDirection: "column", gap: "0.5rem" },
+  tabsList: {
+    position: "relative",
+    zIndex: 0,
+    display: "flex",
+    width: "fit-content",
+    alignItems: "center",
+    justifyContent: "center",
+    columnGap: "0.125rem",
+    color: "var(--muted-foreground)",
+  },
+  tabsListVariantDefault: {
+    borderRadius: "0",
+    backgroundColor: "var(--muted)",
+    padding: "0.125rem",
+    color: "color-mix(in oklab, var(--muted-foreground) 72%, transparent)",
+  },
+  tabIndicator: {
+    translate: "var(--active-tab-left) calc(var(--active-tab-bottom) * -1)",
+    position: "absolute",
+    bottom: "0",
+    left: "0",
+    height: "var(--active-tab-height)",
+    width: "var(--active-tab-width)",
+    transitionProperty: "width,translate",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "200ms",
+  },
+  underlineIndicator: { zIndex: 10, backgroundColor: "var(--primary)" },
+  pillIndicator: {
+    zIndex: "calc(1 * -1)",
+    borderRadius: "0",
+    backgroundColor: "var(--background)",
+    boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+  },
+  tabsTrigger: {
+    display: "flex",
+    flexShrink: 0,
+    flexGrow: 1,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    whiteSpace: "nowrap",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: "transparent",
+    fontWeight: 500,
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    outlineStyle: "none",
+    transitionProperty: "color,background-color,box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    boxShadow: { default: null, ":focus-visible": "0 0 0 2px var(--ring)" },
+
+    color: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "var(--muted-foreground)" },
+    },
+
+    height: { default: "2.25rem", "@media (width >= 40rem)": "2rem" },
+    gap: "0.375rem",
+    paddingInline: "calc(0.625rem - 1px)",
+  },
+  tabsContent: { flex: "1 1 0%", outlineStyle: "none" },
+});
 
 type TabsVariant = "default" | "underline";
 
-function Tabs({ className, ...props }: TabsPrimitive.Root.Props) {
+function Tabs({ xstyle, className, ...props }: TabsPrimitive.Root.Props & StyleProps) {
   return (
     <TabsPrimitive.Root
-      className={cn(
-        "flex flex-col gap-2 data-[orientation=vertical]:flex-row",
-        className,
-      )}
+      className={cn(styles.tabs, selectors.tabs, xstyle, className)}
       data-slot="tabs"
       {...props}
     />
@@ -30,11 +96,9 @@ function TabsList({
   return (
     <TabsPrimitive.List
       className={cn(
-        "relative z-0 flex w-fit items-center justify-center gap-x-0.5 text-muted-foreground",
-        "data-[orientation=vertical]:flex-col",
-        variant === "default"
-          ? "rounded-lg bg-muted p-0.5 text-muted-foreground/72"
-          : "data-[orientation=vertical]:px-1 data-[orientation=horizontal]:py-1 *:data-[slot=tabs-trigger]:hover:bg-accent",
+        styles.tabsList,
+        selectors.tabsList,
+        variant === "default" ? styles.tabsListVariantDefault : selectors.underlineList,
         className,
       )}
       data-slot="tabs-list"
@@ -43,10 +107,10 @@ function TabsList({
       {children}
       <TabsPrimitive.Indicator
         className={cn(
-          "-translate-y-(--active-tab-bottom) absolute bottom-0 left-0 h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) transition-[width,translate] duration-200 ease-in-out",
+          styles.tabIndicator,
           variant === "underline"
-            ? "data-[orientation=vertical]:-translate-x-px z-10 bg-primary data-[orientation=horizontal]:h-0.5 data-[orientation=vertical]:w-0.5 data-[orientation=horizontal]:translate-y-px"
-            : "-z-1 rounded-md bg-background shadow-sm dark:bg-accent",
+            ? [styles.underlineIndicator, selectors.underlineIndicator]
+            : [styles.pillIndicator, selectors.pillIndicator],
         )}
         data-slot="tab-indicator"
       />
@@ -57,34 +121,21 @@ function TabsList({
 function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props) {
   return (
     <TabsPrimitive.Tab
-      className={cn(
-        "[&_svg]:-mx-0.5 flex shrink-0 grow cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent font-medium text-base outline-none transition-[color,background-color,box-shadow] focus-visible:ring-2 focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:opacity-64 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        "hover:text-muted-foreground data-active:text-foreground",
-        "h-9 gap-1.5 px-[calc(--spacing(2.5)-1px)] sm:h-8",
-        "data-[orientation=vertical]:w-full data-[orientation=vertical]:justify-start",
-        className,
-      )}
+      className={cn(styles.tabsTrigger, selectors.tabsTrigger, className)}
       data-slot="tabs-trigger"
       {...props}
     />
   );
 }
 
-function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props) {
+function TabsPanel({ xstyle, className, ...props }: TabsPrimitive.Panel.Props & StyleProps) {
   return (
     <TabsPrimitive.Panel
-      className={cn("flex-1 outline-none", className)}
+      className={cn(styles.tabsContent, xstyle, className)}
       data-slot="tabs-content"
       {...props}
     />
   );
 }
 
-export {
-  Tabs,
-  TabsList,
-  TabsTab,
-  TabsTab as TabsTrigger,
-  TabsPanel,
-  TabsPanel as TabsContent,
-};
+export { Tabs, TabsList, TabsTab, TabsTab as TabsTrigger, TabsPanel, TabsPanel as TabsContent };

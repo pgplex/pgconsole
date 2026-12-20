@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import selectors from './RiskAssessmentModal.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
@@ -9,6 +13,125 @@ import { Alert } from '@/components/ui/alert'
 import { aiClient } from '@/lib/connect-client'
 import ReactMarkdown from 'react-markdown'
 import { renderMermaid } from 'beautiful-mermaid'
+
+const styles = stylex.create({
+  backdrop: {
+    position: 'fixed',
+    inset: '0',
+    zIndex: 60,
+    backgroundColor: 'color-mix(in oklab, var(--color-black) 20%, transparent)',
+  },
+  viewport: {
+    position: 'fixed',
+    inset: '0',
+    zIndex: 60,
+    display: 'grid',
+    placeItems: 'center',
+    padding: '1rem',
+  },
+  popup: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '56rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '80vh',
+  },
+  riskAssessmentTitle: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  x: { width: '1rem', height: '1rem' },
+  column: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    minHeight: '0',
+    padding: '1.5rem',
+  },
+  column2: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    gap: '0.75rem',
+  },
+  spinner: { width: '2rem', height: '2rem', color: 'var(--color-gray-400)' },
+  subtleText: { color: 'var(--color-gray-600)' },
+  centered: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' },
+  alert: { maxWidth: '28rem' },
+  semibold: { fontWeight: 600 },
+  errorP: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', marginTop: '0.25rem' },
+  finding: { borderWidth: '1px', borderRadius: '0', padding: '1rem' },
+  findingHeading: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  childrenH2: {
+    fontSize: '1rem',
+    lineHeight: 1.5,
+    fontWeight: 600,
+    marginTop: '0.5rem',
+    marginBottom: '0.25rem',
+    color: 'var(--color-gray-900)',
+  },
+  childrenH3: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 600,
+    marginTop: '0.5rem',
+    marginBottom: '0.25rem',
+    color: 'var(--color-gray-900)',
+  },
+  childrenP: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-700)',
+    marginBottom: '0.5rem',
+  },
+  childrenUl: {
+    listStyleType: 'disc',
+    listStylePosition: 'inside',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-700)',
+    marginBottom: '0.5rem',
+  },
+  childrenOl: {
+    listStyleType: 'decimal',
+    listStylePosition: 'inside',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-700)',
+    marginBottom: '0.5rem',
+  },
+  small: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  childrenCode: {
+    backgroundColor: 'var(--color-gray-100)',
+    paddingInline: '0.25rem',
+    paddingBlock: '0.125rem',
+    borderRadius: '0',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontFamily: 'var(--font-mono)',
+  },
+  childrenStrong: { fontWeight: 600, color: 'var(--color-gray-900)' },
+  details: { marginTop: '1rem' },
+  dependenciesH3: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+    marginBottom: '0.5rem',
+  },
+  explanation: {
+    borderWidth: '1px',
+    borderRadius: '0',
+    padding: '1rem',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+})
 
 interface RiskFinding {
   severity: string
@@ -104,59 +227,59 @@ export function RiskAssessmentModal({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-[60] bg-black/20" />
-        <DialogPrimitive.Viewport className="fixed inset-0 z-[60] grid place-items-center p-4">
-          <DialogPrimitive.Popup className="relative w-full max-w-4xl rounded-2xl border bg-white shadow-xl flex flex-col h-[80vh]">
+        <DialogPrimitive.Backdrop {...stylex.props(styles.backdrop)} />
+        <DialogPrimitive.Viewport {...stylex.props(styles.viewport)}>
+          <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
             {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-100">
-              <DialogPrimitive.Title className="text-lg font-semibold">
+            <div {...stylex.props(shared.modalHeader)}>
+              <DialogPrimitive.Title {...stylex.props(styles.riskAssessmentTitle)}>
                 Risk Assessment
               </DialogPrimitive.Title>
               <Button variant="ghost" size="icon-sm" onClick={onClose}>
-                <X className="w-4 h-4" />
+                <X {...stylex.props(styles.x)} />
               </Button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 flex flex-col overflow-hidden min-h-0 p-6">
+            <div {...stylex.props(styles.column)}>
               {loading && (
-                <div className="flex flex-col items-center justify-center h-full gap-3">
-                  <Spinner className="size-8 text-gray-400" />
-                  <p className="text-gray-600">Assessing changes...</p>
+                <div {...stylex.props(styles.column2)}>
+                  <Spinner {...stylex.props(styles.spinner)} />
+                  <p {...stylex.props(styles.subtleText)}>Assessing changes...</p>
                 </div>
               )}
 
               {error && (
-                <div className="flex items-center justify-center h-full">
-                  <Alert variant="error" className="max-w-md">
-                    <p className="font-semibold">Assessment Failed</p>
-                    <p className="text-sm mt-1">{error}</p>
+                <div {...stylex.props(styles.centered)}>
+                  <Alert variant="error" xstyle={styles.alert}>
+                    <p {...stylex.props(styles.semibold)}>Assessment Failed</p>
+                    <p {...stylex.props(styles.errorP)}>{error}</p>
                   </Alert>
                 </div>
               )}
 
               {!loading && !error && assessment && (
-                <div className="flex-1 min-h-0 overflow-auto">
+                <div {...stylex.props(shared.modalBody)}>
                   {/* Findings */}
-                  <div className="space-y-3">
+                  <div className={selectors.body}>
                     {assessment.findings.map((finding, index) => (
-                      <div key={`${finding.severity}-${finding.category}-${index}`} className="border rounded-lg p-4 space-y-2">
-                        <div className="flex items-center gap-2">
+                      <div key={`${finding.severity}-${finding.category}-${index}`} className={cn(styles.finding, selectors.finding)}>
+                        <div {...stylex.props(styles.findingHeading)}>
                           <Badge variant={getSeverityBadgeVariant(finding.severity)}>
                             {finding.severity.toUpperCase()}
                           </Badge>
-                          <span className="font-semibold">{finding.category}</span>
+                          <span {...stylex.props(styles.semibold)}>{finding.category}</span>
                         </div>
                         <ReactMarkdown
                           components={{
-                            h2: ({ children }) => <h2 className="text-base font-semibold mt-2 mb-1 text-gray-900">{children}</h2>,
-                            h3: ({ children }) => <h3 className="text-sm font-semibold mt-2 mb-1 text-gray-900">{children}</h3>,
-                            p: ({ children }) => <p className="text-sm text-gray-700 mb-2">{children}</p>,
-                            ul: ({ children }) => <ul className="list-disc list-inside text-sm text-gray-700 mb-2 space-y-1">{children}</ul>,
-                            ol: ({ children }) => <ol className="list-decimal list-inside text-sm text-gray-700 mb-2 space-y-1">{children}</ol>,
-                            li: ({ children }) => <li className="text-sm">{children}</li>,
-                            code: ({ children }) => <code className="bg-gray-100 px-1 py-0.5 rounded text-xs font-mono">{children}</code>,
-                            strong: ({ children }) => <strong className="font-semibold text-gray-900">{children}</strong>,
+                            h2: ({ children }) => <h2 {...stylex.props(styles.childrenH2)}>{children}</h2>,
+                            h3: ({ children }) => <h3 {...stylex.props(styles.childrenH3)}>{children}</h3>,
+                            p: ({ children }) => <p {...stylex.props(styles.childrenP)}>{children}</p>,
+                            ul: ({ children }) => <ul className={cn(styles.childrenUl, selectors.childrenUl)}>{children}</ul>,
+                            ol: ({ children }) => <ol className={cn(styles.childrenOl, selectors.childrenOl)}>{children}</ol>,
+                            li: ({ children }) => <li {...stylex.props(styles.small)}>{children}</li>,
+                            code: ({ children }) => <code {...stylex.props(styles.childrenCode)}>{children}</code>,
+                            strong: ({ children }) => <strong {...stylex.props(styles.childrenStrong)}>{children}</strong>,
                           }}
                         >
                           {finding.description}
@@ -166,10 +289,10 @@ export function RiskAssessmentModal({
                   </div>
 
                   {graphSvg && (
-                    <div className="mt-4">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-2">Dependencies</h3>
+                    <div {...stylex.props(styles.details)}>
+                      <h3 {...stylex.props(styles.dependenciesH3)}>Dependencies</h3>
                       <div
-                        className="border rounded-lg p-4 flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
+                        className={cn(styles.explanation, selectors.explanation)}
                         dangerouslySetInnerHTML={{ __html: graphSvg }}
                       />
                     </div>

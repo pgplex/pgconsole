@@ -1,14 +1,51 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./radio-group.module.css";
+import { cn } from "@/lib/utils";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  radioGroup: { display: "flex", flexDirection: "column", gap: "0.75rem" },
+  radio: {
+    position: "relative",
+    display: "inline-flex",
+    width: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    height: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "9999px",
+    borderWidth: "1px",
+    borderColor: "var(--input)",
+    backgroundColor: "var(--background)",
+    backgroundClip: "padding-box",
+    boxShadow: {
+      default: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      ":focus-visible": "0 0 0 1px var(--background), 0 0 0 3px var(--ring)",
+    },
+    outlineStyle: "none",
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  radioIndicator: {
+    inset: "-1px",
+    position: "absolute",
+    display: "flex",
+    width: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    height: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "9999px",
+  },
+});
 
 function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
   return (
     <RadioGroupPrimitive
-      className={cn("flex flex-col gap-3", className)}
+      className={cn(styles.radioGroup, className)}
       data-slot="radio-group"
       {...props}
     />
@@ -18,15 +55,12 @@ function RadioGroup({ className, ...props }: RadioGroupPrimitive.Props) {
 function Radio({ className, ...props }: RadioPrimitive.Root.Props) {
   return (
     <RadioPrimitive.Root
-      className={cn(
-        "relative inline-flex size-4.5 shrink-0 items-center justify-center rounded-full border border-input bg-background bg-clip-padding shadow-xs outline-none transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-full not-data-disabled:not-data-checked:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background aria-invalid:border-destructive/36 focus-visible:aria-invalid:border-destructive/64 focus-visible:aria-invalid:ring-destructive/48 data-disabled:opacity-64 sm:size-4 dark:not-data-checked:bg-input/32 dark:bg-clip-border dark:aria-invalid:ring-destructive/24 dark:not-data-disabled:not-data-checked:not-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/8%)] [[data-disabled],[data-checked],[aria-invalid]]:shadow-none",
-        className,
-      )}
+      className={cn(styles.radio, selectors.radio, className)}
       data-slot="radio"
       {...props}
     >
       <RadioPrimitive.Indicator
-        className="-inset-px absolute flex size-4.5 items-center justify-center rounded-full before:size-2 before:rounded-full before:bg-primary-foreground data-unchecked:hidden data-checked:bg-primary sm:size-4 sm:before:size-1.5"
+        className={cn(styles.radioIndicator, selectors.radioIndicator)}
         data-slot="radio-indicator"
       />
     </RadioPrimitive.Root>

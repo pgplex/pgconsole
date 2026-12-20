@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './QueryResults.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useMemo, useEffect, memo, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -20,6 +23,399 @@ import { useExecuteSQL } from '@/hooks/useQuery'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import { StagedChangesModal } from './StagedChangesModal'
 import { generateDeleteSQL, generateUpdateSQL, generateInsertSQL, type StagedChange } from '@/lib/staged-changes'
+
+const styles = stylex.create({
+  textMark: { backgroundColor: 'var(--color-yellow-200)', borderRadius: '0' },
+  pagination: { display: 'flex', alignItems: 'center', gap: '0.125rem' },
+  pageArrow: {
+    padding: '0.125rem',
+    borderRadius: '0',
+    color: 'var(--color-gray-400)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+    opacity: { default: null, ':disabled': 0.3 },
+    cursor: { default: null, ':disabled': 'not-allowed' },
+  },
+  chevronLeft: { width: '0.75rem', height: '0.75rem' },
+  ellipsis: { paddingInline: '0.25rem', color: 'var(--color-gray-400)' },
+  pageButton: {
+    minWidth: '20px',
+    height: '1.25rem',
+    paddingInline: '0.25rem',
+    borderRadius: '0',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+    transitionProperty:
+      'color, background-color, border-color, outline-color, text-decoration-color, fill, stroke',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+  },
+  currentPage: {
+    backgroundColor: 'var(--color-white)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-blue-500)',
+    color: 'var(--color-blue-600)',
+  },
+  otherPage: {
+    color: 'var(--color-gray-600)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+  },
+  resultPane: { height: '100%', display: 'flex', flexDirection: 'column' },
+  errorContainer: { flex: '1 1 0%', padding: '1rem', overflow: 'auto' },
+  errorBlock: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-red-600)',
+    whiteSpace: 'pre-wrap',
+  },
+  executedInBlock: {
+    height: '2rem',
+    paddingInline: '0.75rem',
+    display: 'flex',
+    alignItems: 'center',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+  },
+  tableScroller: { flex: '1 1 0%', overflow: 'auto' },
+  tableHeader: {
+    position: 'sticky',
+    top: '0',
+    zIndex: 10,
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+  },
+  columnHeader: {
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+    color: 'var(--color-gray-700)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    borderRightWidth: { default: '1px', ':last-child': '0' },
+    borderColor: 'var(--color-gray-200)',
+    textAlign: 'left',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.125rem',
+    cursor: 'pointer',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  truncated: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  arrowUp: { width: '0.75rem', height: '0.75rem', flexShrink: 0, color: 'var(--color-blue-600)' },
+  pinnedRows: {
+    position: 'sticky',
+    zIndex: 9,
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-300)',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+    marginBottom: '0.25rem',
+  },
+  pinnedRow: {
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-100)',
+    userSelect: 'none',
+  },
+  insertedRow: { backgroundColor: 'var(--color-green-100)' },
+  deletedRow: { backgroundColor: 'var(--color-red-100)', color: 'var(--color-gray-400)' },
+  updatedRow: { backgroundColor: 'var(--color-amber-100)' },
+  selectedRow: { backgroundColor: 'var(--color-blue-50)' },
+  idlePinnedRow: {
+    backgroundColor: {
+      default: 'var(--color-white)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
+    },
+  },
+  cell: {
+    position: 'relative',
+    paddingInline: '0.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    borderRightWidth: { default: '1px', ':last-child': '0' },
+    borderColor: 'var(--color-gray-100)',
+    cursor: 'pointer',
+  },
+  overriddenValue: { fontWeight: 500 },
+  defaultValue: { color: 'var(--color-gray-400)', fontStyle: 'italic' },
+  emptyValue: { color: 'var(--color-gray-300)', fontStyle: 'italic' },
+  expandJSONButton: {
+    position: 'absolute',
+    right: '0.25rem',
+    paddingInline: '0.375rem',
+    paddingBlock: '0.125rem',
+    borderRadius: '0',
+    backgroundColor: {
+      default: 'var(--color-white)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
+    },
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+    opacity: 0,
+    transitionProperty: 'opacity',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+  },
+  expand: { width: '0.75rem', height: '0.75rem', color: 'var(--color-gray-500)' },
+  expandText: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-500)' },
+  pinnedRowControls: {
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingRight: '0.5rem',
+  },
+  pin: { width: '0.75rem', height: '0.75rem', color: 'var(--color-blue-400)' },
+  virtualRow: {
+    position: 'absolute',
+    top: '0',
+    left: '0',
+    width: '100%',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-100)',
+    userSelect: 'none',
+  },
+  normalRow: {
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
+    },
+  },
+  rowTarget: { cursor: 'pointer' },
+  footer: {
+    flexShrink: 0,
+    height: '1.5rem',
+    paddingInline: '0.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+  },
+  footerControls: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
+  contextMenu: {
+    position: 'fixed',
+    zIndex: 50,
+    backgroundColor: 'var(--color-white)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    borderRadius: '0',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    paddingBlock: '0.25rem',
+    minWidth: '140px',
+  },
+  menuAction: {
+    width: '100%',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.375rem',
+    textAlign: 'left',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    display: 'flex',
+    alignItems: 'center',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  fill: { flex: '1 1 0%' },
+  spaceText: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-400)',
+    marginLeft: '0.75rem',
+  },
+  duplicateRowButton: {
+    width: '100%',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.375rem',
+    textAlign: 'left',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  discardButton: {
+    width: '100%',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.375rem',
+    textAlign: 'left',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-amber-600)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  spinner: { width: '1.25rem', height: '1.25rem', color: 'var(--color-gray-400)' },
+  hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
+  processId: { marginLeft: '0.5rem', color: 'var(--color-gray-400)' },
+  button3: {
+    color: 'var(--color-red-600)',
+    borderColor: {
+      default: 'var(--color-red-200)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-red-300)' },
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-red-50)' },
+    },
+  },
+  x: { width: '0.75rem', height: '0.75rem', marginRight: '0.25rem' },
+  executingContentBlock: {
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.75rem',
+  },
+  emptyResults: {
+    height: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-400)',
+  },
+  panel: { height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' },
+  executingContentBlock2: {
+    position: 'absolute',
+    inset: '0',
+    zIndex: 40,
+    backgroundColor: 'color-mix(in oklab, var(--color-white) 60%, transparent)',
+    backdropFilter: 'blur(1px)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.75rem',
+  },
+  stagedChanges: {
+    position: 'absolute',
+    top: '-0.75rem',
+    left: '50%',
+    translate: '-50% 0',
+    zIndex: 30,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    padding: '0.375rem',
+    backgroundColor: 'color-mix(in oklab, var(--color-white) 80%, transparent)',
+    backdropFilter: 'blur(8px)',
+    borderRadius: '0',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+    borderWidth: '1px',
+    borderColor: 'color-mix(in oklab, var(--color-gray-200) 50%, transparent)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+  },
+  discardButton2: {
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    color: {
+      default: 'var(--color-gray-600)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-900)' },
+    },
+    backgroundColor: {
+      default: 'var(--color-white)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-300)',
+    borderRadius: '0',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+  },
+  previewChangesButton: {
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    color: 'var(--primary-foreground)',
+    backgroundColor: {
+      default: 'var(--primary)',
+      '@media (hover: hover)': {
+        default: null,
+        ':hover': 'color-mix(in oklab, var(--primary) 80%, transparent)',
+      },
+    },
+    borderRadius: '0',
+    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+  },
+  statementCountText: {
+    paddingInline: '0.375rem',
+    paddingBlock: '0.125rem',
+    backgroundColor: 'color-mix(in oklab, var(--primary-foreground) 20%, transparent)',
+    color: 'var(--primary-foreground)',
+    borderRadius: '9999px',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+  },
+  toolbar: {
+    flexShrink: 0,
+    display: 'flex',
+    alignItems: 'center',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+    paddingBlock: '0.25rem',
+  },
+  errorText: { color: 'var(--color-red-500)' },
+  flexible: { flex: '1 1 0%', minWidth: '0' },
+  actions: { flexShrink: 0, paddingInline: '0.5rem', display: 'flex', alignItems: 'center' },
+  searchInput: { width: '10rem', marginRight: '0.5rem' },
+  content: { flex: '1 1 0%', minHeight: '0', position: 'relative' },
+  centered: {
+    height: '100%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.5rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-500)',
+  },
+  icon16: { width: '1rem', height: '1rem' },
+})
+
+function rowStyle(status: RowStatus | undefined, selected: boolean, idle: stylex.StaticStyles) {
+  if (status === 'staged-insert') return styles.insertedRow
+  if (status === 'staged-delete') return styles.deletedRow
+  if (status === 'staged-update') return styles.updatedRow
+  return selected ? styles.selectedRow : idle
+}
 
 function isJsonType(type: string): boolean {
   return type === 'json' || type === 'jsonb'
@@ -99,7 +495,7 @@ const HighlightedText = memo(function HighlightedText({
     <>
       {parts.map((part, i) =>
         part.highlight ? (
-          <mark key={i} className="bg-yellow-200 rounded-sm">
+          <mark key={i} {...stylex.props(styles.textMark)}>
             {part.text}
           </mark>
         ) : (
@@ -149,31 +545,27 @@ function Pagination({
   const pageNumbers = getPageNumbers(currentPage, totalPages)
 
   return (
-    <div className="flex items-center gap-0.5">
+    <div {...stylex.props(styles.pagination)}>
       {/* Previous button */}
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
-        className="p-0.5 rounded hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed text-gray-400"
+        {...stylex.props(styles.pageArrow)}
       >
-        <ChevronLeft className="w-3 h-3" />
+        <ChevronLeft {...stylex.props(styles.chevronLeft)} />
       </button>
 
       {/* Page numbers */}
       {pageNumbers.map((page, idx) =>
         page === 'ellipsis' ? (
-          <span key={`ellipsis-${idx}`} className="px-1 text-gray-400">
-            <MoreHorizontal className="w-3 h-3" />
+          <span key={`ellipsis-${idx}`} {...stylex.props(styles.ellipsis)}>
+            <MoreHorizontal {...stylex.props(styles.chevronLeft)} />
           </span>
         ) : (
           <button
             key={page}
             onClick={() => onPageChange(page)}
-            className={`min-w-[20px] h-5 px-1 rounded text-xs font-medium transition-colors ${
-              page === currentPage
-                ? 'bg-white border border-blue-500 text-blue-600'
-                : 'text-gray-600 hover:bg-accent'
-            }`}
+            className={cn(styles.pageButton, page === currentPage ? styles.currentPage : styles.otherPage)}
           >
             {page}
           </button>
@@ -184,9 +576,9 @@ function Pagination({
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
-        className="p-0.5 rounded hover:bg-accent disabled:opacity-30 disabled:cursor-not-allowed text-gray-400"
+        {...stylex.props(styles.pageArrow)}
       >
-        <ChevronRight className="w-3 h-3" />
+        <ChevronRight {...stylex.props(styles.chevronLeft)} />
       </button>
     </div>
   )
@@ -370,13 +762,13 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
       ? `${(result.executionTime / 1000).toFixed(1)}s`
       : `${result.executionTime}ms`
     return (
-      <div className="h-full flex flex-col">
-        <div className="flex-1 p-4 overflow-auto">
-          <div className="text-sm text-red-600 whitespace-pre-wrap">
+      <div {...stylex.props(styles.resultPane)}>
+        <div {...stylex.props(styles.errorContainer)}>
+          <div {...stylex.props(styles.errorBlock)}>
             {result.error}
           </div>
         </div>
-        <div className="h-8 px-3 flex items-center text-xs text-gray-500 border-t border-gray-200 bg-gray-50">
+        <div {...stylex.props(styles.executedInBlock)}>
           Executed in {time}
         </div>
       </div>
@@ -390,25 +782,25 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div {...stylex.props(styles.resultPane)}>
       {/* Scroll container with sticky header */}
-      <div ref={scrollRef} className="flex-1 overflow-auto">
+      <div ref={scrollRef} {...stylex.props(styles.tableScroller)}>
         {/* Sticky header row */}
         <div
-          className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50"
+          className={stylex.props(styles.tableHeader).className}
           style={{ display: 'grid', gridTemplateColumns: `${gridTemplateColumns} 1fr`, minWidth: totalGridWidth }}
         >
           {result.columns.map((col) => (
             <Tooltip key={col.name}>
               <TooltipTrigger
-                className="w-full px-2 py-1.5 text-xs font-medium text-gray-700 truncate border-r border-gray-200 last:border-r-0 text-left flex items-center gap-0.5 cursor-pointer hover:bg-gray-100"
+                {...stylex.props(styles.columnHeader)}
                 onClick={() => handleHeaderClick(col.name)}
               >
-                <span className="truncate">{col.name}</span>
+                <span {...stylex.props(styles.truncated)}>{col.name}</span>
                 {sort?.column === col.name && (
                   sort.direction === 'asc'
-                    ? <ArrowUp className="w-3 h-3 shrink-0 text-blue-600" />
-                    : <ArrowDown className="w-3 h-3 shrink-0 text-blue-600" />
+                    ? <ArrowUp {...stylex.props(styles.arrowUp)} />
+                    : <ArrowDown {...stylex.props(styles.arrowUp)} />
                 )}
               </TooltipTrigger>
               <TooltipContent side="bottom" sideOffset={4}>
@@ -423,7 +815,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
         {/* Pinned rows - sticky below header, duplicated from main grid */}
         {pinnedItems.length > 0 && (
           <div
-            className="sticky z-[9] border-b border-gray-300 shadow-[0_1px_3px_rgba(0,0,0,0.08)] mb-1"
+            className={stylex.props(styles.pinnedRows).className}
             style={{ top: HEADER_ROW_HEIGHT }}
           >
             {pinnedItems.map(({ row: pinnedRow, pos }) => {
@@ -432,17 +824,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
               const isSelected = selectedIndices.has(globalRowIndex) || selectedRowIndex === globalRowIndex
               const isStagedInsert = status === 'staged-insert'
 
-              const rowClassName = `group border-b border-gray-100 select-none ${
-                isStagedInsert
-                  ? 'bg-green-100'
-                  : status === 'staged-delete'
-                    ? 'bg-red-100 text-gray-400'
-                    : status === 'staged-update'
-                      ? 'bg-amber-100'
-                      : isSelected
-                        ? 'bg-blue-50'
-                        : 'bg-white hover:bg-gray-50'
-              }`
+              const rowClassName = stylex.props(styles.pinnedRow, rowStyle(status, isSelected, styles.idlePinnedRow)).className
 
               return (
                 <div
@@ -466,7 +848,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                     return (
                       <div
                         key={col.name}
-                        className={`group/cell relative px-2 flex items-center text-xs truncate border-r border-gray-100 last:border-r-0 cursor-pointer ${isOverridden ? 'font-medium' : ''}`}
+                        className={cn(styles.cell, selectors.cell, isOverridden && styles.overriddenValue)}
                         onClick={(e) => {
                           onRowSelect(globalRowIndex, e)
                           if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -478,25 +860,25 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                         }}
                       >
                         {isDefaultValue ? (
-                          <span className="text-gray-400 italic">DEFAULT</span>
+                          <span {...stylex.props(styles.defaultValue)}>DEFAULT</span>
                         ) : cellValue === null ? (
-                          <span className="text-gray-400 italic">null</span>
+                          <span {...stylex.props(styles.defaultValue)}>null</span>
                         ) : cellValue === '' ? (
-                          <span className="text-gray-300 italic">(empty)</span>
+                          <span {...stylex.props(styles.emptyValue)}>(empty)</span>
                         ) : (
                           <HighlightedText text={String(cellValue)} filter={filter} />
                         )}
                         {isJson && cellValue !== null && cellValue !== undefined && (
                           <button
-                            className="absolute right-1 px-1.5 py-0.5 rounded bg-white border border-gray-200 shadow-sm opacity-0 group-hover/cell:opacity-100 hover:bg-gray-50 transition-opacity flex items-center gap-1"
+                            className={cn(styles.expandJSONButton, selectors.expandJSONButton)}
                             onClick={(e) => {
                               e.stopPropagation()
                               onExpandJson(cellValue, col.name, globalRowIndex)
                             }}
                             title="Expand JSON"
                           >
-                            <Expand className="w-3 h-3 text-gray-500" />
-                            <span className="text-xs text-gray-500">Expand</span>
+                            <Expand {...stylex.props(styles.expand)} />
+                            <span {...stylex.props(styles.expandText)}>Expand</span>
                           </button>
                         )}
                       </div>
@@ -504,7 +886,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                   })}
                   {/* Filler cell with pin indicator */}
                   <div
-                    className="cursor-pointer flex items-center justify-end pr-2"
+                    {...stylex.props(styles.pinnedRowControls)}
                     onClick={(e) => {
                       onRowSelect(globalRowIndex, e)
                       if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -512,7 +894,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                       }
                     }}
                   >
-                    <Pin className="w-3 h-3 text-blue-400" />
+                    <Pin {...stylex.props(styles.pin)} />
                   </div>
                 </div>
               )
@@ -535,17 +917,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
             const isSelected = selectedIndices.has(globalRowIndex) || selectedRowIndex === globalRowIndex
             const isStagedInsert = status === 'staged-insert'
 
-            const rowClassName = `group absolute top-0 left-0 w-full border-b border-gray-100 select-none ${
-              isStagedInsert
-                ? 'bg-green-100'
-                : status === 'staged-delete'
-                  ? 'bg-red-100 text-gray-400'
-                  : status === 'staged-update'
-                    ? 'bg-amber-100'
-                    : isSelected
-                      ? 'bg-blue-50'
-                      : 'hover:bg-gray-50'
-            }`
+            const rowClassName = stylex.props(styles.virtualRow, rowStyle(status, isSelected, styles.normalRow)).className
 
             return (
               <div
@@ -569,7 +941,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                   return (
                     <div
                       key={col.name}
-                      className={`group/cell relative px-2 flex items-center text-xs truncate border-r border-gray-100 last:border-r-0 cursor-pointer ${isOverridden ? 'font-medium' : ''}`}
+                      className={cn(styles.cell, selectors.cell, isOverridden && styles.overriddenValue)}
                       onClick={(e) => {
                         onRowSelect(globalRowIndex, e)
                         // Regular click also opens detail panel
@@ -582,25 +954,25 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                       }}
                     >
                       {isDefaultValue ? (
-                        <span className="text-gray-400 italic">DEFAULT</span>
+                        <span {...stylex.props(styles.defaultValue)}>DEFAULT</span>
                       ) : cellValue === null ? (
-                        <span className="text-gray-400 italic">null</span>
+                        <span {...stylex.props(styles.defaultValue)}>null</span>
                       ) : cellValue === '' ? (
-                        <span className="text-gray-300 italic">(empty)</span>
+                        <span {...stylex.props(styles.emptyValue)}>(empty)</span>
                       ) : (
                         <HighlightedText text={String(cellValue)} filter={filter} />
                       )}
                       {isJson && cellValue !== null && cellValue !== undefined && (
                         <button
-                          className="absolute right-1 px-1.5 py-0.5 rounded bg-white border border-gray-200 shadow-sm opacity-0 group-hover/cell:opacity-100 hover:bg-gray-50 transition-opacity flex items-center gap-1"
+                          className={cn(styles.expandJSONButton, selectors.expandJSONButton)}
                           onClick={(e) => {
                             e.stopPropagation()
                             onExpandJson(cellValue, col.name, globalRowIndex)
                           }}
                           title="Expand JSON"
                         >
-                          <Expand className="w-3 h-3 text-gray-500" />
-                          <span className="text-xs text-gray-500">Expand</span>
+                          <Expand {...stylex.props(styles.expand)} />
+                          <span {...stylex.props(styles.expandText)}>Expand</span>
                         </button>
                       )}
                     </div>
@@ -608,7 +980,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
                 })}
                 {/* Filler cell for remaining row width - makes entire row clickable */}
                 <div
-                  className="cursor-pointer"
+                  {...stylex.props(styles.rowTarget)}
                   onClick={(e) => {
                     onRowSelect(globalRowIndex, e)
                     if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
@@ -623,22 +995,22 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
       </div>
 
       {/* Footer: Status bar with pagination */}
-      <div className="shrink-0 h-6 px-2 flex items-center justify-between border-t border-gray-200 bg-gray-50">
+      <div {...stylex.props(styles.footer)}>
         {/* Left: Execution time */}
-        <div className="text-xs text-gray-500">
+        <div {...stylex.props(styles.expandText)}>
           Executed in {result.executionTime >= 1000
             ? `${(result.executionTime / 1000).toFixed(1)}s`
             : `${result.executionTime}ms`}
         </div>
 
         {/* Right: Row count + Pagination */}
-        <div className="flex items-center gap-3">
+        <div {...stylex.props(styles.footerControls)}>
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
             onPageChange={handlePageChange}
           />
-          <span className="text-xs text-gray-500">
+          <span {...stylex.props(styles.expandText)}>
             {pinnedItems.length > 0 && `${pinnedItems.length} pinned · `}
             {isFiltered
               ? `${normalRowCount.toLocaleString()} of ${result.rows.length.toLocaleString()} rows`
@@ -650,32 +1022,32 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
       {/* Context menu */}
       {contextMenu && (
         <div
-          className="fixed z-50 bg-white border border-gray-200 rounded-md shadow-lg py-1 min-w-[140px]"
+          className={stylex.props(styles.contextMenu).className}
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
           {/* Pin/Unpin option */}
           {allDisplayRows[contextMenu.rowIndex - 1]?.pinned ? (
             <button
-              className="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100 flex items-center"
+              {...stylex.props(styles.menuAction)}
               onClick={handleUnpinFromContextMenu}
             >
-              <span className="flex-1">Unpin {selectedIndices.size > 1 ? `${selectedIndices.size} rows` : 'row'}</span>
-              <span className="text-xs text-gray-400 ml-3">Space</span>
+              <span {...stylex.props(styles.fill)}>Unpin {selectedIndices.size > 1 ? `${selectedIndices.size} rows` : 'row'}</span>
+              <span {...stylex.props(styles.spaceText)}>Space</span>
             </button>
           ) : (
             <button
-              className="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100 flex items-center"
+              {...stylex.props(styles.menuAction)}
               onClick={handlePinFromContextMenu}
             >
-              <span className="flex-1">Pin {selectedIndices.size > 1 ? `${selectedIndices.size} rows` : 'row'}</span>
-              <span className="text-xs text-gray-400 ml-3">Space</span>
+              <span {...stylex.props(styles.fill)}>Pin {selectedIndices.size > 1 ? `${selectedIndices.size} rows` : 'row'}</span>
+              <span {...stylex.props(styles.spaceText)}>Space</span>
             </button>
           )}
 
           {/* Duplicate option - only for single normal rows with write permission */}
           {hasWrite && selectedIndices.size === 1 && contextMenu.rowStatus === 'normal' && (
             <button
-              className="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100"
+              {...stylex.props(styles.duplicateRowButton)}
               onClick={handleDuplicateFromContextMenu}
             >
               Duplicate row
@@ -685,7 +1057,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
           {/* Delete option - only for normal rows with write permission */}
           {hasWrite && contextMenu.rowStatus === 'normal' && (
             <button
-              className="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100"
+              {...stylex.props(styles.duplicateRowButton)}
               onClick={handleDeleteFromContextMenu}
             >
               Delete {selectedIndices.size > 1 ? `${selectedIndices.size} rows` : 'row'}
@@ -695,7 +1067,7 @@ function ResultContent({ result, filter, allDisplayRows, displayRows, canonicalI
           {/* Discard option - only for staged rows (user already had write permission to stage) */}
           {contextMenu.rowStatus !== 'normal' && (
             <button
-              className="w-full px-3 py-1.5 text-left text-sm hover:bg-gray-100 text-amber-600"
+              {...stylex.props(styles.discardButton)}
               onClick={handleDiscardFromContextMenu}
             >
               Discard {selectedIndices.size > 1 ? `${selectedIndices.size} changes` : 'change'}
@@ -1348,10 +1720,10 @@ export function QueryResults({
 
   const executingContent = isExecuting && (
     <>
-      <Spinner className="w-5 h-5 text-gray-400" />
-      <div className="text-sm text-gray-500">
+      <Spinner {...stylex.props(styles.spinner)} />
+      <div {...stylex.props(styles.hint)}>
         Executing query...{elapsedTime >= 1 && ` (${elapsedTime.toFixed(1)}s)`}
-        {executingPid && <span className="ml-2 text-gray-400">PID {executingPid}</span>}
+        {executingPid && <span {...stylex.props(styles.processId)}>PID {executingPid}</span>}
       </div>
       {elapsedTime >= 1 && onCancelQuery && (
         <Button
@@ -1359,9 +1731,9 @@ export function QueryResults({
           size="sm"
           onClick={onCancelQuery}
           disabled={isCancelling}
-          className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+          xstyle={styles.button3}
         >
-          <X className="w-3 h-3 mr-1" />
+          <X {...stylex.props(styles.x)} />
           {isCancelling ? 'Cancelling...' : cancelFailed ? 'Retry cancellation' : 'Cancel'}
         </Button>
       )}
@@ -1370,7 +1742,7 @@ export function QueryResults({
 
   if (isExecuting && resultTabs.length === 0) {
     return (
-      <div className="h-full flex flex-col items-center justify-center gap-3">
+      <div {...stylex.props(styles.executingContentBlock)}>
         {executingContent}
       </div>
     )
@@ -1379,7 +1751,7 @@ export function QueryResults({
   if (!isExecuting && resultTabs.length === 0) {
     const isMac = navigator.platform.includes('Mac')
     return (
-      <div className="h-full flex items-center justify-center text-sm text-gray-400">
+      <div {...stylex.props(styles.emptyResults)}>
         Run a query to see results ({isMac ? '⌘' : 'Ctrl'} + Enter)
       </div>
     )
@@ -1387,53 +1759,53 @@ export function QueryResults({
 
   return (
     <div
-      className="h-full flex flex-col relative"
+      {...stylex.props(styles.panel)}
       onCopyCapture={onCopyCapture}
       onCutCapture={onCutCapture}
     >
       {isExecuting && (
-        <div className="absolute inset-0 z-40 bg-white/60 backdrop-blur-[1px] flex flex-col items-center justify-center gap-3">
+        <div {...stylex.props(styles.executingContentBlock2)}>
           {executingContent}
         </div>
       )}
       {/* Staged changes buttons - above tabs */}
       {hasStagedChanges && !isCommitting && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 p-1.5 bg-white/80 backdrop-blur-sm rounded-lg shadow-sm border border-gray-200/50 text-xs">
+        <div {...stylex.props(styles.stagedChanges)}>
           <button
-            className="px-2 py-1 text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-100 border border-gray-300 rounded shadow-sm"
+            {...stylex.props(styles.discardButton2)}
             onClick={handleDiscardAll}
           >
             Discard
           </button>
           <button
-            className="px-2 py-1 text-primary-foreground bg-primary hover:bg-primary/80 rounded shadow-sm flex items-center gap-1.5"
+            {...stylex.props(styles.previewChangesButton)}
             onClick={() => setPreviewModalOpen(true)}
           >
             Preview changes
-            <span className="px-1.5 py-0.5 bg-primary-foreground/20 text-primary-foreground rounded-full text-xs font-medium">
+            <span {...stylex.props(styles.statementCountText)}>
               {statementCount}
             </span>
           </button>
         </div>
       )}
-      <div className="shrink-0 flex items-center border-b border-gray-200 bg-gray-50 py-1">
+      <div {...stylex.props(styles.toolbar)}>
         <TabBar
           tabs={resultTabs.map((rt) => ({
             id: rt.id,
             label: rt.title,
-            className: rt.result.error ? 'text-red-500' : undefined,
+            xstyle: rt.result.error ? styles.errorText : undefined,
           }))}
           activeTabId={activeResultTabId}
           onTabSelect={onResultTabChange}
-          className="flex-1 min-w-0"
+          xstyle={styles.flexible}
         />
-        <div className="shrink-0 px-2 flex items-center">
+        <div {...stylex.props(styles.actions)}>
           <SearchInput
             value={filterInput}
             onChange={(e) => setFilterInput(e.target.value)}
             onClear={() => setFilterInput('')}
             size="sm"
-            className="w-40 mr-2"
+            {...stylex.props(styles.searchInput)}
           />
           {hasWrite && !isExplainResult && (
             <Button
@@ -1443,7 +1815,7 @@ export function QueryResults({
               disabled={!activeResult || !!activeResult.result.error}
               title="Add row"
             >
-              <Plus className="w-4 h-4" />
+              <Plus />
             </Button>
           )}
           {copyResult && (
@@ -1454,7 +1826,7 @@ export function QueryResults({
               disabled={!activeResult || !!activeResult.result.error || activeResult.result.rows.length === 0}
               title="Copy as Markdown table"
             >
-              <Clipboard className="w-4 h-4" />
+              <Clipboard />
             </Button>
           )}
           {hasExport && (
@@ -1467,7 +1839,7 @@ export function QueryResults({
                     disabled={!activeResult || !!activeResult.result.error || activeResult.result.rows.length === 0}
                     title="Export results"
                   >
-                    <Download className="w-4 h-4" />
+                    <Download />
                   </Button>
                 }
               />
@@ -1482,10 +1854,10 @@ export function QueryResults({
           )}
         </div>
       </div>
-      <div className="flex-1 min-h-0 relative">
+      <div {...stylex.props(styles.content)}>
         {isCommitting ? (
-          <div className="h-full flex items-center justify-center gap-2 text-sm text-gray-500">
-            <Spinner className="size-4" /> Saving changes…
+          <div {...stylex.props(styles.centered)}>
+            <Spinner {...stylex.props(styles.icon16)} /> Saving changes…
           </div>
         ) : activeResult && (
           <ResultContent

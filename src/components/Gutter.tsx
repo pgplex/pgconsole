@@ -1,7 +1,23 @@
+import * as stylex from '@stylexjs/stylex'
 import { Home, Settings, type LucideIcon } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Button } from './ui/button'
 import { useMemo } from 'react'
+
+const styles = stylex.create({
+  column: {
+    width: '3rem',
+    backgroundColor: 'var(--color-gray-100)',
+    borderRightWidth: '1px',
+    borderColor: 'var(--color-gray-300)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    paddingBlock: '0.5rem',
+    gap: '0.25rem',
+  },
+  column2: { display: 'flex', flexDirection: 'column', gap: '0.25rem' },
+})
 
 export type GutterItem = 'home' | 'settings'
 
@@ -62,9 +78,9 @@ export default function Gutter({ activeItem, onItemClick }: GutterProps) {
   }
 
   return (
-    <div className="w-12 bg-gray-100 border-r border-gray-300 flex flex-col items-center py-2 gap-1">
+    <div {...stylex.props(styles.column)}>
       {/* Context-specific icons */}
-      <div className="flex flex-col gap-1">
+      <div {...stylex.props(styles.column2)}>
         {gutterIcons.map(renderButton)}
       </div>
     </div>

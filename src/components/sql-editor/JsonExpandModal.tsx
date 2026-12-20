@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
 import type { CopyResult } from '@/lib/result-clipboard'
 import { Copy, Check, X } from 'lucide-react'
 import { useState, useCallback, useMemo, useRef } from 'react'
@@ -8,6 +10,55 @@ import { EditorView, keymap } from '@codemirror/view'
 import { json } from '@codemirror/lang-json'
 import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+
+const styles = stylex.create({
+  popup: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: '42rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+  },
+  row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  columnNameTitle: { fontSize: '1rem', lineHeight: 1.5, fontWeight: 500 },
+  copyToClipboardButton: {
+    padding: '0.25rem',
+    borderRadius: '0',
+    color: {
+      default: 'var(--color-gray-400)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-600)' },
+    },
+    transitionProperty:
+      'color, background-color, border-color, outline-color, text-decoration-color, fill, stroke',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  check: { width: '1rem', height: '1rem', color: 'var(--color-green-500)' },
+  copy: { width: '1rem', height: '1rem' },
+  content: { paddingInline: '1rem' },
+  scrollRegion: {
+    backgroundColor: 'var(--color-gray-50)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    borderRadius: '0',
+    height: '60vh',
+    overflow: 'auto',
+  },
+  row3: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: '0.5rem',
+    padding: '1rem',
+    paddingTop: '0.5rem',
+  },
+})
 
 const editorTheme = EditorView.theme({
   '&': {
@@ -103,36 +154,36 @@ export function JsonExpandModal({ copyResult, open, onClose, value, columnName, 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(open) => !open && onClose()}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/10" />
-        <DialogPrimitive.Viewport className="fixed inset-0 z-50 grid place-items-center p-4">
-          <DialogPrimitive.Popup className="relative w-full max-w-2xl rounded-2xl border bg-white shadow-lg">
-            <div className="flex items-center justify-between p-4 pb-2">
-              <div className="flex items-center gap-2">
-                <DialogPrimitive.Title className="text-base font-medium">{columnName}</DialogPrimitive.Title>
+        <DialogPrimitive.Backdrop {...stylex.props(shared.modalBackdrop)} />
+        <DialogPrimitive.Viewport {...stylex.props(shared.modalViewport)}>
+          <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
+            <div {...stylex.props(shared.modalHeading)}>
+              <div {...stylex.props(styles.row2)}>
+                <DialogPrimitive.Title {...stylex.props(styles.columnNameTitle)}>{columnName}</DialogPrimitive.Title>
                 {copyResult && (
                   <button
                     onClick={handleCopy}
-                    className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                    {...stylex.props(styles.copyToClipboardButton)}
                     title="Copy to clipboard"
                   >
-                    {copied ? <Check className="w-4 h-4 text-green-500" /> : <Copy className="w-4 h-4" />}
+                    {copied ? <Check {...stylex.props(styles.check)} /> : <Copy {...stylex.props(styles.copy)} />}
                   </button>
                 )}
               </div>
               <button
                 onClick={onClose}
-                className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+                {...stylex.props(styles.copyToClipboardButton)}
               >
-                <X className="w-4 h-4" />
+                <X {...stylex.props(styles.copy)} />
               </button>
             </div>
-            <div className="px-4">
+            <div {...stylex.props(styles.content)}>
               <div
                 ref={initEditor}
-                className="bg-gray-50 border border-gray-200 rounded-lg h-[60vh] overflow-auto"
+                {...stylex.props(styles.scrollRegion)}
               />
             </div>
-            <div className="flex items-center justify-end gap-2 p-4 pt-2">
+            <div {...stylex.props(styles.row3)}>
               <Button variant="ghost" size="sm" onClick={onClose}>
                 Cancel
               </Button>

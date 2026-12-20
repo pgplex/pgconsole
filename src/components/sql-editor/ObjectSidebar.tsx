@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './ObjectSidebar.module.css'
+import { cn } from '@/lib/utils'
 import { DatabaseSelector } from './DatabaseSelector'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
@@ -11,6 +14,53 @@ import { Button } from '../ui/button'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
 import { useMaterializedViews, useFunctions, useProcedures, useRefreshSchemaCache, invalidateSchemaQueries, connectionKeys } from '../../hooks/useQuery'
 import type { SelectedObject } from './SQLEditorLayout'
+
+const styles = stylex.create({
+  scrollRegion: {
+    minHeight: '0',
+    display: 'flex',
+    flex: '1 1 0%',
+    flexDirection: 'column',
+    overflowY: 'auto',
+  },
+  sections: { paddingInline: '0.5rem', paddingTop: '0.5rem' },
+  alertP: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--destructive)' },
+  row: { display: 'flex', gap: '0.25rem', alignItems: 'center' },
+  fixedSize: { flexShrink: 0 },
+
+  spinning: { animation: 'spin 1s linear infinite' },
+  sQLButton: { flexShrink: 0, fontFamily: 'var(--font-mono)', fontWeight: 600 },
+  error: {
+    flex: '1 1 0%',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'var(--color-red-500)',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    paddingInline: '1rem',
+    textAlign: 'center',
+    gap: '0.5rem',
+  },
+  errorMessageBlock: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-600)',
+    maxWidth: '100%',
+    overflowWrap: 'break-word',
+  },
+  retryHint: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-500)' },
+  centered: {
+    flex: '1 1 0%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: 'var(--color-gray-500)',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+  },
+})
 
 interface ObjectSidebarProps {
   target: DatabaseTarget
@@ -90,11 +140,11 @@ export function ObjectSidebar({
   }
 
   return (
-    <div className="min-h-0 flex flex-1 flex-col overflow-y-auto">
-      <div className="px-2 pt-2 space-y-2">
+    <div {...stylex.props(styles.scrollRegion)}>
+      <div className={cn(styles.sections, selectors.sections)}>
         {databases?.data && <DatabaseSelector target={target} databases={databases.data} />}
-        {databases?.error && <p role="alert" className="text-xs text-destructive">{databases.error.message}</p>}
-        <div className="flex gap-1 items-center">
+        {databases?.error && <p role="alert" {...stylex.props(styles.alertP)}>{databases.error.message}</p>}
+        <div {...stylex.props(styles.row)}>
           <SchemaSelector
             value={selectedSchema || ''}
             onChange={onSchemaChange}
@@ -107,12 +157,12 @@ export function ObjectSidebar({
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="shrink-0"
+                  xstyle={styles.fixedSize}
                   aria-label="Refresh"
                   onClick={handleRefresh}
                   disabled={isRefreshing}
                 >
-                  <RefreshCw className={`h-2 w-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={cn(isRefreshing && styles.spinning)} />
                 </Button>
               }
             />
@@ -127,7 +177,7 @@ export function ObjectSidebar({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="shrink-0 font-mono font-semibold"
+                    xstyle={styles.sQLButton}
                     onClick={() => onNewQuery()}
                   >
                     SQL
@@ -148,15 +198,15 @@ export function ObjectSidebar({
         />
       </div>
       {hasError ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-red-500 text-sm px-4 text-center gap-2">
+        <div {...stylex.props(styles.error)}>
           <div>Failed to load schema</div>
           {errorMessage && (
-            <div className="text-xs text-gray-600 max-w-full break-words">{errorMessage}</div>
+            <div {...stylex.props(styles.errorMessageBlock)}>{errorMessage}</div>
           )}
-          <div className="text-xs text-gray-500">Use the refresh button above to retry</div>
+          <div {...stylex.props(styles.retryHint)}>Use the refresh button above to retry</div>
         </div>
       ) : isLoading ? (
-        <div className="flex-1 flex items-center justify-center text-gray-500 text-sm">
+        <div {...stylex.props(styles.centered)}>
           Loading...
         </div>
       ) : (

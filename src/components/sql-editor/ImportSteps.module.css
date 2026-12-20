@@ -1,0 +1,38 @@
+.formatButton[aria-pressed="true"] {
+  border-color: var(--primary);
+  background-color: var(--color-blue-50);
+  color: var(--primary);
+}
+
+.table th {
+  background-color: color-mix(in oklab, var(--muted) 50%, transparent);
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.table tr + tr {
+  border-top-width: 1px;
+}
+.table tr > * {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 0.625rem;
+  padding-block: 0.5rem;
+}
+.table tr > * + * {
+  border-left-width: 1px;
+}
+
+:where(.summary > :not(:last-child)) {
+  margin-block-end: 0.25rem;
+}
+
+:where(.statusBlock > :not(:last-child)) {
+  margin-block-end: 0.25rem;
+}
+
+:where(.mappingTable > :not(:last-child)) {
+  border-top-width: 0;
+  border-bottom-width: 1px;
+}

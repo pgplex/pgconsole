@@ -1,0 +1,24 @@
+.scrollAreaViewportScrollbarGutter[data-has-overflow-y] {
+  padding-inline-end: 0.625rem;
+}
+.scrollAreaViewportScrollbarGutter[data-has-overflow-x] {
+  padding-bottom: 0.625rem;
+}
+
+.scrollAreaScrollbar[data-orientation="horizontal"] {
+  height: 0.375rem;
+  flex-direction: column;
+}
+.scrollAreaScrollbar[data-orientation="vertical"] {
+  width: 0.375rem;
+}
+.scrollAreaScrollbar[data-hovering] {
+  opacity: 1;
+  transition-delay: 0ms;
+  transition-duration: 100ms;
+}
+.scrollAreaScrollbar[data-scrolling] {
+  opacity: 1;
+  transition-delay: 0ms;
+  transition-duration: 100ms;
+}

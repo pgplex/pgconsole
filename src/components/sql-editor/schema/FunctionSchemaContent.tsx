@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import selectors from './FunctionSchemaContent.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
 import { Pencil, Clipboard, Check, Sparkles } from 'lucide-react'
@@ -14,6 +18,62 @@ import { parseFunctionArguments } from '@/lib/sql/parse-function-args'
 import { InfoItem, getKindLabel, SQLDefinition } from './shared'
 import { aiClient } from '@/lib/connect-client'
 import type { ObjectType } from '../ObjectTree'
+
+const styles = stylex.create({
+  scrollArea: { height: '100%' },
+  content: { padding: '1rem' },
+  hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
+  wideField: { padding: '1rem' },
+  row: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' },
+  nameH1: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  argumentsH2: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 500,
+    color: 'var(--color-gray-700)',
+    marginBottom: '0.5rem',
+  },
+  row2: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: '0.75rem',
+    rowGap: '0.25rem',
+  },
+  row3: { display: 'inline-flex', alignItems: 'center', gap: '0.25rem' },
+  caption: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  displayNameButton: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: {
+      default: 'var(--color-blue-600)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-800)' },
+    },
+    textDecorationLine: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+  },
+  row4: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' },
+  compactRow: { display: 'flex', alignItems: 'center', gap: '0.25rem' },
+  definitionH2: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 500,
+    color: 'var(--color-gray-700)',
+  },
+  check: { width: '0.875rem', height: '0.875rem', color: 'var(--color-green-600)' },
+  clipboard: { width: '0.875rem', height: '0.875rem', color: 'var(--color-gray-500)' },
+  sparkles: { width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' },
+  commentH2: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 500,
+    color: 'var(--color-gray-700)',
+    marginBottom: '0.25rem',
+  },
+  commentBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-600)' },
+})
 
 interface FunctionSchemaContentProps {
   target: DatabaseTarget
@@ -77,25 +137,25 @@ export function FunctionSchemaContent({
 
   if (isLoading) {
     return (
-      <ScrollArea className="h-full">
-        <div className="p-4">
-          <div className="text-sm text-gray-500">Loading...</div>
+      <ScrollArea xstyle={styles.scrollArea}>
+        <div {...stylex.props(styles.content)}>
+          <div {...stylex.props(styles.hint)}>Loading...</div>
         </div>
       </ScrollArea>
     )
   }
 
   return (
-    <ScrollArea className="h-full">
-      <div className="p-4 space-y-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          <h1 className="text-lg font-semibold">{name}</h1>
+    <ScrollArea xstyle={styles.scrollArea}>
+      <div className={cn(styles.wideField, selectors.wideField)}>
+        <div {...stylex.props(styles.row)}>
+          <h1 {...stylex.props(styles.nameH1)}>{name}</h1>
           <Badge variant="secondary">{schema}</Badge>
           <Badge variant="muted">{getKindLabel(objectType)}</Badge>
         </div>
 
         {functionInfo && (
-          <section className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <section {...stylex.props(shared.schemaDetails)}>
             <InfoItem label="Owner" value={functionInfo.owner} />
             <InfoItem label="Language" value={functionInfo.language} />
             {functionInfo.returnType && (
@@ -107,28 +167,28 @@ export function FunctionSchemaContent({
 
         {functionInfo && (
           <section>
-            <h2 className="text-sm font-medium text-gray-700 mb-2">Arguments</h2>
+            <h2 {...stylex.props(styles.argumentsH2)}>Arguments</h2>
             <FunctionArgumentList arguments={parsedArgs} />
           </section>
         )}
 
         {dependencies && dependencies.length > 0 && (
           <section>
-            <h2 className="text-sm font-medium text-gray-700 mb-2">Dependencies</h2>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 {...stylex.props(styles.argumentsH2)}>Dependencies</h2>
+            <div {...stylex.props(styles.row2)}>
               {dependencies.map((dep, idx) => {
                 const displayName = dep.arguments
                   ? `${dep.schema}.${dep.name}(${dep.arguments})`
                   : `${dep.schema}.${dep.name}`
                 return (
-                  <span key={idx} className="inline-flex items-center gap-1">
-                    <Badge variant="outline" className="text-xs">
+                  <span key={idx} {...stylex.props(styles.row3)}>
+                    <Badge variant="outline" xstyle={styles.caption}>
                       {dep.type.replace('_', ' ')}
                     </Badge>
                     <button
                       type="button"
                       onClick={() => onViewSchema?.(dep.schema, dep.name, dep.type as ObjectType, dep.arguments || undefined)}
-                      className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                      {...stylex.props(styles.displayNameButton)}
                     >
                       {displayName}
                     </button>
@@ -141,18 +201,18 @@ export function FunctionSchemaContent({
 
         {functionInfo?.definition && (
           <section>
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-1">
-                <h2 className="text-sm font-medium text-gray-700">Definition</h2>
+            <div {...stylex.props(styles.row4)}>
+              <div {...stylex.props(styles.compactRow)}>
+                <h2 {...stylex.props(styles.definitionH2)}>Definition</h2>
                 <Button variant="ghost" size="xs" onClick={handleCopyDefinition}>
                   {copied ? (
-                    <Check className="w-3.5 h-3.5 text-green-600" />
+                    <Check {...stylex.props(styles.check)} />
                   ) : (
-                    <Clipboard className="w-3.5 h-3.5 text-gray-500" />
+                    <Clipboard {...stylex.props(styles.clipboard)} />
                   )}
                 </Button>
               </div>
-              <div className="flex items-center gap-1">
+              <div {...stylex.props(styles.compactRow)}>
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -164,7 +224,7 @@ export function FunctionSchemaContent({
                       />
                     }
                   >
-                    <Sparkles className="w-3.5 h-3.5 mr-1" />
+                    <Sparkles {...stylex.props(styles.sparkles)} />
                     Explain
                   </TooltipTrigger>
                   {!hasAIProvider && (
@@ -175,7 +235,7 @@ export function FunctionSchemaContent({
                 </Tooltip>
                 {hasDdl && (
                   <Button variant="outline" size="xs" onClick={() => setShowEditModal(true)}>
-                    <Pencil className="w-3.5 h-3.5 mr-1" />
+                    <Pencil {...stylex.props(styles.sparkles)} />
                     Edit
                   </Button>
                 )}
@@ -187,8 +247,8 @@ export function FunctionSchemaContent({
 
         {functionInfo?.comment && (
           <section>
-            <h2 className="text-sm font-medium text-gray-700 mb-1">Comment</h2>
-            <div className="text-sm text-gray-600">{functionInfo.comment}</div>
+            <h2 {...stylex.props(styles.commentH2)}>Comment</h2>
+            <div {...stylex.props(styles.commentBlock)}>{functionInfo.comment}</div>
           </section>
         )}
       </div>

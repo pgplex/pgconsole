@@ -1,4 +1,7 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./toast.module.css";
+import { cn } from "@/lib/utils";
 
 import { Toast } from "@base-ui/react/toast";
 import {
@@ -10,8 +13,116 @@ import {
   XIcon,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+
+const styles = stylex.create({
+  toastViewport: {
+    position: "fixed",
+    zIndex: 100,
+    marginInline: "auto",
+    display: "flex",
+    width: "calc(100% - var(--toast-inset) * 2)",
+    maxWidth: "22.5rem",
+    "--toast-inset": { default: "1rem", "@media (width >= 40rem)": "2rem" },
+  },
+  root: {
+    position: "absolute",
+    zIndex: "calc(9999 - var(--toast-index))",
+    height: "var(--toast-calc-height)",
+    width: "100%",
+    userSelect: "none",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    color: "var(--popover-foreground)",
+    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    transition: "transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,height .15s",
+
+    "--toast-calc-height": "var(--toast-frontmost-height,var(--toast-height))",
+    "--toast-gap": "0.75rem",
+    "--toast-peek": "0.75rem",
+    "--toast-scale": "calc(max(0, 1 - (var(--toast-index) * .1)))",
+    "--toast-shrink": "calc(1 - var(--toast-scale))",
+  },
+  toastClose: {
+    position: "absolute",
+    top: "0.5rem",
+    right: "0.5rem",
+    borderRadius: "0",
+    padding: "0.125rem",
+    color: {
+      default: "var(--muted-foreground)",
+      "@media (hover: hover)": { default: null, ":hover": "var(--foreground)" },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    backgroundColor: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "var(--muted)" },
+    },
+  },
+  xIcon: { height: "0.875rem", width: "0.875rem" },
+  content: {
+    pointerEvents: "auto",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.375rem",
+    overflow: "hidden",
+    paddingLeft: "0.875rem",
+    paddingRight: "2rem",
+    paddingBlock: "0.75rem",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+    transitionProperty: "opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "250ms",
+  },
+  message: { display: "flex", gap: "0.5rem" },
+  column: { display: "flex", flexDirection: "column", gap: "0.125rem" },
+  medium: { fontWeight: 500 },
+  muted: { color: "var(--muted-foreground)" },
+  toastViewportAnchored: { outlineStyle: "none" },
+  toastPositioner: { zIndex: 100, maxWidth: "min(16rem, var(--available-width))" },
+  toastPopup: {
+    position: "relative",
+    textWrap: "balance",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    color: "var(--popover-foreground)",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+    transitionProperty: "scale,opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  tooltip: {
+    borderRadius: "0",
+    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+  },
+  popup: {
+    borderRadius: "0",
+    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+  },
+  compactContent: { pointerEvents: "auto", paddingInline: "0.5rem", paddingBlock: "0.25rem" },
+  anchoredContent: {
+    pointerEvents: "auto",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: "0.375rem",
+    overflow: "hidden",
+    paddingLeft: "0.875rem",
+    paddingRight: "2rem",
+    paddingBlock: "0.75rem",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+  },
+});
 
 const toastManager = Toast.createToastManager();
 const anchoredToastManager = Toast.createToastManager();
@@ -36,11 +147,7 @@ interface ToastProviderProps extends Toast.Provider.Props {
   position?: ToastPosition;
 }
 
-function ToastProvider({
-  children,
-  position = "bottom-right",
-  ...props
-}: ToastProviderProps) {
+function ToastProvider({ children, position = "bottom-right", ...props }: ToastProviderProps) {
   return (
     <Toast.Provider toastManager={toastManager} {...props}>
       {children}
@@ -56,67 +163,16 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
   return (
     <Toast.Portal data-slot="toast-portal">
       <Toast.Viewport
-        className={cn(
-          "fixed z-[100] mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-90 [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
-          // Vertical positioning
-          "data-[position*=top]:top-(--toast-inset)",
-          "data-[position*=bottom]:bottom-(--toast-inset)",
-          // Horizontal positioning
-          "data-[position*=left]:left-(--toast-inset)",
-          "data-[position*=right]:right-(--toast-inset)",
-          "data-[position*=center]:-translate-x-1/2 data-[position*=center]:left-1/2",
-        )}
+        className={cn(styles.toastViewport, selectors.toastViewport)}
         data-position={position}
         data-slot="toast-viewport"
       >
         {toasts.map((toast) => {
-          const Icon = toast.type
-            ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS]
-            : null;
+          const Icon = toast.type ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS] : null;
 
           return (
             <Toast.Root
-              className={cn(
-                "absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-lg border bg-popover bg-clip-padding text-popover-foreground shadow-lg [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-                // Base positioning using data-position
-                "data-[position*=right]:right-0 data-[position*=right]:left-auto",
-                "data-[position*=left]:right-auto data-[position*=left]:left-0",
-                "data-[position*=center]:right-0 data-[position*=center]:left-0",
-                "data-[position*=top]:top-0 data-[position*=top]:bottom-auto data-[position*=top]:origin-top",
-                "data-[position*=bottom]:top-auto data-[position*=bottom]:bottom-0 data-[position*=bottom]:origin-bottom",
-                // Gap fill for hover
-                "after:absolute after:left-0 after:h-[calc(var(--toast-gap)+1px)] after:w-full",
-                "data-[position*=top]:after:top-full",
-                "data-[position*=bottom]:after:bottom-full",
-                // Define some variables
-                "[--toast-calc-height:var(--toast-frontmost-height,var(--toast-height))] [--toast-gap:--spacing(3)] [--toast-peek:--spacing(3)] [--toast-scale:calc(max(0,1-(var(--toast-index)*.1)))] [--toast-shrink:calc(1-var(--toast-scale))]",
-                // Define offset-y variable
-                "data-[position*=top]:[--toast-calc-offset-y:calc(var(--toast-offset-y)+var(--toast-index)*var(--toast-gap)+var(--toast-swipe-movement-y))]",
-                "data-[position*=bottom]:[--toast-calc-offset-y:calc(var(--toast-offset-y)*-1+var(--toast-index)*var(--toast-gap)*-1+var(--toast-swipe-movement-y))]",
-                // Default state transform
-                "data-[position*=top]:transform-[translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)+(var(--toast-index)*var(--toast-peek))+(var(--toast-shrink)*var(--toast-calc-height))))_scale(var(--toast-scale))]",
-                "data-[position*=bottom]:transform-[translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--toast-peek))-(var(--toast-shrink)*var(--toast-calc-height))))_scale(var(--toast-scale))]",
-                // Limited state
-                "data-limited:opacity-0",
-                // Expanded state
-                "data-expanded:h-(--toast-height)",
-                "data-position:data-expanded:transform-[translateX(var(--toast-swipe-movement-x))_translateY(var(--toast-calc-offset-y))]",
-                // Starting and ending animations
-                "data-[position*=top]:data-starting-style:transform-[translateY(calc(-100%-var(--toast-inset)))]",
-                "data-[position*=bottom]:data-starting-style:transform-[translateY(calc(100%+var(--toast-inset)))]",
-                "data-ending-style:opacity-0",
-                // Ending animations (direction-aware)
-                "data-ending-style:not-data-limited:not-data-swipe-direction:transform-[translateY(calc(100%+var(--toast-inset)))]",
-                "data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-100%-var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
-                "data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+100%+var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
-                "data-ending-style:data-[swipe-direction=up]:transform-[translateY(calc(var(--toast-swipe-movement-y)-100%-var(--toast-inset)))]",
-                "data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+100%+var(--toast-inset)))]",
-                // Ending animations (expanded)
-                "data-expanded:data-ending-style:data-[swipe-direction=left]:transform-[translateX(calc(var(--toast-swipe-movement-x)-100%-var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
-                "data-expanded:data-ending-style:data-[swipe-direction=right]:transform-[translateX(calc(var(--toast-swipe-movement-x)+100%+var(--toast-inset)))_translateY(var(--toast-calc-offset-y))]",
-                "data-expanded:data-ending-style:data-[swipe-direction=up]:transform-[translateY(calc(var(--toast-swipe-movement-y)-100%-var(--toast-inset)))]",
-                "data-expanded:data-ending-style:data-[swipe-direction=down]:transform-[translateY(calc(var(--toast-swipe-movement-y)+100%+var(--toast-inset)))]",
-              )}
+              className={cn(styles.root, selectors.root)}
               data-position={position}
               key={toast.id}
               swipeDirection={
@@ -128,39 +184,24 @@ function Toasts({ position = "bottom-right" }: { position: ToastPosition }) {
               }
               toast={toast}
             >
-              <Toast.Close
-                className="absolute top-2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                data-slot="toast-close"
-              >
-                <XIcon className="h-3.5 w-3.5" />
+              <Toast.Close {...stylex.props(styles.toastClose)} data-slot="toast-close">
+                <XIcon {...stylex.props(styles.xIcon)} />
               </Toast.Close>
-              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden pl-3.5 pr-8 py-3 text-sm transition-opacity duration-250 data-behind:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
-                <div className="flex gap-2">
+              <Toast.Content className={cn(styles.content, selectors.content)}>
+                <div {...stylex.props(styles.message)}>
                   {Icon && (
-                    <div
-                      className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
-                      data-slot="toast-icon"
-                    >
-                      <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80" />
+                    <div className={selectors.toastIcon} data-slot="toast-icon">
+                      <Icon className={selectors.icon} />
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-0.5">
-                    <Toast.Title
-                      className="font-medium"
-                      data-slot="toast-title"
-                    />
-                    <Toast.Description
-                      className="text-muted-foreground"
-                      data-slot="toast-description"
-                    />
+                  <div {...stylex.props(styles.column)}>
+                    <Toast.Title {...stylex.props(styles.medium)} data-slot="toast-title" />
+                    <Toast.Description {...stylex.props(styles.muted)} data-slot="toast-description" />
                   </div>
                 </div>
                 {toast.actionProps && (
-                  <Toast.Action
-                    className={buttonVariants({ size: "xs" })}
-                    data-slot="toast-action"
-                  >
+                  <Toast.Action className={cn(buttonVariants({ size: "xs" }))} data-slot="toast-action">
                     {toast.actionProps.children}
                   </Toast.Action>
                 )}
@@ -188,15 +229,12 @@ function AnchoredToasts() {
   return (
     <Toast.Portal data-slot="toast-portal-anchored">
       <Toast.Viewport
-        className="outline-none"
+        {...stylex.props(styles.toastViewportAnchored)}
         data-slot="toast-viewport-anchored"
       >
         {toasts.map((toast) => {
-          const Icon = toast.type
-            ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS]
-            : null;
-          const tooltipStyle =
-            (toast.data as { tooltipStyle?: boolean })?.tooltipStyle ?? false;
+          const Icon = toast.type ? TOAST_ICONS[toast.type as keyof typeof TOAST_ICONS] : null;
+          const tooltipStyle = (toast.data as { tooltipStyle?: boolean })?.tooltipStyle ?? false;
           const positionerProps = toast.positionerProps;
 
           if (!positionerProps?.anchor) {
@@ -205,7 +243,7 @@ function AnchoredToasts() {
 
           return (
             <Toast.Positioner
-              className="z-[100] max-w-[min(--spacing(64),var(--available-width))]"
+              {...stylex.props(styles.toastPositioner)}
               data-slot="toast-positioner"
               key={toast.id}
               sideOffset={positionerProps.sideOffset ?? 4}
@@ -213,51 +251,41 @@ function AnchoredToasts() {
             >
               <Toast.Root
                 className={cn(
-                  "relative text-balance border bg-popover bg-clip-padding text-popover-foreground text-xs transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-                  tooltipStyle
-                    ? "rounded-md shadow-black/5 shadow-md before:rounded-[calc(var(--radius-md)-1px)]"
-                    : "rounded-lg shadow-lg before:rounded-[calc(var(--radius-lg)-1px)]",
+                  styles.toastPopup,
+                  selectors.toastPopup,
+                  tooltipStyle ? [styles.tooltip, selectors.tooltip] : [styles.popup, selectors.popup],
                 )}
                 data-slot="toast-popup"
                 toast={toast}
               >
                 {tooltipStyle ? (
-                  <Toast.Content className="pointer-events-auto px-2 py-1">
+                  <Toast.Content {...stylex.props(styles.compactContent)}>
                     <Toast.Title data-slot="toast-title" />
                   </Toast.Content>
                 ) : (
                   <>
-                    <Toast.Close
-                      className="absolute top-2 right-2 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                      data-slot="toast-close"
-                    >
-                      <XIcon className="h-3.5 w-3.5" />
+                    <Toast.Close {...stylex.props(styles.toastClose)} data-slot="toast-close">
+                      <XIcon {...stylex.props(styles.xIcon)} />
                     </Toast.Close>
-                    <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden pl-3.5 pr-8 py-3 text-sm">
-                      <div className="flex gap-2">
+                    <Toast.Content {...stylex.props(styles.anchoredContent)}>
+                      <div {...stylex.props(styles.message)}>
                         {Icon && (
-                          <div
-                            className="[&>svg]:h-lh [&>svg]:w-4 [&_svg]:pointer-events-none [&_svg]:shrink-0"
-                            data-slot="toast-icon"
-                          >
-                            <Icon className="in-data-[type=loading]:animate-spin in-data-[type=error]:text-destructive in-data-[type=info]:text-info in-data-[type=success]:text-success in-data-[type=warning]:text-warning in-data-[type=loading]:opacity-80" />
+                          <div className={selectors.toastIcon} data-slot="toast-icon">
+                            <Icon className={selectors.icon} />
                           </div>
                         )}
 
-                        <div className="flex flex-col gap-0.5">
-                          <Toast.Title
-                            className="font-medium"
-                            data-slot="toast-title"
-                          />
+                        <div {...stylex.props(styles.column)}>
+                          <Toast.Title {...stylex.props(styles.medium)} data-slot="toast-title" />
                           <Toast.Description
-                            className="text-muted-foreground"
+                            {...stylex.props(styles.muted)}
                             data-slot="toast-description"
                           />
                         </div>
                       </div>
                       {toast.actionProps && (
                         <Toast.Action
-                          className={buttonVariants({ size: "xs" })}
+                          className={cn(buttonVariants({ size: "xs" }))}
                           data-slot="toast-action"
                         >
                           {toast.actionProps.children}
@@ -275,10 +303,4 @@ function AnchoredToasts() {
   );
 }
 
-export {
-  ToastProvider,
-  type ToastPosition,
-  toastManager,
-  AnchoredToastProvider,
-  anchoredToastManager,
-};
+export { ToastProvider, type ToastPosition, toastManager, AnchoredToastProvider, anchoredToastManager };

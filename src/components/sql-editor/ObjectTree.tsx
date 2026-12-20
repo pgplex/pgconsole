@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import selectors from './ObjectTree.module.css'
+import { cn } from '@/lib/utils'
 import { useContext, useState, useRef } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { ChevronRight, Grid3x3, Eye, Info, Layers, FunctionSquare, Code } from 'lucide-react'
@@ -6,8 +10,155 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '../ui/colla
 import { ScrollArea } from '../ui/scroll-area'
 import { ChevronRight as ChevronRightIcon } from 'lucide-react'
 import { Badge } from '../ui/badge'
-import { cn } from '@/lib/utils'
 import type { SelectedObject } from './SQLEditorLayout'
+
+const styles = stylex.create({
+  mark: { backgroundColor: 'var(--color-yellow-200)', color: 'inherit' },
+  collapsible: { marginTop: { default: '0.5rem', ':first-child': '0' } },
+  collapsibleTrigger: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 600,
+    color: {
+      default: 'var(--color-gray-500)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
+    },
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em',
+    borderRadius: '0',
+    overflow: 'hidden',
+  },
+  chevronRight: {
+    width: '0.75rem',
+    height: '0.75rem',
+    flexShrink: 0,
+    transitionProperty: 'transform, translate, scale, rotate',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+  },
+  expanded: { rotate: '90deg' },
+  icon14Fixed: { width: '0.875rem', height: '0.875rem', flexShrink: 0 },
+  truncated: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  lengthBadge: { borderRadius: '9999px', flexShrink: 0, fontSize: '10px', textTransform: 'lowercase' },
+  objects: {
+    marginLeft: '1.25rem',
+    marginTop: '0.125rem',
+    borderLeftWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    paddingLeft: '0.25rem',
+  },
+  objectRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.125rem',
+    fontSize: '13px',
+    color: 'var(--color-gray-700)',
+    borderRadius: '0',
+    cursor: 'pointer',
+  },
+  selected: { backgroundColor: 'var(--color-blue-100)', color: 'var(--color-blue-900)' },
+  unselected: {
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
+    },
+  },
+  label: { flex: '1 1 0%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  schemaInfo: {
+    opacity: { default: 0, ':focus-visible': 1, '@media (any-pointer: coarse)': 1 },
+    padding: '0.125rem',
+    borderRadius: '0',
+    color: {
+      default: 'var(--color-gray-500)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
+    },
+    width: { default: null, '@media (any-pointer: coarse)': '2.25rem' },
+    height: { default: null, '@media (any-pointer: coarse)': '2.25rem' },
+    display: { default: null, '@media (any-pointer: coarse)': 'grid' },
+    placeItems: { default: null, '@media (any-pointer: coarse)': 'center' },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+  },
+  icon14: { width: '0.875rem', height: '0.875rem' },
+  menuPositioner: { position: 'fixed', zIndex: 50 },
+  surface: {
+    minWidth: '8rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--popover)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    padding: '0.25rem',
+  },
+  menuItem: {
+    display: 'flex',
+    width: '100%',
+    minHeight: '1.75rem',
+    cursor: 'default',
+    userSelect: 'none',
+    alignItems: 'center',
+    gap: '0.5rem',
+    borderRadius: '0',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    outlineStyle: 'none',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+    color: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent-foreground)' },
+    },
+  },
+  labelButton: {
+    display: 'flex',
+    width: '100%',
+    minHeight: '1.75rem',
+    cursor: 'default',
+    userSelect: 'none',
+    alignItems: 'center',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+  },
+  relative: { position: 'relative' },
+  submenuOpen: { backgroundColor: 'var(--accent)', color: 'var(--accent-foreground)' },
+  quickSQLText: { whiteSpace: 'nowrap' },
+  chevronRightIcon: { marginLeft: 'auto', width: '1rem', height: '1rem', opacity: 0.8 },
+  surface3: {
+    position: 'absolute',
+    left: '100%',
+    top: '0',
+    marginLeft: '0',
+    minWidth: '6rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--popover)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    padding: '0.25rem',
+  },
+  backdrop: { position: 'fixed', inset: '0', zIndex: 'calc(10 * -1)' },
+  fill: { flex: '1 1 0%' },
+  tree: { paddingBlock: '0.25rem', paddingInline: '0.5rem' },
+})
 
 interface NamedObject {
   name: string
@@ -38,7 +189,7 @@ function highlightMatch(text: string, query: string) {
   return (
     <>
       {text.slice(0, index)}
-      <mark className="bg-yellow-200 text-inherit">{text.slice(index, index + query.length)}</mark>
+      <mark {...stylex.props(styles.mark)}>{text.slice(index, index + query.length)}</mark>
       {text.slice(index + query.length)}
     </>
   )
@@ -61,20 +212,17 @@ function ObjectSection({ title, icon: Icon, objects, searchQuery, selectedObject
   if (filteredObjects.length === 0 && searchQuery) return null
 
   return (
-    <Collapsible open={sectionOpen} onOpenChange={setSectionOpen} className="mt-2 first:mt-0">
-      <CollapsibleTrigger className="flex items-center gap-1.5 w-full px-2 py-1 text-xs font-semibold text-gray-500 uppercase tracking-wide hover:text-gray-700 rounded overflow-hidden">
+    <Collapsible open={sectionOpen} onOpenChange={setSectionOpen} xstyle={styles.collapsible}>
+      <CollapsibleTrigger xstyle={styles.collapsibleTrigger}>
         <ChevronRight
-          className={cn(
-            'size-3 shrink-0 transition-transform',
-            sectionOpen && 'rotate-90'
-          )}
+          className={cn(styles.chevronRight, sectionOpen && styles.expanded)}
         />
-        <Icon className="size-3.5 shrink-0" />
-        <span className="truncate">{title}</span>
-        <Badge variant="secondary" size="sm" className="rounded-full shrink-0 text-[10px] lowercase">{filteredObjects.length}</Badge>
+        <Icon {...stylex.props(styles.icon14Fixed)} />
+        <span {...stylex.props(styles.truncated)}>{title}</span>
+        <Badge variant="secondary" size="sm" xstyle={styles.lengthBadge}>{filteredObjects.length}</Badge>
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="ml-5 mt-0.5 border-l border-gray-200 pl-1">
+        <div {...stylex.props(styles.objects)}>
           {filteredObjects.map((obj) => {
             // For functions/procedures, include arguments in key and identity for overload support
             const objectKey = obj.arguments !== undefined ? `${obj.name}(${obj.arguments})` : obj.name
@@ -158,10 +306,7 @@ function ObjectItem({
   return (
     <>
       <div
-        className={cn(
-          "group flex items-center gap-1 w-full px-2 py-0.5 text-[13px] text-gray-700 rounded cursor-pointer",
-          isSelected ? "bg-blue-100 text-blue-900" : "hover:bg-gray-50"
-        )}
+        className={cn(styles.objectRow, selectors.objectRow, isSelected ? styles.selected : styles.unselected)}
         onClick={onClick}
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => {
@@ -169,10 +314,10 @@ function ObjectItem({
           setContextMenu({ x: e.clientX, y: Math.max(0, Math.min(e.clientY, window.innerHeight - 180)) })
         }}
       >
-        <span className="flex-1 truncate">{highlightMatch(objectName, searchQuery)}</span>
+        <span {...stylex.props(styles.label)}>{highlightMatch(objectName, searchQuery)}</span>
         <button
           type="button"
-          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 any-pointer-coarse:opacity-100 any-pointer-coarse:size-9 any-pointer-coarse:grid any-pointer-coarse:place-items-center p-0.5 rounded hover:bg-accent text-gray-500 hover:text-gray-700"
+          className={cn(styles.schemaInfo, selectors.schemaInfo)}
           onClick={(e) => {
             e.stopPropagation()
             onViewSchema()
@@ -180,16 +325,16 @@ function ObjectItem({
           ref={infoButton}
           title={isFunction ? "View definition" : "View schema"}
         >
-          <Info className="size-3.5" />
+          <Info {...stylex.props(styles.icon14)} />
         </button>
       </div>
       {contextMenu && (
         <div
-          className="fixed z-50"
+          className={stylex.props(styles.menuPositioner).className}
           style={{ left: contextMenu.x, top: contextMenu.y }}
         >
           <div
-            className="min-w-32 rounded-lg border bg-popover shadow-lg p-1"
+            {...stylex.props(styles.surface)}
             onMouseLeave={() => {
               if (!submenuOpen) {
                 closeMenu()
@@ -197,7 +342,7 @@ function ObjectItem({
             }}
           >
             <button
-              className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+              {...stylex.props(styles.menuItem)}
               onClick={() => {
                 onDoubleClick()
                 closeMenu()
@@ -206,7 +351,7 @@ function ObjectItem({
               {isFunction ? 'Edit Definition' : 'Select Rows'}
             </button>
             <button
-              className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+              {...stylex.props(styles.menuItem)}
               onClick={() => {
                 onViewSchema()
                 closeMenu()
@@ -217,7 +362,7 @@ function ObjectItem({
             {isTable && ([['Import data…', openImport], ['Export data…', openExport]] as const).map(([label, open]) => open && (
               <button
                 key={label}
-                className="flex w-full min-h-7 cursor-default select-none items-center px-2 py-1 text-sm hover:bg-accent"
+                {...stylex.props(styles.labelButton)}
                 onClick={() => {
                   if (infoButton.current) open(schema, objectName, infoButton.current)
                   closeMenu()
@@ -228,29 +373,26 @@ function ObjectItem({
             ))}
             {isTableLike && onGenerateSQL && (
               <>
-                <div className="mx-2 my-1 h-px bg-border" />
+                <div {...stylex.props(shared.menuSeparator)} />
                 <div
-                  className="relative"
+                  {...stylex.props(styles.relative)}
                   onMouseEnter={handleSubmenuEnter}
                   onMouseLeave={handleSubmenuLeave}
                 >
                   <button
-                    className={cn(
-                      "flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
-                      submenuOpen && "bg-accent text-accent-foreground"
-                    )}
+                    className={cn(styles.menuItem, submenuOpen && styles.submenuOpen)}
                   >
-                    <span className="whitespace-nowrap">Quick SQL</span>
-                    <ChevronRightIcon className="ml-auto size-4 opacity-80" />
+                    <span {...stylex.props(styles.quickSQLText)}>Quick SQL</span>
+                    <ChevronRightIcon {...stylex.props(styles.chevronRightIcon)} />
                   </button>
                   {submenuOpen && (
                     <div
-                      className="absolute left-full top-0 ml-0 min-w-24 rounded-lg border bg-popover shadow-lg p-1"
+                      {...stylex.props(styles.surface3)}
                       onMouseEnter={handleSubmenuEnter}
                       onMouseLeave={handleSubmenuLeave}
                     >
                       <button
-                        className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                        {...stylex.props(styles.menuItem)}
                         onClick={() => {
                           onGenerateSQL('select')
                           closeMenu()
@@ -261,7 +403,7 @@ function ObjectItem({
                       {isTable && (
                         <>
                           <button
-                            className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                            {...stylex.props(styles.menuItem)}
                             onClick={() => {
                               onGenerateSQL('insert')
                               closeMenu()
@@ -270,7 +412,7 @@ function ObjectItem({
                             INSERT
                           </button>
                           <button
-                            className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                            {...stylex.props(styles.menuItem)}
                             onClick={() => {
                               onGenerateSQL('update')
                               closeMenu()
@@ -279,7 +421,7 @@ function ObjectItem({
                             UPDATE
                           </button>
                           <button
-                            className="flex w-full min-h-7 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                            {...stylex.props(styles.menuItem)}
                             onClick={() => {
                               onGenerateSQL('delete')
                               closeMenu()
@@ -297,7 +439,7 @@ function ObjectItem({
           </div>
           {/* Invisible backdrop to close menu when clicking outside */}
           <div
-            className="fixed inset-0 -z-10"
+            {...stylex.props(styles.backdrop)}
             onClick={closeMenu}
             onContextMenu={(e) => {
               e.preventDefault()
@@ -336,8 +478,8 @@ export function ObjectTree(props: ObjectTreeProps) {
   }
 
   return (
-    <ScrollArea className="flex-1">
-      <div className="py-1 px-2">
+    <ScrollArea xstyle={styles.fill}>
+      <div {...stylex.props(styles.tree)}>
         <ObjectSection title="Tables" icon={Grid3x3} objects={tables} objectType="table" {...shared} />
         <ObjectSection title="Views" icon={Eye} objects={views} objectType="view" {...shared} />
         <ObjectSection title="Materialized" icon={Layers} objects={materializedViews} objectType="materialized_view" {...shared} />
