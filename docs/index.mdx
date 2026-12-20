@@ -6,6 +6,7 @@ mode: "custom"
 ---
 
 import { PreviewSwitch } from "/snippets/preview-switch.jsx";
+import { DeploymentDiagram } from "/snippets/deployment-diagram.jsx";
 import { InstallCommands } from "/snippets/install-command.jsx";
 import { SiteFooter } from "/snippets/site-footer.jsx";
 
@@ -27,15 +28,15 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
     <div className="pg-agent pg-session">
       <div>
         <div className="pg-label">Example MCP session</div>
-        <h3>How many orders have been processing for over 24 hours?</h3>
+        <h3>How many orders placed over 24 hours ago are still processing?</h3>
         <ol>
-          <li><code>list_connections</code><span>Sales Analytics · read only</span></li>
+          <li><code>list_connections</code><span>prod · read, explain</span></li>
           <li><code>list_objects</code><span>public · orders, customers, shipments</span></li>
           <li><code>describe_table</code><span>orders · id, status, region, created_at</span></li>
-          <li><code>query</code><span>142 rows returned</span></li>
+          <li><code>query</code><span>EU · 142 orders</span></li>
         </ol>
         <p>142 orders match. All of them are in the EU region.</p>
-        <p>pgconsole checks the agent’s <a href="/docs/features/database-access-control">permissions</a> and records the query in the <a href="/docs/features/audit-log">audit log</a>.</p>
+        <p>See how <a href="/docs/getting-started/use-cases#investigate-an-incident-with-your-agent">Alice and her agent investigate the incident</a> with different permissions.</p>
       </div>
     </div>
   </section>
@@ -68,38 +69,56 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
         <p>Map CSV, Excel, or JSON fields to table columns before importing rows. Export a whole table or just the results of a query.</p>
         <div className="pg-import"><img src="/images/features/import-export/import-rows.webp" alt="Mapping the CSV field full_name to the name column in the customers table" width={1356} height={1284} loading="lazy" noZoom /></div>
       </a>
-      <a href="/docs/features/deployment-switcher">
-        <h3>Switch between deployments <span aria-hidden="true">→</span></h3>
-        <p>Open production in a new tab and keep your staging queries in place. The two deployments can stay on isolated networks.</p>
-        <div className="pg-deployments"><img src="/images/features/deployment-switcher/deployment-switcher.webp" alt="Deployment menu showing the staging and production URLs with staging selected" width={780} height={436} loading="lazy" noZoom /></div>
+      <a href="/docs/features/audit-log">
+        <h3>Review the audit log <span aria-hidden="true">→</span></h3>
+        <p>See who ran each query from the editor or through MCP. For delegated queries, the log identifies both the user and the agent.</p>
+        <div><span className="pg-audit"><img src="/images/features/audit-log/audit-log.webp" alt="Audit log listing actors, web and MCP activity, and query outcomes" width={2400} height={1598} loading="lazy" noZoom /></span></div>
       </a>
     </div>
   </section>
   <section id="use-cases" className="pg-section">
     <div className="pg-label">Use cases</div>
-    <h2>How teams use pgconsole</h2>
+    <h2>One set of rules for humans and agents</h2>
     <div className="pg-cases">
       <div>
-        <h3>Manage tenant databases</h3>
-        <p>Deploy pgconsole in each region. Operators can switch between tenant databases while client certificates stay on the regional pgconsole server.</p>
-        <a href="/docs/getting-started/use-cases#manage-tenant-databases-across-clusters">See the regional setup <span aria-hidden="true">→</span></a>
+        <h3>For your team</h3>
+        <p>Give analysts read access to production and developers write access to staging. Keep database credentials on the server.</p>
+        <a href="/docs/getting-started/use-cases#give-your-team-access-to-postgres">Set team permissions <span aria-hidden="true">→</span></a>
       </div>
       <div>
-        <h3>Debug a production query</h3>
-        <p>When a query works in staging but fails in production, open the same SQL file in both workspaces and compare table definitions.</p>
-        <a href="/docs/getting-started/use-cases#work-across-postgresql-servers">Compare environments <span aria-hidden="true">→</span></a>
+        <h3>For your agents</h3>
+        <p>Let a coding agent investigate production through MCP with a subset of your permissions. See which queries it ran on your behalf.</p>
+        <a href="/docs/getting-started/use-cases#investigate-an-incident-with-your-agent">Investigate an incident <span aria-hidden="true">→</span></a>
       </div>
       <div>
-        <h3>Limit a coding agent’s access</h3>
-        <p>Give an agent read-only access to staging while you keep write access. Review the queries it ran on your behalf in the audit log.</p>
-        <a href="/docs/getting-started/use-cases#limit-what-a-coding-agent-can-do">Set MCP permissions <span aria-hidden="true">→</span></a>
-      </div>
-      <div>
-        <h3>Embed a SQL editor</h3>
-        <p>Let customers inspect schemas and run queries inside your product. Apply your branding and choose which connections each customer sees.</p>
-        <a href="/docs/features/white-labeling">Customize the editor <span aria-hidden="true">→</span></a>
+        <h3>For your product</h3>
+        <p>Ship a branded SQL editor and an MCP endpoint with your product. Configure each customer’s connections once for both interfaces.</p>
+        <a href="/docs/getting-started/use-cases#ship-postgres-access-with-your-product">Embed pgconsole <span aria-hidden="true">→</span></a>
       </div>
     </div>
+  </section>
+  <section id="deployment" className="pg-section pg-deployment">
+    <div className="pg-label">Deployment</div>
+    <h2>Run pgconsole where your data lives</h2>
+    <p>Self-host the SQL editor and MCP server as one service. Configure both in TOML without maintaining a separate configuration database.</p>
+    <div className="pg-patterns">
+      <div>
+        <DeploymentDiagram mode="local" />
+        <h3>Local</h3>
+        <p>Run pgconsole on your laptop with Docker or npx. Connect to a local Postgres database or try the bundled sample data.</p>
+      </div>
+      <div>
+        <DeploymentDiagram mode="shared" />
+        <h3>Shared</h3>
+        <p>Share one pgconsole instance with your team. People sign in with SSO, and agents connect with individual MCP tokens.</p>
+      </div>
+      <div>
+        <DeploymentDiagram mode="isolated" />
+        <h3>Isolated</h3>
+        <p>Run one instance per network, each with its own access rules. Use the <a href="/docs/features/deployment-switcher">deployment switcher</a> to move between them.</p>
+      </div>
+    </div>
+    <a href="/docs/configuration/deployment-patterns">Explore deployment patterns <span aria-hidden="true">→</span></a>
   </section>
   <section id="call-to-action" className="pg-start">
     <div>

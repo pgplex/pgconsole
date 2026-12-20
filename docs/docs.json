@@ -57,6 +57,7 @@
       {
         "group": "Configuration",
         "pages": [
+          "docs/configuration/deployment-patterns",
           "docs/configuration/server-flags",
           "docs/configuration/external-access",
           "docs/configuration/config",

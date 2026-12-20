@@ -1,0 +1,41 @@
+---
+title: Deployment Patterns
+description: "Run pgconsole locally, share one instance with a team, or deploy separate instances in isolated networks."
+---
+
+Run pgconsole where it can reach your PostgreSQL servers. People connect to the editor and agents connect to the same server’s `/mcp` endpoint. Neither needs a direct network path to PostgreSQL.
+
+## Run locally
+
+Follow the [quickstart](/docs/getting-started/quickstart) to start pgconsole with Docker or npx and open `http://localhost:9876`. With no configuration file, pgconsole starts with an in-memory sample database.
+
+To use a PostgreSQL server on your laptop, set the connection host to `localhost` when running with npx. With Docker Desktop, use `host.docker.internal` to reach the host from the container.
+
+## Work across PostgreSQL servers
+
+When one pgconsole instance can reach staging and production, define a [connection](/docs/configuration/config#connections) for each. Before sharing the URL, configure [HTTPS](/docs/configuration/external-access), [authentication](/docs/authentication/overview), and [access rules](/docs/features/database-access-control).
+
+Give each connection a distinct name and color. Grant permissions independently so an engineer can test changes in staging while a [delegated agent](/docs/getting-started/use-cases#investigate-an-incident-with-your-agent) can only read there.
+
+If a query works in staging but fails in production, open the same [SQL file](/docs/features/sql-editor#open-sql-files) in both workspaces and compare table definitions. Each database keeps its own tabs and results.
+
+## Keep networks isolated
+
+Suppose the corporate network can reach both staging and production, but the two networks cannot reach each other. Run one pgconsole instance in each network and connect it to local databases only.
+
+- Let the operator’s browser reach both instances over [HTTPS](/docs/configuration/external-access). The [deployment switcher](/docs/features/deployment-switcher#network-isolation) opens the other instance in a new tab. Each instance handles its own sign-in and access rules.
+- [Share the deployment list](/docs/configuration/split-configuration#share-a-deployment-list) with `include`. Keep each network’s connections and credentials local.
+- Point each MCP client at the instance it needs. The switcher only opens browser tabs. An agent needs network access and a valid token for each endpoint it uses.
+
+## Manage tenant databases across clusters
+
+If each region has a Kubernetes cluster with a PostgreSQL database per customer, deploy pgconsole in each cluster. Operators can switch regions in the browser, then select a tenant database.
+
+**When tenants share access rules**, use [database discovery](/docs/features/database-switching#discover-databases-automatically) with `databases = ["*"]` to list databases the PostgreSQL login can connect to. All databases on that connection share the same pgconsole grants, including newly discovered databases.
+
+**When tenants need different permissions**, define separate connections with explicit database lists and PostgreSQL logins restricted to the intended databases. Grant users and agents access to the appropriate connections.
+
+### Keep credentials in each region
+
+- For a private certificate authority, [configure TLS](/docs/configuration/config#tls-and-startup-checks) with `ssl_ca` and `ssl_mode = "verify-full"`. For mutual TLS, mount the client certificate and private key on the regional pgconsole server and set `ssl_cert` and `ssl_key`.
+- For short-lived credentials, use [dynamic passwords](/docs/features/dynamic-passwords). The regional server runs `password_command` to fetch a credential before opening a connection.

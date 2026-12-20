@@ -1,30 +1,98 @@
 ---
 title: Use Cases
+description: "Give a coding agent enough access to investigate a production issue while keeping control of who can change data."
 ---
 
-pgconsole is a PostgreSQL client you can deploy alongside your databases. Your team opens a URL, and AI agents connect over MCP. You define connections and access rules in `pgconsole.toml`, review changes in Git, and deploy them without maintaining a separate configuration database.
+Your team uses the [SQL editor](/docs/features/sql-editor) in a browser. Coding agents connect through [MCP](/docs/features/mcp-server). Both use the same connections, access rules, and audit log, configured on one pgconsole server.
 
-## Manage tenant databases across clusters
+## Investigate an incident with your agent
 
-Suppose you run a Kubernetes cluster in each region, with a PostgreSQL database for each customer. Deploy pgconsole in each cluster so it can reach the local servers. Operators can [switch between deployments](/docs/features/deployment-switcher) from the editor. Each deployment handles its own sign-in and permissions.
+Customers report that orders are stuck in processing. Alice, the on-call engineer, asks her coding agent to find the affected orders in production. She’ll use the editor to reproduce the problem in staging.
 
-- [Share the list of deployments](/docs/configuration/split-configuration) with `include` and keep each cluster's connections in its own file.
-- If a cluster uses a private CA, [configure TLS for its connections](/docs/configuration/config#tls-and-startup-checks) with `ssl_ca`. For mutual TLS, mount the client certificate and private key on the regional pgconsole server and set `ssl_cert` and `ssl_key`.
-- [Fetch short-lived database credentials](/docs/features/dynamic-passwords) with `password_command` on the server.
-- Use `databases = ["*"]` to [discover databases](/docs/features/database-switching) the PostgreSQL login can connect to. **All databases on a connection share its access rules**, including newly discovered ones. Use separate connections when tenants need different permissions.
+<div className="pg-access-matrix">
 
-## Work across PostgreSQL servers
+| Operation | Alice | Agent |
+| --- | :---: | :---: |
+| Inspect table definitions | Yes | Yes |
+| Query production | Yes | Yes |
+| Explain a production query | Yes | Yes |
+| Read staging data | Yes | Yes |
+| Write to staging | Yes | No |
+| Write to production | No | No |
 
-When a query works in staging but fails in production, open the same [SQL file](/docs/features/sql-editor#open-sql-files) in both workspaces and compare the table definitions. Each database keeps its own tabs and results. The [AI Assistant](/docs/features/ai-assistant) can explain the query, suggest a fix for an error, or generate a new query using the selected schema.
+</div>
 
-Use [Import & Export](/docs/features/import-export) to load a spreadsheet into an existing table or download a whole table as Excel or SQL `INSERT` statements. For a few rows, edit the grid and [preview the generated SQL](/docs/features/sql-editor#inline-editing) before applying it.
+1. **Investigate in production.** Alice asks her agent, “How many orders placed over 24 hours ago are still processing? Break them down by region.” The agent inspects the orders table and runs a query like this one.
+
+   ```sql
+   SELECT region, count(*) AS pending_orders
+   FROM public.orders
+   WHERE status = 'processing'
+     AND created_at < now() - interval '24 hours'
+   GROUP BY region;
+   ```
+
+2. **Reproduce in staging.** The agent finds 142 affected orders, all in the EU region. Alice switches to staging and [edits a test order](/docs/features/sql-editor#inline-editing) to match the affected orders. She reviews the generated SQL before applying it. The agent can query the test order but cannot update it.
+3. **Review what ran.** A connection administrator can check the [audit log](/docs/features/audit-log) for each connection. The production query and staging update both carry Alice’s email. The query also identifies the agent and MCP tool. The update shows that Alice made the change through the web editor.
+
+To reproduce this setup, configure [team access](#give-your-team-access-to-postgres) and [agent permissions](#limit-what-a-coding-agent-can-do) on one server. For staging and production on isolated networks, see [Deployment patterns](/docs/configuration/deployment-patterns#keep-networks-isolated).
+
+## Give your team access to Postgres
+
+Analysts need to query production. Alice also needs to inspect query plans there and change test data in staging. Everyone signs in with an individual account, and PostgreSQL credentials stay on the pgconsole server.
+
+Start with [authentication](/docs/authentication/overview) configured for your team, using SSO or local accounts. This example assumes connections named `prod` and `staging`, a user named `alice@example.com`, and an [analysts group](/docs/configuration/config#groups) with ID `analysts`.
+
+<Warning>
+  Enable `[auth]` and define at least one `[[iam]]` rule. If either is missing, users and standalone agents have full access to all configured connections.
+</Warning>
+
+```toml pgconsole.toml
+[[iam]]
+connection = "prod"
+permissions = ["read"]
+members = ["group:analysts"]
+
+[[iam]]
+connection = "prod"
+permissions = ["read", "explain"]
+members = ["user:alice@example.com"]
+
+[[iam]]
+connection = "staging"
+permissions = ["read", "write"]
+members = ["user:alice@example.com"]
+```
+
+[Access rules](/docs/features/database-access-control) add together. Check for broader grants when updating an existing configuration. You can [split the rules into a separate file](/docs/configuration/split-configuration), review them in Git, and restart pgconsole to apply changes. Keep secrets out of version control.
 
 ## Limit what a coding agent can do
 
-An on-call engineer needs to inspect a slow query in production and test a fix in staging. Enable [authentication](/docs/authentication/overview) and define [access rules](/docs/features/database-access-control) in `[[iam]]` to grant the engineer `read` and `explain` in production, with `write` added in staging. The PostgreSQL credentials stay on the server.
+Give Alice’s coding agent a [delegated token](/docs/features/mcp-server#identity). The agent inherits Alice’s access, and the two lists below limit which connections and operations it can use. Generate a unique token with `openssl rand -hex 32` and replace the placeholder before deploying.
 
-If the engineer uses a coding agent, give it a [delegated MCP token](/docs/features/mcp-server#identity) limited to `read` on staging. The agent inherits only the engineer's permissions within those limits. The [audit log](/docs/features/audit-log) records the engineer and the agent for each delegated query. Forward the JSON logs from stdout to retain them across restarts.
+```toml pgconsole.toml
+[[agents]]
+id = "alice-investigator"
+on_behalf_of = "alice@example.com"
+connections = ["prod", "staging"]
+permissions = ["read", "explain"]
+token = "replace-with-a-unique-random-token"
+```
 
-## Ship a SQL editor with your product
+Restart pgconsole and [connect your MCP client](/docs/features/mcp-server#connecting-a-client) to `https://pgconsole.example.com/mcp` using your own hostname and the agent’s token. Ask it to list its connections.
 
-If your product ships PostgreSQL, bundle pgconsole so customers can inspect schemas and run queries in their browser. [Apply your branding and embed the editor](/docs/features/white-labeling), then configure the connections your customers need as part of each installation.
+- On **production**, the agent can read and explain queries.
+- On **staging**, it can only read. Alice lacks `explain` there, and the token excludes `write`.
+- If Alice loses access to a connection, her delegated agent loses it too.
+
+For a CI job that runs independently of any user, create a [standalone agent](/docs/configuration/config#agents) and grant permissions directly to its agent ID.
+
+## Ship Postgres access with your product
+
+If your product ships with PostgreSQL, customers may want to inspect their schema in a browser and query it from a coding agent.
+
+1. Configure the connections for each installation. Use separate connections when customers need different permissions.
+2. [Embed the SQL editor](/docs/features/white-labeling) in an iframe with your logo and link. Let customers sign in through your [identity provider](/docs/authentication/overview).
+3. Offer the same installation’s `/mcp` endpoint to customers who use coding agents. Issue a separate token for each agent and limit it to the customer’s connections.
+
+For a database per customer or a cluster per region, see [Manage tenant databases](/docs/configuration/deployment-patterns#manage-tenant-databases-across-clusters).
