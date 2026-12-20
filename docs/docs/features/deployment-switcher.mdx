@@ -2,13 +2,38 @@
 title: Deployment Switcher
 ---
 
-If staging and production run separate pgconsole instances, use the switcher to the right of the connection dropdown in the header to open another instance in a new tab. The current editor stays open. Each instance handles its own sign-in and permissions.
+You can switch between staging and production even when their pgconsole instances can’t reach each other.
 
-## Add environments
+In the header, open the menu beside the connection dropdown. The checkmark identifies the current deployment, **Staging**. Select **Production** to open it in a new tab.
 
-Add one `[[deployments]]` entry per instance. Use the same list on both deployments, either in each `pgconsole.toml` or in a [shared configuration file](/docs/configuration/split-configuration).
+![Deployment switcher showing the URL beneath each environment name and a checkmark beside Staging](/images/features/deployment-switcher/deployment-switcher.webp)
 
-```toml
+Your staging queries and results stay in the original tab. Production handles its own sign-in and permissions.
+
+## Network isolation
+
+Your browser on the corporate network needs HTTPS access to both pgconsole instances. Each instance connects to its local PostgreSQL server, so your browser needs no direct database access.
+
+```mermaid
+flowchart LR
+  subgraph Corp[Corporate network]
+    Browser[User's browser]
+  end
+  subgraph Production[Production network]
+    ProdConsole[pgconsole] -->|SQL| ProdDB[(PostgreSQL)]
+  end
+  subgraph Staging[Staging network]
+    StageConsole[pgconsole] -->|SQL| StageDB[(PostgreSQL)]
+  end
+  Browser -->|HTTPS| StageConsole
+  Browser -->|HTTPS| ProdConsole
+```
+
+## Configure the switcher
+
+Add the same list to each instance’s `pgconsole.toml` or [share a deployment list](/docs/configuration/split-configuration#share-a-deployment-list). Everyone who can use an instance can see the names and URLs in its list.
+
+```toml pgconsole.toml
 [[deployments]]
 name = "Staging"
 url = "https://staging.example.com"
@@ -20,12 +45,8 @@ url = "https://prod.example.com"
 color = "#ef4444"
 ```
 
-Use a unique `name` and `url` for each entry. The URL must be an HTTP or HTTPS origin, including the port if needed. Omit paths, queries, and fragments. The optional `color` sets the dot beside the name and defaults to gray.
+Use a unique name and URL for each deployment. Set `url` to the HTTP or HTTPS origin users open, including any non-default port. Omit paths, queries, and fragments. See [deployment settings](/docs/configuration/config#deployments) for the optional dot color.
 
-## Identify the current deployment
+Restart both instances. Open the staging URL and check that **Staging** is selected. If you see a hostname and a gray dot, check that the URL matches the browser’s origin.
 
-The switcher matches your browser's origin to the list and marks the current entry with a check. If you see a hostname and a gray dot, check that the configured URL matches the address you opened.
-
-Everyone with access to the console can see the configured names and URLs.
-
-See the [deployment settings](/docs/configuration/config#deployments) for field details. To change databases within a connection, use [database switching](/docs/features/database-switching).
+To change databases within a single connection, use [database switching](/docs/features/database-switching).
