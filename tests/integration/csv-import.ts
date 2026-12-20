@@ -11,6 +11,7 @@ import { createToken } from '../../server/lib/auth'
 import { loadConfigFromString } from '../../server/lib/config'
 import { createExcelWriter } from '../../server/lib/excel-export'
 import { selectedCsv, selectSheets, sourceAddress } from '../../src/lib/excel-import'
+import { jsonAddress, jsonCsv, mapJson, readJson } from '../../src/lib/json-import'
 import { readWorkbook } from '../../src/lib/read-workbook'
 
 export async function checkCsvImports(
@@ -136,6 +137,27 @@ export async function checkCsvImports(
     await assert.rejects(run({ database: 'hidden' }), /not allowed/)
     await assert.rejects(run({ mapping: [...mapping, mapping[0]] }), /Invalid CSV/)
     assert.equal((await db`SELECT * FROM "csv.orders"`).length, 3)
+
+    // Convert the same keys as the wizard, including a renamed key and a skipped field.
+    const batch = '{"number":501,"amount":9007199254740993.123,"meta":{"tags":[1,2]},"skip":"private"}\n\n' +
+      '{"number":502,"amount":"bad-secret","meta":"hello"}'
+    const json = readJson(batch, true)
+    const keys = new Map(json.preview.matches)
+    keys.set('Order', keys.get('number')!)
+    const { fields } = mapJson(json, columns, keys)
+    const jsonMapping = fields.map(({ column }, source) => ({ column, source }))
+    const fromJson = (text: string) => run({ csv: jsonCsv(text, true, fields), mapping: jsonMapping, rowCount: 2 })
+    const rejected = await fromJson(batch)
+    assert.equal(rejected.rowCount, 0)
+    assert.equal(jsonAddress(json, rejected.failedRow, fields[rejected.failedSource!].key), 'Line 3 · "amount"')
+    assert.equal((await db`SELECT * FROM "csv.orders" WHERE "Order" = 501`).length, 0)
+    assert(!JSON.stringify(audit()).includes('bad-secret'))
+    assert.equal((await fromJson(batch.replace('"bad-secret"', '20'))).rowCount, 2)
+    const saved = await db`SELECT * FROM "csv.orders" WHERE "Order" IN (501, 502) ORDER BY "Order"`
+    assert.equal(saved[0].amount, '9007199254740993.123')
+    assert.equal(saved[0].state, 'paid')
+    assert.deepEqual(saved[0].meta, { tags: [1, 2] })
+    assert.equal(saved[1].meta, 'hello')
 
     // Wait for a lock on the second INSERT, cancel through the user's RPC,
     // and verify that the first INSERT rolls back too.

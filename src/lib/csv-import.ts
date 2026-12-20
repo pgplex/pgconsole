@@ -3,6 +3,11 @@ export const delimiters = new Map([[',', 'Comma'], [';', 'Semicolon'], ['\t', 'T
 export type CsvRow = (string | null)[]
 export type Mapping = Map<string, number>
 
+export function csvField(value: string | null) {
+  if (value === null) return ''
+  return !value || /[",\n\r]/.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value
+}
+
 export class CsvError extends Error {}
 
 // Count separators outside quotes in the first logical record. Always allow

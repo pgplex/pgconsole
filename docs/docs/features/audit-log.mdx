@@ -93,7 +93,7 @@ All audit events are JSON objects with a common structure:
 
 ### sql.execute
 
-Each CSV or Excel import records one parameterized INSERT statement with placeholders. The audit event omits the file name and cell values. The row count is the number of committed rows, zero after a rollback, or absent if the commit outcome is unknown.
+Each CSV, Excel, or JSON import records one parameterized INSERT statement with placeholders. The audit event omits the file name and cell values. The row count is the number of committed rows, zero after a rollback, or absent if the commit outcome is unknown.
 
 ```json
 {
