@@ -2,7 +2,7 @@
 title: pgconsole.toml Reference
 ---
 
-pgconsole uses a TOML configuration file for all settings. Pass the config file with the `--config` flag. Without `--config`, pgconsole starts in [demo mode](/docs/getting-started/quickstart#demo-mode).
+Pass a TOML file with `--config` or supply the complete TOML as [`PGCONSOLE_CONFIG`](/docs/configuration/server-flags). With neither option, pgconsole starts in [demo mode](/docs/getting-started/quickstart#demo-mode).
 
 <Tabs>
   <Tab title="Docker">
@@ -21,6 +21,59 @@ pgconsole uses a TOML configuration file for all settings. Pass the config file 
     ```
   </Tab>
 </Tabs>
+
+## Split configuration files
+
+To keep access rules and connections in separate files, put `include` **before the first table header** in `pgconsole.toml`. Replace the example credentials before use.
+
+```toml pgconsole.toml
+include = ["pgconsole.d/access.toml", "pgconsole.d/production.toml"]
+
+[auth]
+jwt_secret = "replace-with-a-long-random-secret-before-use"
+```
+
+```toml pgconsole.d/access.toml
+[[users]]
+email = "admin@example.com"
+password = "replace-this-password"
+owner = true
+
+[[iam]]
+connection = "prod"
+members = ["user:admin@example.com"]
+permissions = ["*"]
+```
+
+```toml pgconsole.d/production.toml
+[[connections]]
+id = "prod"
+name = "Production"
+host = "prod.example.com"
+databases = ["store"]
+username = "reporting"
+```
+
+Run `pgconsole --config pgconsole.toml`. pgconsole reads the root file first, then each listed file in order. It checks references after combining all files, so the rule in `access.toml` can refer to `prod` defined later.
+
+- Only the root file can declare `include`. List each file once using a relative path inside the root file's directory or its subdirectories. This also applies to symlink targets. Globs and URLs are unsupported.
+- Connections, labels, users, groups, agents, IAM rules and providers append in order. Keep each entry complete. To add another database to `prod`, edit its `databases` list. Repeating the connection ID fails.
+- Files can set different keys in the same section, such as `[general]`. Defining a setting twice fails, even if the values match.
+- Set `owner = true` explicitly. Otherwise, the first user in the combined list becomes the owner.
+- Restart pgconsole after edits. Missing, unreadable, empty or invalid files stop startup.
+
+<Warning>
+Upgrade every instance before splitting the configuration. Older versions can ignore `include` and start without access rules. With no IAM rules, users have full access. Restore a single file before downgrading. Give write access to included files only to people you trust to manage the entire configuration.
+</Warning>
+
+For Docker, leave `PGCONSOLE_CONFIG` unset and mount both the root file and the directory containing the other files.
+
+```bash
+docker run -p 9876:9876 \
+  -v "$PWD/pgconsole.toml:/etc/pgconsole.toml:ro" \
+  -v "$PWD/pgconsole.d:/etc/pgconsole.d:ro" \
+  pgplex/pgconsole
+```
 
 ## Complete Example
 
