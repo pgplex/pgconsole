@@ -34,12 +34,13 @@ const styles = stylex.create({
   tabs: { display: 'flex', flex: '1 1 0%', alignSelf: 'stretch', gap: '0.25rem' },
   button: {
     display: 'flex',
+    flex: '1 1 0%',
     gap: '0.375rem',
     alignItems: 'center',
     justifyContent: 'center',
     paddingInline: '0.5rem',
     fontSize: '0.875rem',
-    lineHeight: 'var(--line-height-xs)',
+    lineHeight: 'var(--line-height-sm)',
     fontWeight: 500,
   },
   active: {
