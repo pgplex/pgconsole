@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom'
 import { CircleHelp, History, LogOut } from 'lucide-react'
 import { signOut, type User } from '@/lib/auth-client'
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from './ui/menu'
-import { Popover, PopoverTrigger, PopoverPopup } from './ui/popover'
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip'
 import UserAvatar from './UserAvatar'
 
@@ -12,7 +11,7 @@ const styles = stylex.create({
     display: 'flex',
     flexShrink: 0,
     alignItems: 'center',
-    gap: 'clamp(0px, 100cqi - 12rem, 0.25rem)',
+    gap: '0.25rem',
     borderTopWidth: '1px',
     paddingBlock: { default: '0.5rem', '@media (pointer: coarse)': '0.125rem' },
     paddingInlineStart: '0.75rem',
@@ -20,8 +19,6 @@ const styles = stylex.create({
   },
   version: {
     marginInlineEnd: 'auto',
-    flexShrink: 0,
-    maxWidth: 'calc(100% - 6rem)',
     color: 'var(--muted-foreground)',
     fontSize: '0.75rem',
     fontVariantNumeric: 'tabular-nums',
@@ -30,6 +27,7 @@ const styles = stylex.create({
     overflow: 'hidden',
   },
   controlSize: {
+    flexShrink: 0,
     width: { default: '2rem', '@media (pointer: coarse)': '2.75rem' },
     height: { default: '2rem', '@media (pointer: coarse)': '2.75rem' },
   },
@@ -52,7 +50,9 @@ const styles = stylex.create({
     boxShadow: { default: null, ':focus-visible': '0 0 0 2px var(--ring)' },
   },
   menuPopup: { maxWidth: 'calc(100vw - 1rem)', overflowWrap: 'anywhere' },
+  menuItem: { minHeight: { default: '2rem', '@media (pointer: coarse)': '2.75rem' } },
   header: {
+    marginBottom: '0.25rem',
     paddingInline: '0.75rem',
     paddingBlock: '0.5rem',
     borderBottomWidth: '1px',
@@ -73,13 +73,16 @@ const styles = stylex.create({
     color: 'var(--color-gray-500)',
   },
   owner: { color: 'var(--foreground)', fontWeight: 500 },
-  actions: {
+  build: {
+    marginTop: '0.25rem',
     paddingInline: '0.75rem',
     paddingBlock: '0.5rem',
     borderTopWidth: '1px',
     borderColor: 'var(--color-gray-200)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
   },
-  vBlock: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
 })
 
 interface ConsoleControlsProps {
@@ -97,16 +100,7 @@ async function handleSignOut() {
 export function ConsoleControls({ user, isOwner, inSidebar, auditUrl }: ConsoleControlsProps) {
   const location = useLocation()
   const side = inSidebar ? 'top' : 'bottom'
-  const profile = (
-    <button {...stylex.props(styles.userMenuButton, styles.controlSize)} aria-label="User menu">
-      <UserAvatar user={user ?? { name: 'Guest' }} size={inSidebar ? 'xs' : 'sm'} />
-    </button>
-  )
-  const build = (
-    <div {...stylex.props(styles.vBlock)}>
-      v{__APP_VERSION__} ({__GIT_COMMIT__}) &middot; {new Date(__BUILD_DATE__).toLocaleDateString()}
-    </div>
-  )
+  const account = user?.email === 'guest' ? null : user
   const controls = (
     <>
       {auditUrl && (
@@ -124,42 +118,39 @@ export function ConsoleControls({ user, isOwner, inSidebar, auditUrl }: ConsoleC
           <TooltipContent side={side}>Audit log</TooltipContent>
         </Tooltip>
       )}
-      <Tooltip>
-        <TooltipTrigger render={
-          <a href="https://www.pgconsole.com/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" {...stylex.props(styles.iconLink, styles.controlSize)}>
-            <CircleHelp size={19} />
-          </a>
+      <Menu>
+        <MenuTrigger render={
+          <button {...stylex.props(styles.userMenuButton, styles.controlSize)} aria-label="User menu">
+            <UserAvatar user={account ?? { name: 'Guest' }} size={inSidebar ? 'xs' : 'sm'} />
+          </button>
         } />
-        <TooltipContent side={side}>Documentation</TooltipContent>
-      </Tooltip>
-      {!user || user.email === 'guest' ? (
-        <Popover>
-          <PopoverTrigger render={profile} />
-          <PopoverPopup side={side} align="end" aria-label="Guest profile">
-            <div {...stylex.props(styles.nameBlock)}>Guest</div>
-            <div {...stylex.props(styles.hint)}>Authentication is disabled</div>
-            {build}
-          </PopoverPopup>
-        </Popover>
-      ) : (
-        <Menu>
-          <MenuTrigger render={profile} />
-          <MenuPopup side={side} align="end" xstyle={styles.menuPopup}>
-            <div {...stylex.props(styles.header)}>
-              <div {...stylex.props(styles.nameBlock)}>{user.name}</div>
-              <div {...stylex.props(styles.hint)}>
-                {user.name !== user.email && <span>{user.email}</span>}
-                {isOwner && <span {...stylex.props(styles.owner)}>(Owner)</span>}
-              </div>
+        <MenuPopup side={side} align="end" xstyle={styles.menuPopup}>
+          <div {...stylex.props(styles.header)}>
+            <div {...stylex.props(styles.nameBlock)}>{account?.name ?? 'Guest'}</div>
+            <div {...stylex.props(styles.hint)}>
+              {!account && 'Authentication is disabled'}
+              {account && account.name !== account.email && <span>{account.email}</span>}
+              {account && isOwner && <span {...stylex.props(styles.owner)}>(Owner)</span>}
             </div>
-            <MenuItem onClick={handleSignOut}>
+          </div>
+          <MenuItem
+            xstyle={styles.menuItem}
+            render={<a href="https://www.pgconsole.com/docs" target="_blank" rel="noopener noreferrer" />}
+          >
+            <CircleHelp size={14} />
+            Documentation
+          </MenuItem>
+          {account && (
+            <MenuItem xstyle={styles.menuItem} onClick={handleSignOut}>
               <LogOut size={14} />
               Sign Out
             </MenuItem>
-            <div {...stylex.props(styles.actions)}>{build}</div>
-          </MenuPopup>
-        </Menu>
-      )}
+          )}
+          <div {...stylex.props(styles.build)}>
+            v{__APP_VERSION__} ({__GIT_COMMIT__}) &middot; {new Date(__BUILD_DATE__).toLocaleDateString()}
+          </div>
+        </MenuPopup>
+      </Menu>
     </>
   )
 

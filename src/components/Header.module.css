@@ -9,7 +9,7 @@
 }
 
 .brand { grid-area: brand; margin-right: auto; flex-shrink: 0; }
-.brand img { height: 30px; max-width: 128px; object-fit: contain; }
+.brand img { height: 36px; max-width: 152px; object-fit: contain; }
 .connection, .actions {
   display: flex;
   min-width: 0;
@@ -23,6 +23,7 @@
   .header { column-gap: 8px; padding: 6px 12px; }
 }
 @media (max-width: 600px) {
+  .brand img { height: 30px; max-width: 128px; }
   .header:has(.actions) {
     display: grid;
     grid-template-areas: "brand actions" "connection connection";
