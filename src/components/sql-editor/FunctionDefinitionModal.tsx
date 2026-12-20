@@ -43,7 +43,7 @@ export function FunctionDefinitionModal({ open, onClose, name, schema, definitio
                 <DialogPrimitive.Title {...stylex.props(styles.nameTitle)}>{name}</DialogPrimitive.Title>
                 <Badge variant="muted">{schema}</Badge>
               </div>
-              <Button variant="ghost" size="sm" onClick={onClose} xstyle={styles.button}>
+              <Button variant="ghost" size="sm" aria-label="Close" onClick={onClose} xstyle={styles.button}>
                 <X {...stylex.props(styles.x)} />
               </Button>
             </div>

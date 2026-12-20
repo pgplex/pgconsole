@@ -198,7 +198,7 @@ export function FunctionSchemaContent({
             <div {...stylex.props(styles.row4)}>
               <div {...stylex.props(styles.compactRow)}>
                 <h2 {...stylex.props(styles.definitionH2)}>Definition</h2>
-                <Button variant="ghost" size="xs" onClick={handleCopyDefinition}>
+                <Button variant="ghost" size="xs" aria-label="Copy definition" onClick={handleCopyDefinition}>
                   {copied ? (
                     <Check {...stylex.props(styles.check)} />
                   ) : (

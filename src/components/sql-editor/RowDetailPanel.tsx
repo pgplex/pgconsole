@@ -144,12 +144,12 @@ const styles = stylex.create({
     borderRadius: 'var(--radius)',
     color: {
       default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-600)' },
+      '@media (hover: hover)': { default: null, ':hover': 'var(--foreground)' },
       ':disabled': 'var(--color-gray-300)',
     },
     backgroundColor: {
       default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-50)' },
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
     },
     cursor: { default: null, ':disabled': 'not-allowed' },
   },
@@ -343,6 +343,7 @@ function ValueRenderer({ value, search, isJson, isStaged }: { value: string; sea
 }
 
 function EditableField({
+  colName,
   value,
   colType,
   isNullable,
@@ -353,6 +354,7 @@ function EditableField({
   onSetDefault,
   autoFocus,
 }: {
+  colName: string
   value: unknown
   colType: string
   isNullable: boolean
@@ -393,6 +395,7 @@ function EditableField({
     return (
       <div className={selectors.div}>
         <select
+          aria-label={colName}
           ref={inputRef as React.RefObject<HTMLSelectElement>}
           value={isDefault ? 'default' : isNull ? 'null' : String(value)}
           onChange={(e) => {
@@ -421,6 +424,7 @@ function EditableField({
         <div className={cn(styles.value, styles.defaultValue)}>DEFAULT</div>
       ) : isMultiline ? (
         <textarea
+          aria-label={colName}
           ref={inputRef as React.RefObject<HTMLTextAreaElement>}
           value={editValue}
           onChange={(e) => onChange(e.target.value)}
@@ -430,6 +434,7 @@ function EditableField({
         />
       ) : (
         <input
+          aria-label={colName}
           ref={inputRef as React.RefObject<HTMLInputElement>}
           type="text"
           value={editValue}
@@ -797,6 +802,7 @@ export function RowDetailPanel({
                 {/* Value - editable or read-only */}
                 {isEditing ? (
                   <EditableField
+                    colName={colName}
                     value={value}
                     colType={colType}
                     isNullable={col.isNullable}

@@ -19,7 +19,6 @@ import { FileStep, MappingStep, ReviewStep } from './ImportSteps'
 const styles = stylex.create({
   dialogPopup: {
     maxWidth: { default: '32rem', '@media (width >= 40rem)': '680px' },
-    width: { default: '100%', '@media (width < 40rem)': 'calc(100% + 2rem)' },
   },
   portal: { position: 'relative', zIndex: 101 },
   dialogHeader: {
@@ -105,7 +104,7 @@ const styles = stylex.create({
   loader2: {
     width: '1.75rem',
     height: '1.75rem',
-    color: 'var(--primary)',
+    color: 'var(--muted-foreground)',
     animation: {
       default: null,
       '@media (prefers-reduced-motion: no-preference)': 'spin 1s linear infinite',
@@ -126,7 +125,7 @@ const styles = stylex.create({
     alignSelf: 'center',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
-    color: 'var(--primary)',
+    color: 'var(--muted-foreground)',
     marginRight: { default: null, '@media (width < 40rem)': 'auto' },
   },
   button: { marginRight: 'auto' },

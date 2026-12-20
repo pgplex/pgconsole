@@ -39,7 +39,18 @@ const styles = stylex.create({
     flexDirection: 'column',
     height: '80vh',
   },
-  row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  header: {
+    display: 'grid',
+    gridTemplateColumns: { default: 'minmax(0, 1fr) auto auto', '@media (width < 44rem)': 'minmax(0, 1fr) auto' },
+    gap: '0.5rem',
+  },
+  row: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  actions: {
+    gridColumn: { default: null, '@media (width < 44rem)': '1 / -1' },
+    gridRow: { default: null, '@media (width < 44rem)': '2' },
+    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+  },
   title: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
   check: { width: '1rem', height: '1rem', color: 'var(--color-green-600)' },
   clipboard: { width: '1rem', height: '1rem' },
@@ -98,6 +109,7 @@ function SQLPreview({ sql }: { sql: string }) {
     const state = EditorState.create({
       doc: sql,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'Pending SQL changes', tabindex: '0' }),
         EditorView.editable.of(false),
         EditorState.readOnly.of(true),
         lineNumbers(),
@@ -216,15 +228,16 @@ export function StagedChangesModal({
         <DialogPrimitive.Viewport {...stylex.props(shared.modalViewport)}>
           <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
             {/* Header */}
-            <div {...stylex.props(shared.modalHeader)}>
-              <div {...stylex.props(styles.row2)}>
+            <div {...stylex.props(shared.modalHeader, styles.header)}>
+              <div {...stylex.props(styles.row)}>
                 <DialogPrimitive.Title {...stylex.props(styles.title)}>
                   Preview Changes ({statementCount} {statementCount === 1 ? 'statement' : 'statements'})
                 </DialogPrimitive.Title>
                 {copyResult && (
                   <Tooltip>
-                    <TooltipTrigger>
+                    <TooltipTrigger render={
                       <Button
+                        aria-label="Copy all statements"
                         variant="ghost"
                         size="icon-sm"
                         onClick={handleCopy}
@@ -232,12 +245,12 @@ export function StagedChangesModal({
                       >
                         {copied ? <Check {...stylex.props(styles.check)} /> : <Clipboard {...stylex.props(styles.clipboard)} />}
                       </Button>
-                    </TooltipTrigger>
+                    } />
                     <TooltipPopup>{copied ? 'Copied!' : 'Copy all statements'}</TooltipPopup>
                   </Tooltip>
                 )}
               </div>
-              <div {...stylex.props(styles.row2)}>
+              <div {...stylex.props(styles.row, styles.actions)}>
                 {aiProviderId ? (
                   <Button
                     variant="secondary"
@@ -250,17 +263,11 @@ export function StagedChangesModal({
                   </Button>
                 ) : (
                   <Tooltip>
-                    <TooltipTrigger>
-                      <span>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          disabled
-                        >
-                          <Sparkles {...stylex.props(styles.sparkles)} />
-                          Assess Risk
-                        </Button>
-                      </span>
+                    <TooltipTrigger render={<span />}>
+                      <Button variant="secondary" size="sm" disabled>
+                        <Sparkles {...stylex.props(styles.sparkles)} />
+                        Assess Risk
+                      </Button>
                     </TooltipTrigger>
                     <TooltipPopup>
                       Configure an AI provider in Settings to enable risk assessment
@@ -275,15 +282,16 @@ export function StagedChangesModal({
                   <Play {...stylex.props(styles.sparkles)} />
                   {executingAll ? 'Executing...' : 'Execute All'}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={onClose}
-                  disabled={executingAll}
-                >
-                  <X {...stylex.props(styles.clipboard)} />
-                </Button>
               </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Close"
+                onClick={onClose}
+                disabled={executingAll}
+              >
+                <X {...stylex.props(styles.clipboard)} />
+              </Button>
             </div>
 
             {/* Content */}

@@ -32,7 +32,7 @@ interface BannerProps {
   color?: string
 }
 
-const DEFAULT_COLOR = '#2563eb'
+const DEFAULT_COLOR = 'var(--color-gray-700)'
 
 export function Banner({ text, link, color = DEFAULT_COLOR }: BannerProps) {
   const style = { backgroundColor: color }

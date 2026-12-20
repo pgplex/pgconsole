@@ -44,7 +44,7 @@ const styles = stylex.create({
   },
   active: {
     color: 'var(--foreground)',
-    boxShadow: 'inset 0 -2px var(--primary)',
+    boxShadow: 'inset 0 -2px var(--muted-foreground)',
   },
   inactive: {
     color: {

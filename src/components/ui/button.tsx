@@ -78,7 +78,7 @@ const styles = stylex.create({
     lineHeight: { default: "var(--line-height-sm)", "@media (width >= 40rem)": "var(--line-height-xs)" },
   },
   variantDefault: {
-    borderColor: "transparent",
+    borderColor: "color-mix(in oklab, var(--color-gray-900) 20%, transparent)",
     backgroundColor: {
       default: "var(--action)",
       "@media (hover: hover)": {
@@ -125,12 +125,12 @@ const styles = stylex.create({
     boxShadow: { default: "0 1px 2px rgb(2 6 23 / 5%)", ":focus-visible": "0 0 0 2px var(--ring)" },
   },
   variantSecondary: {
-    borderColor: "transparent",
+    borderColor: "var(--border)",
     backgroundColor: {
       default: "var(--secondary)",
       "@media (hover: hover)": {
         default: null,
-        ":hover": "color-mix(in oklab, var(--secondary) 90%, transparent)",
+        ":hover": "color-mix(in oklab, var(--secondary) 95%, var(--foreground))",
       },
     },
     color: "var(--secondary-foreground)",

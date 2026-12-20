@@ -120,7 +120,7 @@ const styles = stylex.create({
     gap: '0.5rem',
   },
   columnIcon: { flexShrink: 0, color: 'var(--muted-foreground)' },
-  keyRound: { width: '0.875rem', height: '0.875rem', color: 'var(--color-amber-600)', flexShrink: 0 },
+  keyRound: { width: '0.875rem', height: '0.875rem', color: 'var(--foreground)', flexShrink: 0 },
   typeText: {
     fontFamily: 'var(--font-mono)',
     maxWidth: '48%',
@@ -133,7 +133,7 @@ const styles = stylex.create({
     marginLeft: '0.5rem',
     flexShrink: 0,
   },
-  error: { color: 'var(--color-red-400)', marginLeft: '0.25rem' },
+  required: { color: 'var(--muted-foreground)', marginLeft: '0.25rem' },
 })
 
 interface ContextPanelProps {
@@ -247,6 +247,7 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
               variant="ghost"
               size="xs"
               xstyle={styles.button}
+              aria-label="Expand definition"
               onClick={() => setShowDefinitionModal(true)}
               disabled={!functionInfo?.definition}
             >
@@ -319,7 +320,7 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
                     </span>
                     <span {...stylex.props(styles.typeText)}>
                       {col.type}
-                      {!col.nullable && <span aria-label="Not nullable" {...stylex.props(styles.error)}>*</span>}
+                      {!col.nullable && <span aria-label="Not nullable" {...stylex.props(styles.required)}>*</span>}
                     </span>
                   </TooltipTrigger>
                   <TooltipPopup side="left" sideOffset={8}>

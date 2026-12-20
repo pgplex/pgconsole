@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { shared } from '@/components/ui/shared-styles'
 import selectors from './TableSchemaContent.module.css'
+import { focusableScroll } from '@/lib/focusable-scroll'
 import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { Dialog, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from '../../ui/dialog'
@@ -209,11 +210,18 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
                 </DialogTrigger>
                 <DialogPopup xstyle={styles.expanded} bottomStickOnMobile={false}>
                   <DialogHeader><DialogTitle>{schema}.{table}</DialogTitle></DialogHeader>
-                  <div className={selectors.diagram} dangerouslySetInnerHTML={{ __html: erSvg }} />
+                  <div
+                    ref={focusableScroll}
+                    role="img"
+                    aria-label={`Relationships for ${schema}.${table}`}
+                    className={selectors.diagram}
+                    dangerouslySetInnerHTML={{ __html: erSvg }}
+                  />
                 </DialogPopup>
               </Dialog>
             </div>
             <div
+              ref={focusableScroll}
               role="img"
               aria-label={`Relationships for ${schema}.${table}`}
               className={cn(selectors.diagram, selectors.preview)}

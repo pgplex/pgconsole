@@ -1,3 +1,16 @@
 :where(.sections > :not(:last-child)) {
   margin-block-end: 0.5rem;
 }
+
+.sections [data-slot="select-trigger"] { min-width: 0; }
+
+@media (width < 600px) and (height < 700px) {
+  .sections {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+  .sections > * { margin-block-end: 0; }
+  .sections > :nth-last-child(n + 3) { grid-column: 1 / -1; }
+}

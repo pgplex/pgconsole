@@ -147,15 +147,13 @@ function truncateQuery(query: string, maxLength = 50): string {
   return singleLine.slice(0, maxLength) + '...'
 }
 
-function getStateBadgeVariant(state: string): 'success' | 'warning' | 'info' | 'muted' {
+function getStateBadgeVariant(state: string): 'success' | 'warning' | 'muted' {
   switch (state) {
     case 'active':
       return 'success'
     case 'idle in transaction':
     case 'idle in transaction (aborted)':
       return 'warning'
-    case 'idle':
-      return 'info'
     default:
       return 'muted'
   }
@@ -295,6 +293,7 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
                                 <Button
                                   variant="ghost"
                                   size="icon-sm"
+                                  aria-label={`Terminate process ${process.pid}`}
                                   onClick={() => setConfirmPid(process.pid)}
                                   disabled={terminateProcess.isPending}
                                 >

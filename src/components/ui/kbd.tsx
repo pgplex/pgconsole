@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import selectors from "./kbd.module.css";
-import { cn } from "@/lib/utils";
+import { cn, type StyleProps } from "@/lib/utils";
 import type * as React from "react";
 
 const styles = stylex.create({
@@ -25,8 +25,8 @@ const styles = stylex.create({
   kbdGroup: { display: "inline-flex", alignItems: "center", gap: "0.25rem" },
 });
 
-function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
-  return <kbd className={cn(styles.kbd, selectors.kbd, className)} data-slot="kbd" {...props} />;
+function Kbd({ xstyle, className, ...props }: React.ComponentProps<"kbd"> & StyleProps) {
+  return <kbd className={cn(styles.kbd, selectors.kbd, xstyle, className)} data-slot="kbd" {...props} />;
 }
 
 function KbdGroup({ className, ...props }: React.ComponentProps<"kbd">) {

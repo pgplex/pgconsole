@@ -61,7 +61,7 @@ const styles = stylex.create({
   thead: { borderBottomWidth: '1px' },
   columnLetter: { marginRight: '0.5rem', fontSize: '11px', color: 'var(--muted-foreground)' },
   td: { width: '2.25rem', textAlign: 'right', color: 'var(--muted-foreground)' },
-  savedFormulaResultText: { marginLeft: '0.5rem', color: 'var(--primary)' },
+  savedFormulaResultText: { marginLeft: '0.5rem', color: 'var(--muted-foreground)' },
   alertBlock: {
     borderRadius: 'var(--radius)',
     marginBlock: '0.75rem',
@@ -103,7 +103,7 @@ const styles = stylex.create({
     display: { default: null, '@media (width < 40rem)': 'none' },
   },
   workbookIcon: { color: 'var(--color-green-700)' },
-  fileIcon: { color: 'var(--primary)' },
+  fileIcon: { color: 'var(--muted-foreground)' },
   fileDetails: { minWidth: '0' },
   fileStrong: { wordBreak: 'break-all' },
   kindP: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
@@ -113,7 +113,7 @@ const styles = stylex.create({
     fontSize: { default: '0.875rem', '@media (width < 40rem)': '0.75rem' },
     lineHeight: { default: 'var(--line-height-sm)', '@media (width < 40rem)': 'var(--line-height-xs)' },
   },
-  fileUp: { width: '1.75rem', height: '1.75rem', color: 'var(--primary)' },
+  fileUp: { width: '1.75rem', height: '1.75rem', color: 'var(--muted-foreground)' },
   fileTypes: {
     textAlign: 'center',
     fontSize: '0.75rem',

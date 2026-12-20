@@ -7,10 +7,10 @@ import { AlertCircle } from 'lucide-react';
 import SignIn from './components/SignIn';
 import Header from './components/Header';
 import { ConsoleControls } from './components/ConsoleControls';
-import { DeploymentSwitcher } from './components/DeploymentSwitcher';
 import { useSession } from './lib/auth-client';
 import { SQLEditorLayout } from './components/sql-editor';
 import AuditLog from './pages/AuditLog';
+import { buildEditorSearchParams } from './lib/url';
 import { databaseKey } from './lib/database-target';
 import { DatabaseSelector } from './components/sql-editor/DatabaseSelector';
 import { useConnections, useDatabases } from './hooks/useQuery';
@@ -168,17 +168,36 @@ function AppLayout() {
   }
 
   const editorLoading = loadingConnections || (!!connection && connectionIdFromUrl !== selectedConnectionId) || (multi && databases.isLoading);
+  const controlsInSidebar = isEditorRoute && (editorLoading || validTarget);
+  const targetSearch = selectedConnectionId
+    ? `?${buildEditorSearchParams({ connectionId: selectedConnectionId, database: multi ? database : undefined })}`
+    : '';
+  const editorUrl = isEditorRoute ? `/${location.search}` : location.state?.editorUrl ?? `/${targetSearch}`;
+  const controls = (
+    <ConsoleControls
+      user={user}
+      isOwner={isOwner}
+      inSidebar={controlsInSidebar}
+      auditUrl={isEditorRoute ? `/audit-log${targetSearch}` : undefined}
+    />
+  );
+
   return (
     <ToastProvider>
       <div {...stylex.props(styles.shell)}>
+        {!isSignInRoute && demo && <DemoBanner />}
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
         )}
         {!isSignInRoute && (
-          <Header selectedConnectionId={selectedConnectionId} database={multi ? database : undefined} branding={branding}>
-            {demo && <DemoBanner />}
-            {!!deployments?.length && <DeploymentSwitcher deployments={deployments} />}
-            <ConsoleControls user={user} isOwner={isOwner} />
+          <Header
+            editorUrl={editorUrl}
+            selectedConnectionId={selectedConnectionId}
+            database={multi ? database : undefined}
+            branding={branding}
+            deployments={deployments}
+          >
+            {!controlsInSidebar && controls}
           </Header>
         )}
         <main {...stylex.props(styles.workspace)}>
@@ -201,6 +220,7 @@ function AppLayout() {
                   key={workspace}
                   target={target}
                   databases={multi ? databases : undefined}
+                  sidebarFooter={controls}
                   editorTabs={editorTabs}
                   selectedSchema={navigation.schema}
                   selectedObject={navigation.object}
@@ -217,7 +237,7 @@ function AppLayout() {
                 />
               )} />
             <Route path="/audit-log" element={
-              <AuditLog connectionId={selectedConnectionId} />
+              <AuditLog connectionId={selectedConnectionId} editorUrl={editorUrl} />
             } />
             <Route path="/signin" element={
               <div {...stylex.props(styles.signIn)}>

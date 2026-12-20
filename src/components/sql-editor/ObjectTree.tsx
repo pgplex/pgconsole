@@ -154,7 +154,7 @@ const styles = stylex.create({
     padding: '0.25rem',
   },
   backdrop: { position: 'fixed', inset: '0', zIndex: 'calc(10 * -1)' },
-  fill: { flex: '1 1 0%' },
+  fill: { flex: '1 1 0%', minHeight: '4.5rem' },
   noMatches: { color: 'var(--muted-foreground)', padding: '1rem', fontSize: '0.875rem', textAlign: 'center' },
   tree: { paddingBlock: '0.25rem', paddingInline: '0.5rem' },
 })

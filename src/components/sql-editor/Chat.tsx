@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
 import selectors from './Chat.module.css'
 import { cn } from '@/lib/utils'
 import { getAISettings, saveAISettings, type SchemaMode } from '@/lib/ai/settings'
@@ -29,7 +30,7 @@ const styles = stylex.create({
     padding: '1.5rem',
     textAlign: 'center',
   },
-  sparkles: { width: '1.75rem', height: '1.75rem', color: 'var(--primary)', marginBottom: '0.75rem' },
+  sparkles: { width: '1.75rem', height: '1.75rem', color: 'var(--muted-foreground)', marginBottom: '0.75rem' },
   heading: {
     fontSize: 'var(--text-ui)',
     fontWeight: 600,
@@ -38,13 +39,6 @@ const styles = stylex.create({
     marginBottom: '0.5rem',
   },
   text: { fontSize: 'var(--text-caption)', lineHeight: 1.5, color: 'var(--muted-foreground)' },
-  providerLink: {
-    color: 'var(--primary)',
-    textDecorationLine: {
-      default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-    },
-  },
   column2: { display: 'flex', flexDirection: 'column', height: '100%' },
   header: {
     paddingInline: '0.75rem',
@@ -166,13 +160,6 @@ const styles = stylex.create({
   },
   childrenLi: { lineHeight: 1.625 },
   childrenStrong: { fontWeight: 600, color: 'var(--color-gray-900)' },
-  childrenA: {
-    color: 'var(--color-blue-600)',
-    textDecorationLine: {
-      default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-    },
-  },
   pre: {
     backgroundColor: 'var(--color-white)',
     borderRadius: 'var(--radius)',
@@ -209,9 +196,9 @@ const styles = stylex.create({
   text3: {
     maxWidth: '85%',
     borderRadius: 'var(--radius)',
-    backgroundColor: 'color-mix(in oklab, var(--primary) 10%, transparent)',
+    backgroundColor: 'var(--muted)',
     borderWidth: '1px',
-    borderColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
+    borderColor: 'var(--border)',
     paddingInline: '0.75rem',
     paddingBlock: '0.5rem',
     fontSize: '0.875rem',
@@ -635,7 +622,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
             href="https://www.pgconsole.com/docs/configuration/config#ai-providers"
             target="_blank"
             rel="noopener noreferrer"
-            {...stylex.props(styles.providerLink)}
+            {...stylex.props(shared.inlineLink)}
           >
             Add an AI provider
           </a>
@@ -905,7 +892,7 @@ const markdownComponents = {
   ol: ({ children }: { children?: React.ReactNode }) => <ol className={cn(styles.childrenOl, selectors.childrenOl)}>{children}</ol>,
   li: ({ children }: { children?: React.ReactNode }) => <li {...stylex.props(styles.childrenLi)}>{children}</li>,
   strong: ({ children }: { children?: React.ReactNode }) => <strong {...stylex.props(styles.childrenStrong)}>{children}</strong>,
-  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => <a href={href} {...stylex.props(styles.childrenA)} target="_blank" rel="noopener noreferrer">{children}</a>,
+  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => <a href={href} {...stylex.props(shared.inlineLink)} target="_blank" rel="noopener noreferrer">{children}</a>,
   code: ({ children, className }: { children?: React.ReactNode; className?: string }) => {
     const isBlock = className?.includes('language-')
     if (isBlock) {

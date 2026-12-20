@@ -235,7 +235,7 @@ export function RiskAssessmentModal({
               <DialogPrimitive.Title {...stylex.props(styles.riskAssessmentTitle)}>
                 Risk Assessment
               </DialogPrimitive.Title>
-              <Button variant="ghost" size="icon-sm" onClick={onClose}>
+              <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={onClose}>
                 <X {...stylex.props(styles.x)} />
               </Button>
             </div>

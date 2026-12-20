@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { focusableScroll } from "@/lib/focusable-scroll";
 import selectors from "./table.module.css";
 import { cn, type StyleProps } from "@/lib/utils";
 import type * as React from "react";
@@ -52,7 +53,7 @@ const styles = stylex.create({
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div {...stylex.props(styles.tableContainer)} data-slot="table-container">
+    <div ref={focusableScroll} {...stylex.props(styles.tableContainer)} data-slot="table-container">
       <table className={cn(styles.table, selectors.table, className)} data-slot="table" {...props} />
     </div>
   );

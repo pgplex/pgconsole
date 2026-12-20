@@ -190,7 +190,7 @@ export function ObjectSidebar({
           )}
         </div>
         <SearchInput
-          placeholder="Search objects"
+          placeholder="Search"
           aria-label="Search objects"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}

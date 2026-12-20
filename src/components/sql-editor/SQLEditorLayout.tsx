@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { cn } from '@/lib/utils'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { type ReactNode, useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
@@ -32,15 +32,17 @@ const styles = stylex.create({
     minWidth: '0',
     overflow: 'hidden',
   },
-  stacked: { flexDirection: 'column' },
+  stacked: { flexDirection: 'column', overflowY: 'auto' },
   sidebar: { backgroundColor: 'var(--sidebar)', containerType: 'inline-size', display: 'flex', flexShrink: 0, flexDirection: 'column' },
   hidden: { display: 'none' },
-  stackedSidebar: { height: '36%', minHeight: '10rem', borderBottomWidth: '1px' },
+  stackedSidebar: { height: '36%', minHeight: '9rem', borderBottomWidth: '1px' },
+  stackedEditor: { minHeight: '17rem' },
   compactSidebar: { maxWidth: '35%' },
   editor: { isolation: 'isolate', flex: '1 1 0%', minWidth: '0', minHeight: '0' },
 })
 
 interface SQLEditorLayoutProps {
+  sidebarFooter: ReactNode
   target: DatabaseTarget
   databases?: ReturnType<typeof useDatabases>
   editorTabs: ReturnType<typeof useEditorTabs>
@@ -67,6 +69,7 @@ const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 400
 
 export function SQLEditorLayout({
+  sidebarFooter,
   target,
   databases,
   editorTabs,
@@ -434,6 +437,7 @@ export function SQLEditorLayout({
           schemasError={schemasError}
           tablesError={tablesError}
         />
+        {sidebarOpen && sidebarFooter}
       </aside>
       {sidebarOpen && !stacked && (
         <ResizeHandle
@@ -442,7 +446,7 @@ export function SQLEditorLayout({
           onMouseDown={handleSidebarResizeStart}
         />
       )}
-      <div {...stylex.props(styles.editor)}>
+      <div {...stylex.props(styles.editor, stacked && styles.stackedEditor)}>
         <EditorArea
           editorTabs={editorTabs}
           target={target}

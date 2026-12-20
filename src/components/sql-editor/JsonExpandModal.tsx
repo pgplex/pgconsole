@@ -118,6 +118,7 @@ export function JsonExpandModal({ copyResult, open, onClose, value, columnName, 
     const state = EditorState.create({
       doc: initialValue,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'JSON editor', tabindex: '0' }),
         json(),
         syntaxHighlighting(defaultHighlightStyle),
         editorTheme,
@@ -171,6 +172,7 @@ export function JsonExpandModal({ copyResult, open, onClose, value, columnName, 
                 )}
               </div>
               <button
+                aria-label="Close"
                 onClick={onClose}
                 {...stylex.props(styles.copyToClipboardButton)}
               >

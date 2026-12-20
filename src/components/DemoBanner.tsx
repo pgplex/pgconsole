@@ -1,39 +1,48 @@
 import * as stylex from '@stylexjs/stylex'
-import { ArrowUpRight, FlaskConical } from 'lucide-react'
-import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip'
+import { shared } from '@/components/ui/shared-styles'
+import { ArrowRight, FlaskConical } from 'lucide-react'
 
 const styles = stylex.create({
+  banner: {
+    display: 'flex',
+    flexShrink: 0,
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.25rem 0.75rem',
+    padding: '0.5rem 0.75rem',
+    backgroundColor: 'var(--secondary)',
+    color: 'var(--secondary-foreground)',
+    borderBottomWidth: '1px',
+    fontSize: { default: '0.875rem', '@media (width < 30rem)': 'var(--text-caption)' },
+    lineHeight: '1.25rem',
+  },
+  label: { display: 'inline-flex', alignItems: 'center', gap: '0.375rem', fontWeight: 600 },
   link: {
     display: 'inline-flex',
-    height: '2rem',
     alignItems: 'center',
-    gap: '0.375rem',
-    paddingInline: '0.625rem',
-    borderRadius: 'var(--radius)',
-    whiteSpace: 'nowrap',
-    backgroundColor: { default: 'var(--secondary)', ':hover': 'var(--color-blue-100)' },
-    fontSize: 'var(--text-caption)',
-    fontWeight: 600,
-    color: 'var(--primary)',
+    gap: '0.25rem',
+    outlineColor: 'currentColor',
   },
+  config: { display: { default: 'inline', '@media (width < 30rem)': 'none' } },
 })
 
 export function DemoBanner() {
   return (
-    <Tooltip>
-      <TooltipTrigger render={
-        <a
-          href="https://www.pgconsole.com/docs/getting-started/quickstart"
-          target="_blank"
-          rel="noopener noreferrer"
-          {...stylex.props(styles.link)}
-        >
-          <FlaskConical size={14} />
-          Demo mode
-          <ArrowUpRight size={14} />
-        </a>
-      } />
-      <TooltipContent side="bottom">Specify --config to connect to your database</TooltipContent>
-    </Tooltip>
+    <div {...stylex.props(styles.banner)}>
+      <span {...stylex.props(styles.label)}>
+        <FlaskConical size={15} />
+        Demo mode
+      </span>
+      <a
+        href="https://www.pgconsole.com/docs/getting-started/quickstart"
+        target="_blank"
+        rel="noopener noreferrer"
+        {...stylex.props(styles.link, shared.inlineLink)}
+      >
+        <span>Connect your database<span {...stylex.props(styles.config)}> using <code>--config</code></span></span>
+        <ArrowRight size={14} />
+      </a>
+    </div>
   )
 }

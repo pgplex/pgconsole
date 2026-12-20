@@ -73,7 +73,7 @@
 }
 
 .variantSecondary:is(:active, [data-pressed]) {
-  background-color: color-mix(in oklab, var(--secondary) 80%, transparent);
+  background-color: color-mix(in oklab, var(--secondary) 90%, var(--foreground));
 }
 
 @media (prefers-reduced-motion: no-preference) {

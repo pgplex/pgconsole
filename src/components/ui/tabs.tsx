@@ -32,7 +32,7 @@ const styles = stylex.create({
     height: "var(--active-tab-height)",
     width: "var(--active-tab-width)",
   },
-  underlineIndicator: { zIndex: 10, backgroundColor: "var(--primary)" },
+  underlineIndicator: { zIndex: 10, backgroundColor: "var(--muted-foreground)" },
   pillIndicator: {
     zIndex: "calc(1 * -1)",
     borderRadius: "var(--radius)",

@@ -20,12 +20,12 @@
   --_text: var(--foreground);
   --_text-sec: var(--muted-foreground);
   --_text-muted: var(--muted-foreground);
-  --_line: var(--color-blue-400);
-  --_arrow: var(--primary);
+  --_line: var(--color-gray-400);
+  --_arrow: var(--_line);
   --_node-fill: var(--background);
   --_node-stroke: var(--color-gray-300);
-  --_group-hdr: var(--secondary);
-  --_key-badge: var(--color-blue-100);
+  --_group-hdr: var(--color-gray-100);
+  --_key-badge: var(--color-gray-100);
   --_inner-stroke: var(--border);
   margin-inline: auto;
   max-width: none;
@@ -36,8 +36,17 @@
 .diagram text { font-family: var(--font-sans); }
 .diagram :global(.mono) { font-family: var(--font-mono); }
 .diagram polyline { stroke-width: 1.25; }
-.diagram rect[rx="0"] { rx: 6px; ry: 6px; }
-.diagram rect[fill="var(--_node-fill)"] { filter: drop-shadow(0 2px 2px rgb(2 6 23 / 6%)); }
+.diagram rect[fill="var(--_node-fill)"] {
+  rx: 6px;
+  ry: 6px;
+  filter: drop-shadow(0 2px 2px rgb(2 6 23 / 6%));
+}
+
+/* The outer rect and divider already draw the frame around the header. */
+.diagram rect[fill="var(--_group-hdr)"] {
+  stroke: none;
+  clip-path: inset(0.5px 0.5px 0 round 5.5px 5.5px 0 0) fill-box;
+}
 
 .diagram:not(.preview) svg {
   zoom: 1.5;
@@ -46,4 +55,8 @@
 @container (width < 26rem) {
   .actionLabel { display: none; }
   .preview svg { max-width: 100%; }
+}
+
+.diagram:focus-visible {
+  outline-offset: -2px;
 }

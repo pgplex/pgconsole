@@ -52,8 +52,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
     borderRadius: 'var(--radius)',
     borderWidth: '1px',
-    borderColor: 'var(--color-blue-300)',
-    boxShadow: '0 0 0 1px var(--color-blue-100)',
+    borderColor: { default: 'var(--input)', ':focus-within': 'var(--ring)' },
     overflow: 'auto',
   },
   scrollRegion2: { height: '100%', overflow: 'auto' },
@@ -143,6 +142,7 @@ export function EditDefinitionModal({
     const state = EditorState.create({
       doc: editedSqlRef.current || original,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'Edit SQL definition', tabindex: '0' }),
         EditorView.editable.of(true),
         lineNumbers(),
         pgHighlight(),
@@ -200,7 +200,7 @@ export function EditDefinitionModal({
                   2. Preview
                 </span>
               </DialogPrimitive.Title>
-              <Button variant="ghost" size="sm" onClick={handleClose} xstyle={styles.button}>
+              <Button variant="ghost" size="sm" aria-label="Close" onClick={handleClose} xstyle={styles.button}>
                 <X {...stylex.props(styles.chevronRight)} />
               </Button>
             </div>

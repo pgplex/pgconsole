@@ -43,6 +43,7 @@ export function JsonViewer({ value, className }: JsonViewerProps) {
     const state = EditorState.create({
       doc: value,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'JSON value', tabindex: '0' }),
         json(),
         syntaxHighlighting(defaultHighlightStyle),
         baseTheme,

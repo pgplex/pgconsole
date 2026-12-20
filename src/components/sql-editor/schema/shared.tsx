@@ -56,7 +56,7 @@ export function SchemaHeader({ name, schema, kind, children }: SchemaHeaderProps
     <div {...stylex.props(styles.heading)}>
       <div {...stylex.props(styles.identity)}>
         <h1 {...stylex.props(styles.title)}>
-          <span {...stylex.props(styles.schema)}>{schema}.</span>{name}
+          <span {...stylex.props(styles.schema)}>{schema}.</span><wbr />{name}
         </h1>
         <Badge variant="secondary">{getKindLabel(kind)}</Badge>
       </div>
@@ -418,6 +418,7 @@ export function SQLDefinition({ sql }: { sql: string }) {
     const state = EditorState.create({
       doc: sql,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'SQL definition', tabindex: '0' }),
         EditorView.editable.of(false),
         EditorState.readOnly.of(true),
         lineNumbers(),

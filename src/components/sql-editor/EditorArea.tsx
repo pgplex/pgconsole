@@ -681,7 +681,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, sidebarOpen, on
               disabled={activeTab.isExecuting}
             >
               <Play size={14} fill="currentColor" /> Run
-              <Kbd {...stylex.props(styles.kbd)}>
+              <Kbd xstyle={styles.kbd}>
                 {navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}↵
               </Kbd>
             </Button>
@@ -779,7 +779,11 @@ export function EditorArea({ editorTabs, target, selectedSchema, sidebarOpen, on
           </div>
           <div ref={containerRef} {...stylex.props(styles.splitPane)}>
             <div
-              style={{ height: `${editorHeightPercent}%` }}
+              style={{
+                height: `${editorHeightPercent}%`,
+                // Leave space for the result toolbar, headings, a row, and the status bar.
+                maxHeight: isEqualSplit ? 'max(3.75rem, 100% - 8.25rem)' : undefined,
+              }}
               className={stylex.props(styles.editorPane).className}
             >
               <div {...stylex.props(styles.editorContainer)}>

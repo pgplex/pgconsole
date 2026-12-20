@@ -1,7 +1,5 @@
 .header {
-  display: grid;
-  grid-template-areas: "brand nav connection actions";
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 4px 24px;
   padding: 8px 24px;
@@ -10,19 +8,8 @@
   flex-shrink: 0;
 }
 
-.brand { grid-area: brand; }
+.brand { grid-area: brand; margin-right: auto; flex-shrink: 0; }
 .brand img { height: 30px; max-width: 128px; object-fit: contain; }
-.nav { grid-area: nav; display: flex; gap: 4px; }
-.nav a {
-  padding: 6px 10px;
-  border-radius: 4px 4px 0 0;
-  border-bottom: 2px solid transparent;
-  color: var(--muted-foreground);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.nav [aria-current] { color: var(--foreground); border-color: var(--action); }
-
 .connection, .actions {
   display: flex;
   min-width: 0;
@@ -31,32 +18,18 @@
   gap: 8px;
 }
 .connection { grid-area: connection; }
-.actions { grid-area: actions; }
-.docs {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius);
-  color: var(--muted-foreground);
-}
-@media (hover: hover) {
-  .nav a:hover, .docs:hover {
-    background: var(--accent);
-    color: var(--foreground);
-  }
-}
+.actions { grid-area: actions; flex-shrink: 0; }
 @media (max-width: 900px) {
-  .header {
-    grid-template-areas: "brand actions" "nav connection";
+  .header { column-gap: 8px; padding: 6px 12px; }
+}
+@media (max-width: 600px) {
+  .header:has(.actions) {
+    display: grid;
+    grid-template-areas: "brand actions" "connection connection";
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 8px;
-    padding: 6px 12px;
   }
-  .nav a { padding-inline: 6px; }
+  .actions { gap: 0; }
 }
 @media (max-width: 480px) {
-  .header { font-size: 0.875rem; }
-  .brand img { max-width: 100px; }
-  .actions { grid-column: 1 / -1; margin-left: 104px; gap: 4px; }
+  .brand img { max-width: min(20vw, 100px); }
 }

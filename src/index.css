@@ -94,8 +94,8 @@
   --popover-foreground: var(--foreground);
   --primary: oklch(0.51 0.165 255.8);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.951 0.025 255.8);
-  --secondary-foreground: var(--primary);
+  --secondary: var(--color-gray-100);
+  --secondary-foreground: var(--color-gray-700);
   --muted: var(--color-gray-50);
   --muted-foreground: oklch(0.47 0.034 264.5);
   --accent: oklch(0.129 0.053 264.5 / 0.05);
@@ -141,7 +141,7 @@ body {
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.55 0.2 258.8);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.25 0.04 258.8);
+  --secondary: var(--color-gray-800);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.25 0.03 258.8);
   --muted-foreground: oklch(0.65 0.08 258.8);
@@ -218,7 +218,7 @@ body {
   }
 
   .cm-tooltip-autocomplete ul li[aria-selected] {
-    background: color-mix(in oklch, var(--primary) 12%, transparent) !important;
+    background: var(--fill-active) !important;
     color: var(--foreground) !important;
   }
 
@@ -370,7 +370,7 @@ body {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 50%;
-  background-color: var(--color-blue-400);
+  background-color: var(--muted-foreground);
   animation: bounce 1s infinite;
 }
 
@@ -409,4 +409,22 @@ body {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Keep editable text large enough to avoid zooming on touch keyboards. */
+@media (pointer: coarse) {
+  input:not([type="hidden"]), textarea, select,
+  .cm-editor .cm-content[contenteditable="true"],
+  .cm-editor:has(.cm-content[contenteditable="true"]) .cm-gutters {
+    font-size: max(1rem, 16px);
+  }
+}
+
+.cm-scroller:has(.cm-content[aria-readonly="true"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+[data-slot="table-container"]:focus-visible {
+  outline-offset: -2px;
 }

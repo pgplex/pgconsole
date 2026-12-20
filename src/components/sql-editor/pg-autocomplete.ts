@@ -10,13 +10,7 @@
  *    dot-qualified tables, autocomplete automatically reopens. See RETRIGGER_KEYWORDS.
  *    Retrigger does NOT inject whitespace — it only calls startCompletion().
  *
- * 3. ICONS: Lucide-style icons for database objects (matches sidebar):
- *    - table: Grid3x3 icon (gold/yellow)
- *    - view: Eye icon (blue)
- *    - column: Box icon (gray)
- *    - function: FunctionSquare icon (purple)
- *    - procedure: Code icon (teal)
- *    - keyword: Hash icon (gray)
+ * 3. ICONS: Database object icons match the schema sidebar.
  *
  * 4. ON-DEMAND COLUMNS: Columns are fetched when needed (after "table.")
  *
@@ -92,15 +86,6 @@ const ICON_ELEMENTS: Record<string, IconElement[]> = {
   ],
 }
 
-const ICON_COLORS: Record<string, string> = {
-  table: '#c4a000',    // gold
-  view: '#4a90d9',     // blue
-  column: '#6b7280',   // gray
-  function: '#a855f7', // purple
-  procedure: '#14b8a6', // teal
-  keyword: '#6b7280',  // gray
-}
-
 /**
  * Creates an SVG icon element for a completion type.
  */
@@ -116,7 +101,7 @@ function createIconElement(type: string): HTMLSpanElement {
   svg.setAttribute('height', '14')
   svg.setAttribute('viewBox', '0 0 24 24')
   svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', ICON_COLORS[type] || '#6b7280')
+  svg.setAttribute('stroke', 'var(--muted-foreground)')
   svg.setAttribute('stroke-width', '2')
   svg.setAttribute('stroke-linecap', 'round')
   svg.setAttribute('stroke-linejoin', 'round')
@@ -151,12 +136,12 @@ const ICON_TYPE_MAP: Record<CandidateType, string> = {
 
 /** Maps RankedSuggestion type to CodeMirror completion type. */
 const CODEMIRROR_TYPE_MAP: Record<CandidateType, string> = {
-  table: 'variable',    // Gold Grid3x3 icon
-  view: 'class',        // Blue Eye icon
-  column: 'property',   // Gray cell icon
-  function: 'function', // Purple FunctionSquare icon
-  procedure: 'method',  // Teal Code icon
-  keyword: 'keyword',   // Gray text icon
+  table: 'variable',
+  view: 'class',
+  column: 'property',
+  function: 'function',
+  procedure: 'method',
+  keyword: 'keyword',
   cte: 'variable',      // CTEs are like tables
   alias: 'property',    // Aliases are like columns
   schema: 'namespace',

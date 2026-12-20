@@ -29,7 +29,7 @@ const styles = stylex.create({
     left: '0.25rem',
     right: '0.25rem',
     height: '0.125rem',
-    backgroundColor: 'var(--color-blue-500)',
+    backgroundColor: 'var(--muted-foreground)',
     borderRadius: '9999px',
   },
 })

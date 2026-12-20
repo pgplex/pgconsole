@@ -2,13 +2,15 @@ import * as stylex from '@stylexjs/stylex'
 import selectors from './AuditLog.module.css'
 import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Download, History } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowLeft, Download, History } from 'lucide-react'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { useConnections, useAuditLogEntries, useSystemAuditLogEntries } from '@/hooks/useQuery'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
@@ -76,6 +78,7 @@ const styles = stylex.create({
 })
 
 interface AuditLogProps {
+  editorUrl: string
   connectionId: string
 }
 
@@ -459,7 +462,7 @@ function EntriesPanel({
   return <>{children(entries)}</>
 }
 
-export default function AuditLog({ connectionId }: AuditLogProps) {
+export default function AuditLog({ connectionId, editorUrl }: AuditLogProps) {
   const isOwner = useOwner()
   const { data: connections, isLoading, error } = useConnections()
   const { hasAdmin } = useConnectionPermissions(connectionId)
@@ -543,7 +546,17 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
       <div {...stylex.props(styles.page)}>
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as AuditScope)}>
           <div {...stylex.props(styles.row2)}>
-            <h1 {...stylex.props(styles.auditLogH1)}>Audit log</h1>
+            <div {...stylex.props(styles.row)}>
+              <Tooltip>
+                <TooltipTrigger render={
+                  <Button variant="ghost" size="icon" render={<Link to={editorUrl} aria-label="Back to SQL editor" />}>
+                    <ArrowLeft />
+                  </Button>
+                } />
+                <TooltipContent>Back to SQL editor</TooltipContent>
+              </Tooltip>
+              <h1 {...stylex.props(styles.auditLogH1)}>Audit log</h1>
+            </div>
             <Button
               onClick={() => exportAuditEntries(activeFiltered, activeTab)}
               disabled={activeFiltered.length === 0}

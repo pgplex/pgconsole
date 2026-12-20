@@ -2,7 +2,7 @@
 title: Deployment Switcher
 ---
 
-If staging and production run separate pgconsole instances, use the switcher in the top right to open another instance in a new tab. The current editor stays open. Each instance handles its own sign-in and permissions.
+If staging and production run separate pgconsole instances, use the switcher to the right of the connection dropdown in the header to open another instance in a new tab. The current editor stays open. Each instance handles its own sign-in and permissions.
 
 ## Add environments
 
@@ -26,6 +26,6 @@ Use a unique `name` and `url` for each entry. The URL must be an HTTP or HTTPS o
 
 The switcher matches your browser's origin to the list and marks the current entry with a check. If you see a hostname and a gray dot, check that the configured URL matches the address you opened.
 
-In the SQL editor, enabling the switcher moves the logo and user menu to the bottom of the schema sidebar. Everyone with access to the console can see the configured names and URLs.
+Everyone with access to the console can see the configured names and URLs.
 
 See the [deployment settings](/docs/configuration/config#deployments) for field details. To change databases within a connection, use [database switching](/docs/features/database-switching).

@@ -582,6 +582,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
     const state = EditorState.create({
       doc: value,
       extensions: [
+        EditorView.contentAttributes.of({ 'aria-label': 'SQL editor', tabindex: '0' }),
         history(),
         lineNumbers(),
         highlightActiveLineGutter(),
@@ -668,6 +669,10 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           '&.cm-focused': {
             outline: 'none',
           },
+          '&:has(.cm-content:focus-visible)': {
+            outline: '2px solid var(--ring)',
+            outlineOffset: '-2px',
+          },
           '.cm-scroller': {
             overflow: 'auto',
             fontFamily: 'var(--font-mono)',
@@ -685,10 +690,10 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             padding: '0 12px',
           },
           '.cm-active-statement': {
-            backgroundColor: 'rgba(59, 130, 246, 0.065)',
+            backgroundColor: 'var(--accent)',
           },
           '.cm-activeLineGutter': {
-            backgroundColor: 'rgba(59, 130, 246, 0.075)',
+            backgroundColor: 'var(--fill-active)',
           },
           '.cm-error-line': {
             backgroundColor: 'rgba(239, 68, 68, 0.08)',
@@ -701,8 +706,8 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             fontSize: '8px',
           },
           '.cm-foldPlaceholder': {
-            backgroundColor: 'rgba(59, 130, 246, 0.075)',
-            border: '1px solid rgba(59, 130, 246, 0.3)',
+            backgroundColor: 'var(--fill-active)',
+            border: '1px solid var(--border)',
             borderRadius: '3px',
             padding: '0 4px',
             margin: '0 2px',
@@ -719,7 +724,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             transition: 'color 0.15s',
           },
           '.cm-foldGutter .cm-gutterElement:hover': {
-            color: 'rgba(59, 130, 246, 0.8)',
+            color: 'var(--foreground)',
           },
           '.cm-rewriting-indicator': {
             display: 'flex',
@@ -738,7 +743,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             marginTop: '6px',
             padding: '0',
             backgroundColor: 'transparent',
-            color: '#3b82f6',
+            color: 'var(--primary)',
             border: 'none',
             cursor: 'pointer',
             textDecoration: 'none',

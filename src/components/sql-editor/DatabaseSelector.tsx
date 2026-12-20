@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Database } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Combobox, ComboboxTrigger, ComboboxPopup, ComboboxInput, ComboboxEmpty, ComboboxList, ComboboxItem } from '../ui/combobox'
 import { buildEditorUrl } from '@/lib/url'
 import type { DatabaseTarget } from '@/lib/database-target'
@@ -23,7 +23,7 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-sm)',
     boxShadow: { default: null, ':focus-visible': '0 0 0 2px var(--ring)' },
   },
-  database: { width: '0.875rem', height: '0.875rem', flexShrink: 0, color: 'var(--muted-foreground)' },
+  chevron: { width: '0.875rem', height: '0.875rem', flexShrink: 0, color: 'var(--muted-foreground)' },
   label: {
     flex: '1 1 0%',
     overflow: 'hidden',
@@ -52,9 +52,8 @@ export function DatabaseSelector({ target, databases }: { target: DatabaseTarget
         aria-label="Select database"
         {...stylex.props(styles.trigger)}
       >
-        <Database {...stylex.props(styles.database)} />
         <span {...stylex.props(styles.label)}>{value ?? 'Select database'}</span>
-        <ChevronDown {...stylex.props(styles.database)} />
+        <ChevronDown {...stylex.props(styles.chevron)} />
       </ComboboxTrigger>
       <ComboboxPopup>
         <div {...stylex.props(styles.search)}>

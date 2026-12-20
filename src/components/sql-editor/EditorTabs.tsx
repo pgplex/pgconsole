@@ -21,12 +21,13 @@ const styles = stylex.create({
     borderColor: 'var(--color-gray-200)',
     cursor: 'pointer',
     fontSize: '0.875rem',
+    fontWeight: 550,
     lineHeight: 'var(--line-height-sm)',
     minWidth: '5rem',
   },
   wideTab: { flexShrink: 0, maxWidth: '244px' },
   compactTab: { flexShrink: 0, maxWidth: '10rem' },
-  activeTab: { boxShadow: 'inset 0 2px var(--action)', fontWeight: 550, backgroundColor: 'var(--color-white)', color: 'var(--color-gray-900)' },
+  activeTab: { boxShadow: 'inset 0 2px var(--muted-foreground)', backgroundColor: 'var(--color-white)', color: 'var(--color-gray-900)' },
   inactiveTab: {
     color: 'var(--color-gray-600)',
     backgroundColor: {

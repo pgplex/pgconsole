@@ -1,8 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
 import selectors from './ConnectionSwitcher.module.css'
 import { useState, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { ChevronDown, Database, AlertCircle, Loader2, Activity } from 'lucide-react'
+import { ChevronDown, AlertCircle, Loader2, Activity } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipPopup } from './ui/tooltip'
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from './ui/menu'
 import { Button } from './ui/button'
@@ -24,13 +25,6 @@ const styles = stylex.create({
     display: { default: 'none', '@media (width >= 48rem)': 'inline' },
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
-  },
-  iAMPermissionsA: {
-    color: 'var(--color-blue-500)',
-    textDecorationLine: {
-      default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'underline' },
-    },
   },
   button: {
     maxWidth: '100%',
@@ -106,16 +100,6 @@ const styles = stylex.create({
   usernameText2: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
 })
 
-const PERMISSION_VARIANTS: Record<string, 'default' | 'warning' | 'info' | 'muted' | 'success' | 'secondary' | 'outline'> = {
-  admin: 'default',
-  ddl: 'warning',
-  write: 'info',
-  read: 'success',
-  explain: 'muted',
-  execute: 'secondary',
-  export: 'outline',
-}
-
 // Low to high privilege order
 const PERMISSION_ORDER: string[] = ['explain', 'read', 'execute', 'export', 'write', 'ddl', 'admin']
 
@@ -176,7 +160,6 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
   if (isLoading) {
     return (
       <div {...stylex.props(styles.row)}>
-        <Database size={14} />
         <span>Loading...</span>
       </div>
     )
@@ -185,7 +168,6 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
   if (!connections || connections.length === 0) {
     return (
       <div {...stylex.props(styles.row)}>
-        <Database size={14} />
         <span>No connections</span>
         <span {...stylex.props(styles.text)}>
           (Check{' '}
@@ -193,7 +175,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
             href="https://www.pgconsole.com/docs/features/database-access-control#permission-levels"
             target="_blank"
             rel="noopener noreferrer"
-            {...stylex.props(styles.iAMPermissionsA)}
+            {...stylex.props(shared.inlineLink)}
           >
             IAM permissions
           </a>
@@ -219,7 +201,6 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
             />
           }
         >
-          <Database size={16} aria-hidden="true" />
           {currentConnection ? (
             <div {...stylex.props(styles.column)}>
               {/* Keep only complete badge groups that fit on the first line. */}
@@ -257,7 +238,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
                 {authEnabled && currentConnection.permissions.length > 0 && (
                   <div {...stylex.props(styles.status)}>
                     {sortPermissions(currentConnection.permissions).map((perm) => (
-                      <Badge key={perm} size="sm" variant={PERMISSION_VARIANTS[perm] ?? 'muted'}>
+                      <Badge key={perm} size="sm" variant={perm === 'admin' ? 'outline' : 'muted'}>
                         {perm}
                       </Badge>
                     ))}
@@ -295,7 +276,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
                 {authEnabled && currentConnection.permissions.length > 0 && (
                   <div {...stylex.props(styles.labels)}>
                     {sortPermissions(currentConnection.permissions).map((perm) => (
-                      <Badge key={perm} size="sm" variant={PERMISSION_VARIANTS[perm] ?? 'muted'}>
+                      <Badge key={perm} size="sm" variant={perm === 'admin' ? 'outline' : 'muted'}>
                         {perm}
                       </Badge>
                     ))}
@@ -343,7 +324,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
                   {authEnabled && conn.permissions.length > 0 && (
                     <div {...stylex.props(styles.labels)}>
                       {sortPermissions(conn.permissions).map((perm) => (
-                        <Badge key={perm} size="sm" variant={PERMISSION_VARIANTS[perm] ?? 'muted'}>
+                        <Badge key={perm} size="sm" variant={perm === 'admin' ? 'outline' : 'muted'}>
                           {perm}
                         </Badge>
                       ))}

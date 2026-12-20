@@ -1,6 +1,11 @@
 import * as stylex from '@stylexjs/stylex'
 
 export const shared = stylex.create({
+  inlineLink: {
+    color: 'var(--primary)',
+    textDecorationLine: 'underline',
+    textUnderlineOffset: '3px',
+  },
   modalBackdrop: {
     position: 'fixed',
     inset: '0',
@@ -13,6 +18,7 @@ export const shared = stylex.create({
     zIndex: 50,
     display: 'grid',
     placeItems: 'center',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     padding: '1rem',
   },
   description: {

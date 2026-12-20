@@ -119,7 +119,7 @@ const styles = stylex.create({
     },
   },
   truncated: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  arrowUp: { width: '0.75rem', height: '0.75rem', flexShrink: 0, color: 'var(--color-blue-600)' },
+  arrowUp: { width: '0.75rem', height: '0.75rem', flexShrink: 0, color: 'var(--foreground)' },
   pinnedRows: {
     position: 'sticky',
     zIndex: 9,
@@ -191,7 +191,7 @@ const styles = stylex.create({
     justifyContent: 'flex-end',
     paddingRight: '0.5rem',
   },
-  pin: { width: '0.75rem', height: '0.75rem', color: 'var(--color-blue-400)' },
+  pin: { width: '0.75rem', height: '0.75rem', color: 'var(--muted-foreground)' },
   virtualRow: {
     position: 'absolute',
     top: '0',
@@ -551,6 +551,7 @@ function Pagination({
     <div {...stylex.props(styles.pagination)}>
       {/* Previous button */}
       <button
+        aria-label="Previous page"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         {...stylex.props(styles.pageArrow)}
@@ -567,6 +568,7 @@ function Pagination({
         ) : (
           <button
             key={page}
+            aria-current={page === currentPage ? 'page' : undefined}
             onClick={() => onPageChange(page)}
             className={cn(styles.pageButton, page === currentPage ? styles.currentPage : styles.otherPage)}
           >
@@ -577,6 +579,7 @@ function Pagination({
 
       {/* Next button */}
       <button
+        aria-label="Next page"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         {...stylex.props(styles.pageArrow)}
