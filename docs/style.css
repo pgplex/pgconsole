@@ -1,5 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap");
-
 /* Dialog captures omit the frame so it stays crisp at any zoom level. */
 img[src*="/import-rows.webp"],
 img[src*="/export-table.webp"],
@@ -68,58 +66,6 @@ body:has(#navbar.is-not-custom.is-not-center) :is(nav[aria-label="Main"], nav[ar
   }
 }
 
-/* Keep Mintlify's documentation layout and search on the guide pages. */
-#navbar.is-custom #search-bar-entry,
-#navbar.is-custom #search-bar-entry-mobile,
-#navbar.is-custom button:has(> div > .sr-only) {
-  display: none;
-}
-
-html:not(.dark) #navbar.is-custom #topbar-cta-button a > span {
-  background: #0b0e0f;
-}
-
-#navbar.is-custom #topbar-cta-button a > span {
-  border-radius: 999px;
-}
-
-@media (min-width: 1024px) {
-  #navbar.is-custom div:has(> nav[aria-label="Main"]) {
-    position: static;
-  }
-
-  #navbar.is-custom nav[aria-label="Main"] {
-    position: absolute;
-    inset: 0 3rem 0 0;
-    pointer-events: none;
-  }
-
-  #navbar.is-custom nav[aria-label="Main"] li {
-    margin: 0;
-    pointer-events: auto;
-  }
-
-  #navbar.is-custom .navbar-link:has(a[title="pgplex/pgconsole"]) {
-    position: absolute;
-    right: 8.5rem;
-  }
-
-  #navbar.is-custom #topbar-cta-button {
-    position: absolute;
-    right: 0;
-  }
-
-  #navbar.is-custom nav[aria-label="Main"] ul {
-    height: 100%;
-    justify-content: center;
-    gap: 2rem;
-  }
-
-  #navbar.is-custom .navbar-link a[title="pgplex/pgconsole"] span {
-    display: none;
-  }
-}
-
 @font-face {
   font-family: Figtree;
   src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2");
@@ -134,8 +80,8 @@ html:not(.dark) #navbar.is-custom #topbar-cta-button a > span {
   font-display: swap;
 }
 
-/* Landing page */
-body:has(.pg-home) {
+/* The homepage, blog index and centered articles share the same palette and navigation. */
+body:has(#navbar:is(.is-custom, .is-center)) {
   --ink: #080e21;
   --body: #46526b;
   --line: #dbe2ef;
@@ -148,7 +94,7 @@ body:has(.pg-home) {
   #root { background: var(--surface); }
 }
 
-.dark body:has(.pg-home) {
+.dark body:has(#navbar:is(.is-custom, .is-center)) {
   --ink: #f1f5ff;
   --body: #b7c3dc;
   --line: #2e3a53;
@@ -158,8 +104,10 @@ body:has(.pg-home) {
   --link: var(--accent);
 }
 
-body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
+body:has(#navbar:is(.is-custom, .is-center)) :is(#navbar, nav[aria-label="Mobile menu"]) {
   font: 550 .9375rem/1.5 Figtree, sans-serif;
+
+  #search-bar-entry, #search-bar-entry-mobile, button:has(> div > .sr-only) { display: none; }
 
   a[href="https://demo.pgconsole.com"] {
     justify-content: center;
@@ -190,8 +138,15 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
 
   @media (min-width: 1024px) {
     .nav-logo { height: 2.25rem; }
-    nav[aria-label="Main"] { inset: 0; }
+    div:has(> nav[aria-label="Main"]) { position: static; }
+    nav[aria-label="Main"] {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    nav[aria-label="Main"] li { margin: 0; pointer-events: auto; }
     nav[aria-label="Main"] ul {
+      height: 100%;
       justify-content: flex-end;
       gap: .75rem;
       reading-flow: flex-visual;
@@ -199,11 +154,11 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
     .navbar-link:has(a[href="/docs"]) { position: absolute; right: calc(50% + 1rem); }
     .navbar-link:has(a[href="/blog"]) { position: absolute; left: calc(50% + 1rem); }
     .navbar-link:has(a[title="pgplex/pgconsole"]) {
-      position: static;
       margin-right: .75rem;
     }
     .navbar-link:has(a[href="https://demo.pgconsole.com"]) { order: 1; }
-    #topbar-cta-button { position: static; order: 2; }
+    #topbar-cta-button { order: 2; }
+    a[title="pgplex/pgconsole"] > .truncate { display: none; }
     a[title="pgplex/pgconsole"] > span:not(.truncate) {
       display: flex;
       margin-left: 0;
@@ -232,7 +187,9 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
   }
 }
 
-.pg-home {
+body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--link); }
+
+.pg-home, .pg-blog {
   max-width: 77rem;
   padding: 0 clamp(1rem, 4vw, 2.5rem);
   margin: auto;
@@ -263,7 +220,9 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
+}
 
+.pg-home {
   a > span, h3 > span {
     display: inline-block;
     margin-left: .25em;
@@ -447,7 +406,7 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
 
 .pg-section, .pg-start { margin-top: clamp(4.5rem, 9vw, 8rem); }
 
-.pg-label {
+.pg-label, body:has(#navbar.is-center) #header .eyebrow {
   display: flex;
   align-items: center;
   gap: .625rem;
@@ -543,9 +502,15 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
 
 .pg-commands { display: grid; gap: 1rem; }
 
-.pg-home .pg-footer {
+.pg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.5rem 0;
+  font-size: .875rem;
   gap: 1rem;
-  a { margin-left: auto; }
+  span + a { margin-left: auto; }
+  a:hover { text-decoration: underline; }
   button { width: 2.75rem; height: 2.75rem; }
   button:hover { background: var(--tint); }
 }
@@ -558,7 +523,7 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
 }
 
 @media (max-width: 1023px) {
-  .pg-home { margin-top: -3.5rem; }
+  .pg-home, .pg-blog, body:has(#navbar.is-center) #content-area { margin-top: -3.5rem; }
   .pg-start { display: grid; }
   .pg-start p { max-width: none; }
   .pg-session li { grid-template-columns: 10rem 1fr; }
@@ -567,7 +532,7 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
 @media (max-width: 760px) {
   .pg-hero::before { opacity: .55; }
   .pg-hero h1 { font-size: min(10vw, 3rem); }
-  .pg-home { font-size: 1rem; }
+  .pg-home, .pg-blog { font-size: 1rem; }
   .pg-features, .pg-cases { grid-template-columns: 1fr; gap: 2.5rem; }
   .pg-cases p { margin: .625rem 0; }
   .pg-toolbar { padding-inline: .25rem .75rem; }
@@ -602,110 +567,134 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
   .pg-toolbar svg { display: none; }
 }
 
-/* Blog */
+/* Blog index */
 .pg-blog {
-  --ink: #0b0e0f;
-  --body: #394648;
-  --muted: #56696d;
-  --line: rgb(0 0 0 / 10%);
-  --surface: white;
-  --tint: rgb(0 20 25 / 4%);
-  max-width: 80rem;
-  margin: auto;
-  padding-inline: clamp(1.25rem, 3vw, 2.5rem);
-  font: 400 1rem/1.75 Inter, system-ui, sans-serif;
-  color: var(--body);
-  -webkit-font-smoothing: antialiased;
-}
+  max-width: 68rem;
+  padding-top: clamp(2.25rem, 5vw, 4rem);
 
-.dark .pg-blog {
-  --ink: white;
-  --body: #c0ccce;
-  --muted: #a8b8bb;
-  --line: rgb(255 255 255 / 12%);
-  --surface: #1c2123;
-  --tint: rgb(255 255 255 / 5%);
-}
-
-html:not(.dark) #root:has(.pg-blog) {
-  background-color: #f1f3f3;
-}
-
-.pg-blog :is(h1, h2) {
-  color: var(--ink);
-  font: 400 clamp(2.25rem, 5vw, 3rem)/1.16 "Instrument Serif", Georgia, serif;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.pg-blog {
-  padding-block: clamp(2.5rem, 6vw, 4rem);
-}
-
-.pg-posts a:hover span:first-child, .pg-featured:hover h2 {
-  text-decoration: underline;
-  text-underline-offset: .2em;
+  h1 { font-size: clamp(2.75rem, 5vw, 4rem); letter-spacing: -.055em; }
+  .pg-blog-heading p { margin-top: .625rem; font-size: clamp(1rem, 1.5vw, 1.25rem); }
+  .pg-date { font: 450 .8125rem/1.6 var(--mono); color: var(--body); }
 }
 
 .pg-featured {
-  padding: 2rem;
-  border-radius: .75rem;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  margin-block: clamp(2rem, 3vw, 2.5rem) clamp(3rem, 5vw, 4.5rem);
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
   background: var(--tint);
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 0 57%;
+    background: url("/images/home/motif.svg") right 45% / auto 143% no-repeat;
+    mask-image: linear-gradient(to right, transparent, black 52%);
+  }
+
+  h2 { font-size: clamp(2rem, 4vw, 2.75rem); }
+  p { margin-top: .875rem; max-width: min(31rem, 62%); }
+  &:hover { border-color: var(--accent); }
+  &:hover h2 { color: var(--link); }
 }
 
-.pg-footer {
+.pg-byline {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  padding: 1.5rem 0;
-  font-size: .875rem;
+  gap: .5rem 1.5rem;
+  margin-top: 1.75rem;
+  color: var(--link);
+  font-weight: 650;
 }
 
-.pg-footer a:hover {
-  text-decoration: underline;
+.pg-posts {
+  margin-bottom: 2.5rem;
+  h2 { margin-bottom: 1.25rem; font-size: 1.75rem; }
+
+  a {
+    display: grid;
+    grid-template-columns: 10rem 1fr auto;
+    align-items: baseline;
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--line);
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.4;
+    letter-spacing: -.015em;
+    font-weight: 600;
+    color: var(--ink);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+
+  a::after { content: "→" / ""; color: var(--link); }
+  a:hover { color: var(--link); }
 }
 
-.pg-blog {
-  display: grid;
-  gap: clamp(2.5rem, 6vw, 4rem);
+@media (max-width: 760px) {
+  .pg-featured::before { inset: 0 0 auto 56%; height: 3.5rem; background-size: auto 210%; }
+  .pg-featured p { max-width: none; }
+  .pg-posts a { grid-template-columns: 1fr auto; gap: .5rem 1rem; padding-block: 1.25rem; }
+  .pg-posts .pg-date { grid-column: 1 / -1; }
 }
 
-.pg-featured {
-  display: grid;
-  gap: .75rem;
-  max-width: 42rem;
-}
+/* Centered blog articles use Mintlify's reading column and code blocks. */
+body:has(#navbar.is-center) #content-area {
+  font-family: Figtree, sans-serif;
 
-.pg-date, .pg-blog strong {
-  font-size: .875rem;
-}
+  #page-title, #content :is(h2, h3, h4) {
+    font-family: inherit;
+    color: var(--ink);
+    font-weight: 670;
+    letter-spacing: -.035em;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
 
-.pg-posts a {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 0;
-}
+  #page-title {
+    font-size: clamp(2rem, 4vw, 2.875rem);
+    letter-spacing: -.045em;
+    line-height: 1.1;
+  }
 
-.pg-posts a + a {
-  border-top: 1px solid var(--line);
-}
+  #header .prose {
+    margin-top: 1rem;
+    font-size: clamp(1.0625rem, 2vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--body);
+  }
 
-.pg-posts span:first-child {
-  color: var(--ink);
-  font-weight: 500;
-}
+  #content {
+    font: 400 clamp(1rem, 1.5vw, 1.125rem)/1.75 Figtree, sans-serif;
+    color: var(--ink);
+    margin-block: 1.5rem 0;
+  }
 
-.pg-date {
-  white-space: nowrap;
-}
+  #content .pg-date {
+    display: block;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+    font: 450 .8125rem/1.6 var(--mono);
+    color: var(--body);
+  }
 
-@media (max-width: 1023px) {
-  .pg-blog { max-width: 48rem; margin-top: -3.5rem; }
-}
+  #content .link { color: var(--link); }
+  #content :is(code, pre) { font-family: var(--mono); }
+  #content :not(pre) > code { overflow-wrap: anywhere; }
 
-@media (max-width: 640px) {
-  .pg-featured { padding: 1.5rem; }
-  .pg-posts a { flex-direction: column; gap: .25rem; }
+  .pg-footer {
+    margin-top: 3rem;
+    border-block: 1px solid var(--line);
+    padding-block: .75rem;
+    color: var(--link);
+    font-weight: 600;
+  }
+  #footer { border: 0; padding-block: 1.5rem 3rem; }
 }

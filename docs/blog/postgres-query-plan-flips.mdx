@@ -8,7 +8,9 @@ contextual:
   options: []
 ---
 
-*February 21, 2026*
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">February 21, 2026</span>
 
 On February 19, 2026, [Clerk went down for 90 minutes](https://clerk.com/blog/2026-02-19-system-outage-postmortem). Not a bad deploy, not a traffic spike. PostgreSQL's query planner picked a different execution plan after a routine `ANALYZE`, one hot query ate all database resources, and 95% of traffic started returning 429s.
 
@@ -85,3 +87,5 @@ Clerk's outage is a textbook case. Extreme data skew, default statistics target,
 - [pgsql-hackers: pg_plan_advice (Robert Haas, Oct 2025)](https://www.postgresql.org/message-id/CA+TgmoZ-Jh1T6QyWoCODMVQdhTUPYkaZjWztzP1En4=ZHoKPzw@mail.gmail.com)
 - [pgsql-hackers: Plan stability wishlist (2002)](https://www.postgresql.org/message-id/87bs46y9fl.fsf@stark.dyndns.tv)
 - [PostgreSQL Wiki: Optimizer Hints Discussion](https://wiki.postgresql.org/wiki/OptimizerHintsDiscussion)
+
+<SiteFooter backToBlog />

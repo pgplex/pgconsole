@@ -9,7 +9,9 @@ contextual:
   options: []
 ---
 
-*February 9, 2026*
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">February 9, 2026</span>
 
 We're excited to announce pgconsole 1.0 — a self-hosted PostgreSQL editor designed for teams that care about security, simplicity, and speed.
 
@@ -92,3 +94,5 @@ npx @pgplex/pgconsole@latest
 ```bash
 docker run -p 9876:9876 pgplex/pgconsole
 ```
+
+<SiteFooter backToBlog />

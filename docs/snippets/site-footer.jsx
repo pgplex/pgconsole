@@ -1,4 +1,4 @@
-export const SiteFooter = ({ showTheme = false }) => {
+export const SiteFooter = ({ backToBlog = false }) => {
   const themeSlot = useRef(null)
 
   // Keep Mintlify's theme menu and restore it on client-side navigation.
@@ -11,13 +11,19 @@ export const SiteFooter = ({ showTheme = false }) => {
     return () => {
       parent.appendChild(menu)
     }
-  }, [showTheme])
+  }, [])
 
   return (
-    <footer className="pg-footer">
-      <span>© {new Date().getFullYear()} pgconsole</span>
-      <a href="https://github.com/pgplex/pgconsole">GitHub</a>
-      {showTheme && <div ref={themeSlot} />}
+    <footer className="not-prose pg-footer">
+      {backToBlog ? (
+        <a href="/blog"><span aria-hidden="true">←</span> All posts</a>
+      ) : (
+        <>
+          <span>© {new Date().getFullYear()} pgconsole</span>
+          <a href="https://github.com/pgplex/pgconsole">GitHub</a>
+        </>
+      )}
+      <div ref={themeSlot} />
     </footer>
   )
 }

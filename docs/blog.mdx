@@ -7,36 +7,41 @@ mode: "custom"
 import { SiteFooter } from "/snippets/site-footer.jsx";
 
 <div className="not-prose pg-blog">
-  <div>
-    <strong>Blog</strong>
-    <h1>Latest posts</h1>
+  <div className="pg-blog-heading">
+    <h1>Blog</h1>
+    <p>Product updates, Postgres guides, and previews of upcoming releases.</p>
   </div>
   <a className="pg-featured" href="/blog/pgconsole">
+    <div className="pg-label">Featured</div>
     <h2>Introducing pgconsole</h2>
-    <p>A self-hosted PostgreSQL editor with built-in access control, audit logging, and AI assistance — all from a single binary, and a TOML.</p>
-    <span className="pg-date">February 9, 2026</span>
+    <p>Why we built a self-hosted Postgres editor with access control, audit logging, and AI assistance in a single binary.</p>
+    <div className="pg-byline">
+      <span>Read post <span aria-hidden="true">→</span></span>
+      <span className="pg-date">February 9, 2026</span>
+    </div>
   </a>
-  <div className="pg-posts">
+  <section className="pg-posts">
+    <h2>Latest posts</h2>
     <a href="/blog/how-to-attach-metadata-to-postgres-objects">
-      <span>How to Attach Key-Value Metadata to PostgreSQL Objects</span>
       <span className="pg-date">March 22, 2026</span>
+      <span>How to Attach Key-Value Metadata to PostgreSQL Objects</span>
     </a>
     <a href="/blog/postgres-19-feature-preview-on-conflict-do-select">
-      <span>Postgres 19 Feature Preview: INSERT ... ON CONFLICT DO SELECT</span>
       <span className="pg-date">February 23, 2026</span>
+      <span>Postgres 19 Feature Preview: INSERT ... ON CONFLICT DO SELECT</span>
     </a>
     <a href="/blog/postgres-query-plan-flips">
-      <span>Postgres Query Plan Flips: What They Are and How to Prevent Them</span>
       <span className="pg-date">February 21, 2026</span>
+      <span>Postgres Query Plan Flips: What They Are and How to Prevent Them</span>
     </a>
     <a href="/blog/postgres-19-feature-preview-split-merge-partitions">
-      <span>Postgres 19 Feature Preview: ALTER TABLE SPLIT PARTITION and MERGE PARTITIONS</span>
       <span className="pg-date">February 18, 2026</span>
+      <span>Postgres 19 Feature Preview: ALTER TABLE SPLIT PARTITION and MERGE PARTITIONS</span>
     </a>
     <a href="/blog/postgres-19-feature-preview-pg-stat-statements">
-      <span>Postgres 19 Feature Preview: pg_stat_statements Gets Better Normalization and Plan Counters</span>
       <span className="pg-date">February 17, 2026</span>
+      <span>Postgres 19 Feature Preview: pg_stat_statements Gets Better Normalization and Plan Counters</span>
     </a>
-  </div>
+  </section>
   <SiteFooter />
 </div>

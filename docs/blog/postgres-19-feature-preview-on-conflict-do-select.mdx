@@ -8,7 +8,9 @@ contextual:
   options: []
 ---
 
-*February 23, 2026*
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">February 23, 2026</span>
 
 Every application that writes to a lookup table eventually hits the same problem: insert a row if it doesn't exist, and return its ID either way. PostgreSQL has supported `ON CONFLICT` since version 9.5, but `ON CONFLICT DO NOTHING` never returns the conflicting row — it silently skips it. The only workarounds involve extra round-trips, gratuitous updates, or hairy CTEs.
 
@@ -81,3 +83,5 @@ For `INSERT ... ON CONFLICT DO UPDATE`, `OLD` gives you the pre-conflict row —
 - [Postgres commit 80feb727: Add OLD/NEW support to RETURNING in DML queries](https://git.postgresql.org/pg/commitdiff/80feb727c869cc0b2e12bd1543bafa449be9c8e2)
 - [pgsql-hackers: INSERT ... ON CONFLICT DO SELECT [FOR ...] take 2](https://www.postgresql.org/message-id/2b5db2e6-8ece-44d0-9890-f256fdca9f7e@proxel.se)
 - [pgsql-hackers: ON CONFLICT DO SELECT (take 3)](https://www.postgresql.org/message-id/d631b406-13b7-433e-8c0b-c6040c4b4663@Spark)
+
+<SiteFooter backToBlog />

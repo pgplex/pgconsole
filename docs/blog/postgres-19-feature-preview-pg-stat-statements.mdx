@@ -8,7 +8,9 @@ contextual:
   options: []
 ---
 
-*February 17, 2026*
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">February 17, 2026</span>
 
 `pg_stat_statements` is the most widely deployed PostgreSQL extension. It tracks execution statistics per unique query and is the foundation of nearly every PostgreSQL monitoring stack. But it has a well-known scaling problem: entry bloat.
 
@@ -57,3 +59,5 @@ All three changes address `pg_stat_statements` at production scale. The normaliz
 - [Postgres commit 3357471cf: Add generic/custom plan counters](https://git.postgresql.org/gitweb/?p=postgresql.git;a=commit;h=3357471cf)
 - [pgsql-hackers: queryId constant squashing does not support prepared statements](https://www.postgresql.org/message-id/CAA5RZ0tRXoPG2y6bMgBCWNDt0Tn=unRerbzYM=oW0syi1=C1OA@mail.gmail.com)
 - [pgsql-hackers: Improve explicit cursor handling in pg_stat_statements](https://www.mail-archive.com/pgsql-hackers@lists.postgresql.org/msg197030.html)
+
+<SiteFooter backToBlog />

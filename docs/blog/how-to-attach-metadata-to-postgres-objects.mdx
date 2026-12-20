@@ -8,7 +8,9 @@ contextual:
   options: []
 ---
 
-*March 22, 2026*
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">March 22, 2026</span>
 
 Regulations like GDPR and CCPA require organizations to know which columns contain personal data, which tables hold financial records, and who owns each dataset. PostgreSQL has no native key-value property system on objects, so teams end up tracking this in spreadsheets or external catalogs that drift out of sync with the actual schema. You have three ways to store classification metadata directly in the database, each with real tradeoffs.
 
@@ -76,3 +78,5 @@ There is no native key-value property system in PostgreSQL, and proposals for on
 - [PostgreSQL Documentation: pg_description catalog](https://www.postgresql.org/docs/current/catalog-pg-description.html)
 - [PostgreSQL Documentation: pg_seclabel catalog](https://www.postgresql.org/docs/current/catalog-pg-seclabel.html)
 - [Custom Properties for PostgreSQL Database Objects Without Core Patches](https://www.pgedge.com/blog/custom-properties-for-postgresql-database-objects-without-core-patches)
+
+<SiteFooter backToBlog />
