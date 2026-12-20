@@ -1,6 +1,10 @@
 # pgconsole.toml - Database connections configuration
 # Copy this file to pgconsole.toml and update with your connections
 
+# Optional. List files relative to this file, before the first table header.
+# Only the root file can include other files.
+# include = ["pgconsole.d/access.toml", "pgconsole.d/production.toml"]
+
 # =============================================================================
 # General settings
 # =============================================================================

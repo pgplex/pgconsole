@@ -151,7 +151,7 @@ Every query and login is recorded as structured JSON to stdout. Filter and forwa
 
 **Upgrading from the single-database format?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. To enable switching, list multiple names or use `databases = ["*"]` for automatic discovery. All databases on a connection share the same IAM rules. See the [connection settings](docs/docs/configuration/config.mdx#connections).
 
-Everything lives in `pgconsole.toml` — connections, users, groups, access rules, AI providers. No database required.
+Keep connections, users, groups, access rules and AI providers in `pgconsole.toml` or [split the configuration across files](https://www.pgconsole.com/docs/configuration/config#split-configuration-files). No database required.
 
 ```toml
 [[connections]]

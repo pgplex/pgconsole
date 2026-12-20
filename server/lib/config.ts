@@ -1,5 +1,4 @@
-import { parse, TomlError } from 'smol-toml'
-import { readFileSync } from 'fs'
+import { parseInlineConfig, readConfigFile, type ConfigSources, type RawConfig } from './config-files'
 import type { Vendor } from '../ai/vendors'
 import { parsePasswordCommand, type PasswordCommand } from './password-command'
 
@@ -162,39 +161,40 @@ function validateHttpUrl(value: string, field: string): void {
   try {
     parsed = new URL(value)
   } catch {
-    throw new Error(`${field} is not a valid URL: ${value}`)
+    throw new Error(`${field} is not a valid URL`)
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(`${field} must use http or https: ${value}`)
+    throw new Error(`${field} must use http or https`)
   }
 }
 
 export async function loadConfig(configPath: string): Promise<void> {
-  let content: string
-  try {
-    content = readFileSync(configPath, 'utf-8')
-  } catch {
-    throw new Error(`Config file not found: ${configPath}\nSee https://www.pgconsole.com/docs/configuration/config`)
-  }
-  return loadConfigFromString(content)
+  const { parsed, sources } = readConfigFile(configPath)
+  applyConfig(parsed, sources)
 }
 
-function parseConfig(content: string) {
+export async function loadConfigFromString(content: string): Promise<void> {
+  applyConfig(parseInlineConfig(content))
+}
+
+// Keep diagnostics local to this load. Only publish the validated configuration.
+function applyConfig(parsed: RawConfig, sources?: ConfigSources) {
+  let location: string | undefined
   try {
-    return parse(content)
+    loadedConfig = validateConfig(parsed, key => location = sources?.get(key))
+    demoMode = false
   } catch (error) {
-    // smol-toml embeds source lines in parse errors, including secrets and command arguments.
-    if (error instanceof TomlError) {
-      throw new Error(`Invalid TOML at line ${error.line}, column ${error.column}`)
-    }
+    if (location && error instanceof Error) throw new Error(location + ': ' + error.message)
     throw error
   }
 }
 
-export async function loadConfigFromString(content: string): Promise<void> {
-  demoMode = false
-
-  const parsed = parseConfig(content) as { general?: Record<string, unknown>, branding?: Record<string, unknown>, users?: unknown[], groups?: unknown[], labels?: unknown[], connections?: unknown[], auth?: Record<string, unknown>, ai?: Record<string, unknown>, agents?: unknown[] }
+function validateConfig(parsed: RawConfig, at: (key: object | string) => string | undefined): Config {
+  function unique(seen: Map<string, string | undefined>, key: string, source: string | undefined, message: string) {
+    const first = seen.get(key)
+    if (seen.has(key)) throw new Error(first ? message + ' (first defined in ' + first + ')' : message)
+    seen.set(key, source)
+  }
 
   // Parse [general] section
   let external_url: string | undefined = undefined
@@ -203,6 +203,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
   if (parsed.general) {
     const g = parsed.general
     if (g.external_url !== undefined) {
+      at('general.external_url')
       if (typeof g.external_url !== 'string') {
         throw new Error('general.external_url must be a string')
       }
@@ -212,7 +213,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
       try {
         new URL(external_url)
       } catch {
-        throw new Error(`general.external_url is not a valid URL: ${external_url}`)
+        throw new Error('general.external_url is not a valid URL')
       }
     }
 
@@ -225,19 +226,21 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
         // Validate and set link if provided
         if (rawBanner.link !== undefined) {
+          at('general.banner.link')
           if (typeof rawBanner.link !== 'string') {
             throw new Error('general.banner.link must be a string')
           }
           try {
             new URL(rawBanner.link)
           } catch {
-            throw new Error(`general.banner.link is not a valid URL: ${rawBanner.link}`)
+            throw new Error('general.banner.link is not a valid URL')
           }
           bannerConfig.link = rawBanner.link
         }
 
         // Validate and set color if provided
         if (rawBanner.color !== undefined) {
+          at('general.banner.color')
           if (typeof rawBanner.color !== 'string') {
             throw new Error('general.banner.color must be a string')
           }
@@ -256,6 +259,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     if (rawAudit) {
       const auditConfig: AuditConfig = {}
       if (rawAudit.retention_days !== undefined) {
+        at('general.audit.retention_days')
         if (typeof rawAudit.retention_days !== 'number' || !Number.isInteger(rawAudit.retention_days) || rawAudit.retention_days <= 0) {
           throw new Error('general.audit.retention_days must be a positive integer')
         }
@@ -274,18 +278,20 @@ export async function loadConfigFromString(content: string): Promise<void> {
     const brandingConfig: BrandingConfig = {}
 
     if (b.logo !== undefined) {
+      at('branding.logo')
       if (typeof b.logo !== 'string') {
         throw new Error('branding.logo must be a string')
       }
       try {
         new URL(b.logo)
       } catch {
-        throw new Error(`branding.logo is not a valid URL: ${b.logo}`)
+        throw new Error('branding.logo is not a valid URL')
       }
       brandingConfig.logo = b.logo
     }
 
     if (b.logo_link !== undefined) {
+      at('branding.logo_link')
       if (typeof b.logo_link !== 'string') {
         throw new Error('branding.logo_link must be a string')
       }
@@ -305,10 +311,10 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate labels
   const labels: LabelConfig[] = []
-  const seenLabelIds = new Set<string>()
+  const seenLabelIds = new Map<string, string | undefined>()
 
-  for (const label of parsed.labels || []) {
-    const l = label as Record<string, unknown>
+  for (const l of parsed.labels || []) {
+    const source = at(l)
 
     // Validate required fields
     if (!l.id || typeof l.id !== 'string' || !l.id.trim()) {
@@ -326,10 +332,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     const labelColor = l.color.trim()
 
     // Check unique ID
-    if (seenLabelIds.has(labelId)) {
-      throw new Error(`Duplicate label ID: ${labelId}`)
-    }
-    seenLabelIds.add(labelId)
+    unique(seenLabelIds, labelId, source, `Duplicate label ID: ${labelId}`)
 
     // Validate color format
     if (!isValidHexColor(labelColor)) {
@@ -345,10 +348,10 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate groups
   const groups: GroupConfig[] = []
-  const seenGroupIds = new Set<string>()
+  const seenGroupIds = new Map<string, string | undefined>()
 
-  for (const group of parsed.groups || []) {
-    const g = group as Record<string, unknown>
+  for (const g of parsed.groups || []) {
+    const source = at(g)
 
     // Validate required fields
     if (!g.id || typeof g.id !== 'string' || !g.id.trim()) {
@@ -365,10 +368,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     const groupName = g.name.trim()
 
     // Check unique ID
-    if (seenGroupIds.has(groupId)) {
-      throw new Error(`Duplicate group ID: ${groupId}`)
-    }
-    seenGroupIds.add(groupId)
+    unique(seenGroupIds, groupId, source, `Duplicate group ID: ${groupId}`)
 
     // Validate members are strings
     const members: string[] = []
@@ -397,10 +397,10 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate users
   const users: UserConfig[] = []
-  const seenEmails = new Set<string>()
+  const seenEmails = new Map<string, string | undefined>()
 
-  for (const entry of parsed.users || []) {
-    const u = entry as Record<string, unknown>
+  for (const u of parsed.users || []) {
+    const source = at(u)
 
     if (!u.email || typeof u.email !== 'string' || !u.email.trim()) {
       throw new Error('User entry missing required field: email (must be non-empty string)')
@@ -410,10 +410,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     if (!EMAIL_RE.test(email)) {
       throw new Error(`User entry has invalid email: ${email}`)
     }
-    if (seenEmails.has(email)) {
-      throw new Error(`Duplicate user email: ${email}`)
-    }
-    seenEmails.add(email)
+    unique(seenEmails, email, source, `Duplicate user email: ${email}`)
 
     users.push({
       email,
@@ -430,10 +427,10 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate connections
   const connections: ConnectionConfig[] = []
-  const seenIds = new Set<string>()
+  const seenIds = new Map<string, string | undefined>()
 
-  for (const conn of parsed.connections || []) {
-    const c = conn as Record<string, unknown>
+  for (const c of parsed.connections || []) {
+    const source = at(c)
 
     // Validate required fields
     if (!c.id || typeof c.id !== 'string') {
@@ -472,10 +469,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
     }
 
     // Check unique ID
-    if (seenIds.has(c.id)) {
-      throw new Error(`Duplicate connection id: ${c.id}`)
-    }
-    seenIds.add(c.id)
+    unique(seenIds, c.id, source, `Duplicate connection id: ${c.id}`)
 
     // Validate ssl_mode if provided
     const sslMode = (c.ssl_mode as SslMode) || 'prefer'
@@ -503,7 +497,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
           throw new Error(`Connection ${c.id} has invalid label ID: must be string`)
         }
         if (!seenLabelIds.has(labelId)) {
-          const availableLabels = Array.from(seenLabelIds).join(', ')
+          const availableLabels = Array.from(seenLabelIds.keys()).join(', ')
           throw new Error(
             `Connection ${c.id} references unknown label '${labelId}'. Available labels: ${availableLabels || '(none)'}`
           )
@@ -538,6 +532,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
   let auth: AuthConfig | undefined = undefined
   if (parsed.auth) {
     const a = parsed.auth
+    at(a.jwt_secret === undefined ? 'auth' : 'auth.jwt_secret')
 
     // Validate jwt_secret
     if (!a.jwt_secret || typeof a.jwt_secret !== 'string') {
@@ -549,11 +544,11 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
     // Parse [[auth.providers]] array
     const providers: AuthProviderConfig[] = []
-    const rawProviders = a.providers as unknown[] | undefined
+    const rawProviders = a.providers
     const validProviderTypes = ['google', 'keycloak', 'okta', 'oidc']
     if (rawProviders && Array.isArray(rawProviders)) {
-      for (const entry of rawProviders) {
-        const raw = entry as Record<string, unknown>
+      for (const raw of rawProviders) {
+        at(raw)
 
         if (!raw.type || typeof raw.type !== 'string') {
           throw new Error('Auth provider missing required field: type')
@@ -589,11 +584,12 @@ export async function loadConfigFromString(content: string): Promise<void> {
     }
 
     // Validate external_url is set when OAuth providers are enabled
-    const hasOAuthProvider = providers.length > 0
-    if (hasOAuthProvider && !external_url) {
+    if (rawProviders?.length && !external_url) {
+      at(rawProviders[0])
       throw new Error('[general] external_url is required when OAuth providers are enabled')
     }
 
+    at('auth')
     // Validate at least one [[users]] entry exists when auth is enabled
     if (users.length === 0) {
       throw new Error('[auth] section requires at least one [[users]] entry')
@@ -608,14 +604,14 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate AI config
   let ai: AIConfig | undefined = undefined
-  const rawAI = parsed.ai as { providers?: unknown[] } | undefined
+  const rawAI = parsed.ai
   if (rawAI?.providers && Array.isArray(rawAI.providers)) {
     const providers: AIProviderConfig[] = []
-    const seenProviderIds = new Set<string>()
+    const seenProviderIds = new Map<string, string | undefined>()
     const validVendors: Vendor[] = ['openai', 'anthropic', 'google', 'openai-compatible']
 
-    for (const provider of rawAI.providers) {
-      const p = provider as Record<string, unknown>
+    for (const p of rawAI.providers) {
+      const source = at(p)
 
       if (!p.id || typeof p.id !== 'string' || !p.id.trim()) {
         throw new Error('AI provider missing required field: id')
@@ -651,10 +647,7 @@ export async function loadConfigFromString(content: string): Promise<void> {
       }
 
       const providerId = p.id.trim()
-      if (seenProviderIds.has(providerId)) {
-        throw new Error(`Duplicate AI provider ID: ${providerId}`)
-      }
-      seenProviderIds.add(providerId)
+      unique(seenProviderIds, providerId, source, `Duplicate AI provider ID: ${providerId}`)
 
       providers.push({
         id: providerId,
@@ -673,31 +666,26 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate agents (non-human MCP principals)
   const agents: AgentConfig[] = []
-  const seenAgentIds = new Set<string>()
-  const seenAgentTokens = new Set<string>()
-  const rawAgents = (parsed as { agents?: unknown[] }).agents || []
+  const seenAgentIds = new Map<string, string | undefined>()
+  const seenAgentTokens = new Map<string, string | undefined>()
+  const rawAgents = parsed.agents || []
 
   for (let i = 0; i < rawAgents.length; i++) {
-    const a = rawAgents[i] as Record<string, unknown>
+    const a = rawAgents[i]
+    const source = at(a)
     const label = (typeof a.id === 'string' && a.id.trim()) || `#${i + 1}`
 
     if (!a.id || typeof a.id !== 'string' || !a.id.trim()) {
       throw new Error(`Agent ${label} missing required field: id`)
     }
     const id = a.id.trim()
-    if (seenAgentIds.has(id)) {
-      throw new Error(`Duplicate agent id: ${id}`)
-    }
-    seenAgentIds.add(id)
+    unique(seenAgentIds, id, source, `Duplicate agent id: ${id}`)
 
     if (!a.token || typeof a.token !== 'string' || !a.token.trim()) {
       throw new Error(`Agent ${id} missing required field: token`)
     }
     const token = a.token.trim()
-    if (seenAgentTokens.has(token)) {
-      throw new Error(`Duplicate agent token (agent ${id})`)
-    }
-    seenAgentTokens.add(token)
+    unique(seenAgentTokens, token, source, `Duplicate agent token (agent ${id})`)
 
     const name = typeof a.name === 'string' && a.name.trim() ? a.name.trim() : id
 
@@ -751,32 +739,32 @@ export async function loadConfigFromString(content: string): Promise<void> {
 
   // Parse and validate IAM rules
   const iam: IAMRule[] = []
-  const rawIAM = (parsed as { iam?: unknown[] }).iam || []
+  const rawIAM = parsed.iam || []
 
   for (let i = 0; i < rawIAM.length; i++) {
-    const rule = rawIAM[i] as Record<string, unknown>
-    const ruleNum = i + 1
+    const rule = rawIAM[i]
+    const ruleLabel = at(rule) ? 'IAM rule' : `IAM rule ${i + 1}`
 
     // Validate connection
     if (!rule.connection || typeof rule.connection !== 'string') {
-      throw new Error(`IAM rule ${ruleNum} missing required field: connection`)
+      throw new Error(`${ruleLabel} missing required field: connection`)
     }
     const connection = rule.connection.trim()
     if (connection !== '*' && !seenIds.has(connection)) {
-      throw new Error(`IAM rule ${ruleNum} references unknown connection: ${connection}`)
+      throw new Error(`${ruleLabel} references unknown connection: ${connection}`)
     }
 
     // Validate permissions
-    const permissions = parsePermissionList(rule.permissions, `IAM rule ${ruleNum} permissions`)
+    const permissions = parsePermissionList(rule.permissions, `${ruleLabel} permissions`)
 
     // Validate members
     if (!Array.isArray(rule.members) || rule.members.length === 0) {
-      throw new Error(`IAM rule ${ruleNum} missing required field: members (must be non-empty array)`)
+      throw new Error(`${ruleLabel} missing required field: members (must be non-empty array)`)
     }
     const members: string[] = []
     for (const member of rule.members) {
       if (typeof member !== 'string' || !member.trim()) {
-        throw new Error(`IAM rule ${ruleNum} has invalid member: must be non-empty string`)
+        throw new Error(`${ruleLabel} has invalid member: must be non-empty string`)
       }
       const m = member.trim()
       if (m === '*') {
@@ -784,36 +772,36 @@ export async function loadConfigFromString(content: string): Promise<void> {
       } else if (m.startsWith('user:')) {
         const email = m.slice(5)
         if (!email) {
-          throw new Error(`IAM rule ${ruleNum} has invalid member: user: prefix requires an email`)
+          throw new Error(`${ruleLabel} has invalid member: user: prefix requires an email`)
         }
         members.push(m)
       } else if (m.startsWith('group:')) {
         const groupId = m.slice(6)
         if (!groupId) {
-          throw new Error(`IAM rule ${ruleNum} has invalid member: group: prefix requires a group ID`)
+          throw new Error(`${ruleLabel} has invalid member: group: prefix requires a group ID`)
         }
         if (!seenGroupIds.has(groupId)) {
-          throw new Error(`IAM rule ${ruleNum} references unknown group: ${groupId}`)
+          throw new Error(`${ruleLabel} references unknown group: ${groupId}`)
         }
         members.push(m)
       } else if (m.startsWith('agent:')) {
         const agentId = m.slice(6)
         if (!agentId) {
-          throw new Error(`IAM rule ${ruleNum} has invalid member: agent: prefix requires an agent ID`)
+          throw new Error(`${ruleLabel} has invalid member: agent: prefix requires an agent ID`)
         }
         if (!seenAgentIds.has(agentId)) {
-          throw new Error(`IAM rule ${ruleNum} references unknown agent: ${agentId}`)
+          throw new Error(`${ruleLabel} references unknown agent: ${agentId}`)
         }
         members.push(m)
       } else {
-        throw new Error(`IAM rule ${ruleNum} has invalid member format: ${m}. Must be "*", "user:xxx", "group:xxx", or "agent:xxx"`)
+        throw new Error(`${ruleLabel} has invalid member format: ${m}. Must be "*", "user:xxx", "group:xxx", or "agent:xxx"`)
       }
     }
 
     iam.push({ connection, permissions, members })
   }
 
-  loadedConfig = { external_url, banner, branding, audit, users, groups, labels, connections, auth, ai, agents, iam }
+  return { external_url, banner, branding, audit, users, groups, labels, connections, auth, ai, agents, iam }
 }
 
 export function getLabels(): LabelConfig[] {

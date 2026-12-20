@@ -7,7 +7,7 @@ title: Server Flags
 | Setting | Flag | Environment Variable | Default |
 |---------|------|---------------------|---------|
 | Port | `--port` | `PORT` | `9876` |
-| Config file | `--config` | `PGCONSOLE_CONFIG` | Demo mode |
+| Configuration | `--config` (file path) | `PGCONSOLE_CONFIG` (inline TOML) | Demo mode |
 
 Command line flags take precedence over environment variables.
 
@@ -36,5 +36,5 @@ docker run -p 9876:9876 -e PGCONSOLE_CONFIG="$(cat /path/to/pgconsole.toml)" pgp
 ```
 
 <Info>
-`PGCONSOLE_CONFIG` contains the full TOML configuration as a string. When set, pgconsole parses it directly instead of reading from a file. `--config` takes precedence over `PGCONSOLE_CONFIG`. This is useful for PaaS platforms (Railway, Cloudflare, etc.) where you cannot mount files.
+`PGCONSOLE_CONFIG` contains the full TOML configuration as a string. Inline TOML cannot use `include`. The Docker entrypoint uses `PGCONSOLE_CONFIG` when set, even if a file is mounted. To [split configuration files](/docs/configuration/config#split-configuration-files), leave the variable unset and mount the files.
 </Info>
