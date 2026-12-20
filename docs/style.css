@@ -10,6 +10,64 @@ img[src*="/ai-risk-assessment.webp"] {
   border-radius: 6px;
 }
 
+/* Guides use the default layout. Blog posts are centered, and landing pages are custom.
+   Mintlify renders the mobile menu outside the header. */
+body:has(#navbar.is-not-custom.is-not-center) :is(nav[aria-label="Main"], nav[aria-label="Mobile menu"]) {
+  ul {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    reading-flow: flex-visual;
+  }
+
+  &[aria-label="Mobile menu"] ul {
+    padding-right: 3rem;
+    justify-content: space-between;
+  }
+
+  li {
+    width: auto;
+    margin: 0;
+  }
+
+  li:has(> a:is([href="/docs"], [href="/blog"], [href="/docs/getting-started/quickstart"])) {
+    display: none;
+  }
+
+  a[title="pgplex/pgconsole"] {
+    /* Keep the repository name accessible alongside the live count. */
+    > span.truncate {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    > span:has(> svg) {
+      margin-left: 0;
+    }
+
+    > span > svg {
+      display: none;
+    }
+  }
+
+  li:has(> a[href="https://demo.pgconsole.com"]) {
+    order: 1;
+  }
+
+  a[href="https://demo.pgconsole.com"] {
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    background: rgb(var(--primary-dark));
+    color: white;
+  }
+
+  a[href="https://demo.pgconsole.com"]:hover {
+    background: rgb(var(--primary));
+  }
+}
+
 /* Keep Mintlify's documentation layout and search on the guide pages. */
 #navbar.is-custom #search-bar-entry,
 #navbar.is-custom #search-bar-entry-mobile,
