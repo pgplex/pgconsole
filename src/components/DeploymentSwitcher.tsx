@@ -23,9 +23,21 @@ const styles = stylex.create({
   },
   truncated: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   icon14: { width: '0.875rem', height: '0.875rem' },
-  menuPopup: { width: '14rem', maxWidth: 'var(--available-width)' },
-  menuItem: { minHeight: '2rem' },
-  nameText: { flex: '1 1 0%', overflowWrap: 'anywhere' },
+  menuPopup: { width: '19rem', maxWidth: 'var(--available-width)' },
+  menuItem: {
+    display: 'grid',
+    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+    rowGap: '0.125rem',
+    paddingBlock: '0.5rem',
+    overflowWrap: 'anywhere',
+  },
+  nameText: { fontWeight: 500 },
+  urlText: {
+    gridColumn: '2 / -1',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
 })
 
 function DeploymentDot({ color }: { color?: string }) {
@@ -63,7 +75,6 @@ export function DeploymentSwitcher({ deployments }: { deployments: Deployment[] 
               <MenuItem
                 key={deployment.url}
                 label={deployment.name}
-                title={deployment.url}
                 disabled={selected}
                 aria-current={selected || undefined}
                 xstyle={[styles.menuItem, selectors.menuItem]}
@@ -73,7 +84,9 @@ export function DeploymentSwitcher({ deployments }: { deployments: Deployment[] 
               >
                 <DeploymentDot color={deployment.color} />
                 <span {...stylex.props(styles.nameText)}>{deployment.name}</span>
-                {selected ? <Check /> : <span {...stylex.props(shared.visuallyHidden)}> (opens in a new tab)</span>}
+                {selected && <Check />}
+                <span {...stylex.props(styles.urlText)}>{deployment.url}</span>
+                {!selected && <span {...stylex.props(shared.visuallyHidden)}> (opens in a new tab)</span>}
               </MenuItem>
             )
           })}
