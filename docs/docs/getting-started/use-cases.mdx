@@ -1,0 +1,29 @@
+---
+title: Use Cases
+---
+
+pgconsole is a PostgreSQL client you can deploy alongside your databases. Your team opens a URL, and AI agents connect over MCP. You define connections and access rules in `pgconsole.toml`, review changes in Git, and deploy them without maintaining a separate configuration database.
+
+## Manage tenant databases across clusters
+
+Suppose you run a Kubernetes cluster in each region, with a PostgreSQL database for each customer. Deploy pgconsole in each cluster so it can reach the local servers. Operators can [switch between deployments](/docs/features/deployment-switcher) from the editor. Each deployment handles its own sign-in and permissions.
+
+- [Share the list of deployments](/docs/configuration/split-configuration) with `include` and keep each cluster's connections in its own file.
+- [Fetch short-lived database credentials](/docs/features/dynamic-passwords) with `password_command` on the server.
+- Use `databases = ["*"]` to [discover databases](/docs/features/database-switching) the PostgreSQL login can connect to. **All databases on a connection share its access rules**, including newly discovered ones. Use separate connections when tenants need different permissions.
+
+## Work across PostgreSQL servers
+
+When a query works in staging but fails in production, open the same [SQL file](/docs/features/sql-editor#open-sql-files) in both workspaces and compare the table definitions. Each database keeps its own tabs and results. The [AI Assistant](/docs/features/ai-assistant) can explain the query, suggest a fix for an error, or generate a new query using the selected schema.
+
+Use [Import & Export](/docs/features/import-export) to load a spreadsheet into an existing table or download a whole table as Excel or SQL `INSERT` statements. For a few rows, edit the grid and [preview the generated SQL](/docs/features/sql-editor#inline-editing) before applying it.
+
+## Limit what a coding agent can do
+
+An on-call engineer needs to inspect a slow query in production and test a fix in staging. Enable [authentication](/docs/authentication/overview) and define [access rules](/docs/features/database-access-control) in `[[iam]]` to grant the engineer `read` and `explain` in production, with `write` added in staging. The PostgreSQL credentials stay on the server.
+
+If the engineer uses a coding agent, give it a [delegated MCP token](/docs/features/mcp-server#identity) limited to `read` on staging. The agent inherits only the engineer's permissions within those limits. The [audit log](/docs/features/audit-log) records the engineer and the agent for each delegated query. Forward the JSON logs from stdout to retain them across restarts.
+
+## Ship a SQL editor with your product
+
+If your product ships PostgreSQL, bundle pgconsole so customers can inspect schemas and run queries in their browser. [Apply your branding and embed the editor](/docs/features/white-labeling), then configure the connections your customers need as part of each installation.

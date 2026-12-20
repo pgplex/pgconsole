@@ -17,6 +17,7 @@
         "group": "Getting Started",
         "pages": [
           "docs",
+          "docs/getting-started/use-cases",
           "docs/getting-started/quickstart",
           "docs/getting-started/faq"
         ]
