@@ -1,5 +1,15 @@
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&display=swap");
 
+/* Dialog captures omit the frame so it stays crisp at any zoom level. */
+img[src*="/import-rows.webp"],
+img[src*="/export-table.webp"],
+img[src*="/sql-editor-processes.webp"],
+img[src*="/sql-editor-staged-changes.webp"],
+img[src*="/ai-risk-assessment.webp"] {
+  border: 1px solid rgb(128 134 148 / 24%);
+  border-radius: 6px;
+}
+
 /* Keep Mintlify's documentation layout and search on the guide pages. */
 #navbar.is-custom #search-bar-entry,
 #navbar.is-custom #search-bar-entry-mobile,
