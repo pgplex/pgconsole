@@ -1,121 +1,51 @@
-# AI Prompts Architecture
+# Testing AI prompts
 
-This document maps all AI prompts used in pgconsole, their entry points, and conversation flows.
+Each [prompt](../server/ai/prompts/) has one Markdown file per version. Run the offline tests from the repository root.
 
-## Prompt Locations
-
-- **Server prompts**: `server/ai/prompts.ts` (backend AI service)
-- **Frontend prompts**: `src/lib/ai/prompts.ts` (UI-constructed messages)
-
-## Active Prompts (Currently in Use)
-
-### 1. TEXT_TO_SQL
-**Purpose**: Generate SQL from natural language  
-**Entry Point**: Chat.tsx → `aiClient.generateSQL()` → `AIService.generateSQL()`  
-**Status**: ✅ Active
-
-**Flow:**
-```
-User: "get all users"
-  ↓ (initial request)
-System: [schema context] + "Generate SQL from: get all users"
-  ↓
-AI: "SELECT * FROM users"
-  ↓ (if syntax error detected by parseSql())
-System: "The SQL you generated has a syntax error: {error}. Please fix it."
-  ↓ (uses sessionId to maintain context)
-AI: "SELECT * FROM users" (corrected)
+```sh
+pnpm test:prompts
+pnpm test:prompts -t text-to-sql
 ```
 
-**Auto-Correction:**
-- Max 2 retries (MAX_AUTO_RETRIES constant)
-- Validates syntax using parseSql()
-- Uses `SYNTAX_CORRECTION.user()` from `src/lib/ai/prompts.ts`
-- AI handles formatting (no client-side formatting applied)
+The [tests](../tests/ai-prompts.test.ts) discover all versions, render them with the same example inputs, and compare the exact system and user messages against [reviewed snapshots](../tests/__snapshots__/ai-prompts.test.ts.snap). They run in CI without a database, an API key, or a model. They check what pgconsole sends. Evaluating the model's response requires a separate provider run.
 
-### 2. EXPLAIN_SQL
-**Purpose**: Explain queries in plain language  
-**Entry Point**: EditorArea.tsx → Chat (initialPrompt) → `aiClient.explainSQL()`  
-**Status**: ✅ Active
+## Trying a new version
 
-**Flow:**
+1. Copy `text-to-sql.v1.md` to `text-to-sql.v2.md`. Change the frontmatter to `version: 2` and edit the new file. Leave v1 intact.
+2. Run `pnpm test:prompts -t text-to-sql` and review the new snapshot alongside v1. Commit the snapshot with the new file. For a new prompt ID, add an example to the test file.
+3. To activate v2, change the version in [the server registry](../server/ai/prompts.ts). For syntax correction, change the versioned import in [the browser](../src/lib/ai/prompts.ts) instead.
+4. Start a fresh chat when comparing versions. Existing chats carry the original system message in their session history.
+
+## File format
+
+Use the two frontmatter fields in this order. The ID and positive integer version must match the filename. The headings delimit messages and are removed before sending. Use `##` or deeper headings inside a message.
+
+```markdown
+---
+id: text-to-sql
+version: 2
+---
+
+# System
+
+Generate SQL for PostgreSQL {{version}} using this schema.
+
+{{schema}}
+
+# User
+
+{{prompt}}
 ```
-User: [selects SQL] → clicks "Explain with AI"
-  ↓ (initial request)
-System: [schema context] + "Explain this SQL: {sql}"
-  ↓
-AI: [Markdown explanation]
-  ↓ (follow-up question)
-User: "why is it using a subquery?"
-  ↓ (sessionId maintains context)
-AI: [Answer about specific SQL]
-```
 
-**Conversation Mode:**
-- Sets `conversationMode='explain'` in Chat.tsx
-- All subsequent messages use explainSQL endpoint
-- Supports natural follow-up questions
+The frontmatter version identifies the prompt revision. The `{{version}}` placeholder holds the PostgreSQL major version. Substitution happens once, so SQL, schema comments and error messages can contain literal placeholders.
 
-## Planned Prompts (Not Yet in UI)
+| Prompt ID | System inputs | User inputs | Use |
+| --- | --- | --- | --- |
+| text-to-sql | schema, version | prompt | Generate SQL from chat |
+| explain-sql | schema, version available | sql | Explain a query in Markdown |
+| fix-sql | schema, version | sql, errorMessage | Fix a query on request |
+| rewrite-sql | schema, version | sql | Improve a query |
+| assess-risk | schema | sqlStatements | Assess changes and describe dependencies |
+| syntax-correction | None | errorMessage | Retry after a SQL parser error |
 
-### 3. FIX_SQL
-**Purpose**: Manual SQL syntax fixes  
-**Status**: ⏳ Not implemented in UI  
-**vs Auto-Correction**: This is for MANUAL user requests, not automatic retries
-
-### 4. REWRITE_SQL
-**Purpose**: Optimize and improve working SQL  
-**Status**: ⏳ Not implemented in UI  
-**Intended Entry**: Future "Optimize with AI" button
-
-### 5. ASSESS_RISK
-**Purpose**: Evaluate risk of dangerous operations  
-**Status**: ⏳ Not implemented in UI  
-**Intended Entry**: Pre-execution warning for DELETE/DROP/ALTER
-
-## Session Handling
-
-### Initial Request
-- Sends: **system prompt + user prompt** (includes schema context)
-- Returns: Response + `sessionId`
-
-### Follow-up Messages
-- Sends: **only user message** (no system prompt)
-- Context: Maintained by AI provider via `sessionId`
-- Used for: Conversation continuity, auto-correction retries
-
-## Optimization Opportunities
-
-### TEXT_TO_SQL Auto-Correction
-Current: `"The SQL you generated has a syntax error: {error}. Please fix it."`
-
-Potential improvements:
-- Add line number context
-- Include problematic SQL clause
-- Suggest likely fix direction
-- Tune phrasing based on fix success rate
-
-### Schema Context
-Current: Sends full schema on every initial request
-
-Potential improvements:
-- Cache schema embeddings per connection
-- Send only relevant tables based on user query
-- Incremental schema updates via sessionId
-
-## Testing Strategy
-
-When modifying prompts:
-1. Test initial request (cold start, no sessionId)
-2. Test follow-up messages (with sessionId)
-3. Test auto-correction flow (syntax errors)
-4. Verify schema context is correctly injected
-5. Check response format matches expectations
-
-## Related Files
-
-- `server/ai/prompts.ts` - All prompt templates with documentation
-- `src/lib/ai/prompts.ts` - Frontend prompt builders
-- `src/components/sql-editor/Chat.tsx` - Main conversation UI
-- `server/services/ai-service.ts` - Backend AI handlers
-- `server/ai/vendors.ts` - AI provider implementations
+[Chat](../src/components/sql-editor/Chat.tsx) sends syntax correction as a follow-up, so its template contains only `# User`. The [AI service](../server/services/ai-service.ts) sends the initial system message once per chat. Follow-up questions in explanation mode bypass the initial user template.

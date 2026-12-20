@@ -28,6 +28,7 @@
     "preview": "vite preview",
     "start": "node dist/server.mjs",
     "test": "vitest",
+    "test:prompts": "vitest run tests/ai-prompts.test.ts",
     "test:parser": "vitest tests/sql-parser",
     "test:format": "vitest tests/sql-format",
     "test:autocomplete": "vitest tests/sql-autocomplete",

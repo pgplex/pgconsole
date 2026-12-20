@@ -2,12 +2,16 @@
 import { context } from 'esbuild';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { readFileSync } from 'fs';
+import { cpSync, readFileSync, utimesSync, watch } from 'fs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = join(__dirname, '..');
 
 const watchMode = process.argv.includes('--watch');
+const promptsDir = join(rootDir, 'server/ai/prompts');
+function copyPrompts() {
+  cpSync(promptsDir, join(rootDir, 'dist/prompts'), { recursive: true });
+}
 
 const pkg = JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf-8'));
 const isProd = !process.argv.includes('--dev');
@@ -48,9 +52,16 @@ import { dirname } from 'path';`,
   logLevel: 'info',
 };
 
+copyPrompts();
 if (watchMode) {
   const ctx = await context(buildConfig);
   await ctx.watch();
+  watch(promptsDir, () => {
+    copyPrompts();
+    // Node --watch only tracks imported modules, not files read with fs.
+    const now = new Date();
+    utimesSync(buildConfig.outfile, now, now);
+  });
   console.log('Watching for server file changes...');
 } else {
   const { context: buildContext } = await import('esbuild');

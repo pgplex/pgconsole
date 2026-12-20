@@ -62,6 +62,7 @@ COPY --from=builder /app/package.json ./
 COPY --from=builder /app/dist/client ./dist/client
 
 # 5. Server bundle — changes most often
+COPY --from=builder /app/dist/prompts ./dist/prompts
 COPY --from=builder /app/dist/server.mjs ./dist/server.mjs
 
 # ARGs/LABELs last — GIT_COMMIT changes every build, would bust cache above

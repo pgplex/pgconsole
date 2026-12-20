@@ -14,7 +14,6 @@ import {
   FIX_SQL,
   REWRITE_SQL,
   ASSESS_RISK,
-  buildSystemPrompt,
 } from '../ai/prompts'
 
 // Helper: Remove markdown code blocks from SQL
@@ -143,7 +142,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
 
       const systemPrompt = req.sessionId
         ? null
-        : buildSystemPrompt(TEXT_TO_SQL.system, schema || '', version)
+        : TEXT_TO_SQL.system(schema, version)
 
       const result = await generateWithVendor(
         provider.vendor,
@@ -186,7 +185,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
 
       const systemPrompt = req.sessionId
         ? null
-        : buildSystemPrompt(EXPLAIN_SQL.system, schema || '', version)
+        : EXPLAIN_SQL.system(schema, version)
 
       // For initial request, use the template
       // For follow-up questions (when sessionId exists), pass the message as-is
@@ -235,7 +234,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     try {
       const { schema, version } = await schemaContext(req, details)
 
-      const systemPrompt = buildSystemPrompt(FIX_SQL.system, schema, version)
+      const systemPrompt = FIX_SQL.system(schema, version)
       const userPrompt = FIX_SQL.user({ sql: req.sql, errorMessage: req.errorMessage })
 
       const result = await generateWithVendor(
@@ -276,7 +275,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     try {
       const { schema, version } = await schemaContext(req, details)
 
-      const systemPrompt = buildSystemPrompt(REWRITE_SQL.system, schema, version)
+      const systemPrompt = REWRITE_SQL.system(schema, version)
       const userPrompt = REWRITE_SQL.user({ sql: req.sql })
 
       const result = await generateWithVendor(
@@ -333,7 +332,7 @@ export const aiServiceHandlers: ServiceImpl<typeof AIService> = {
     try {
       const { schema } = await schemaContext(req, details)
 
-      const systemPrompt = buildSystemPrompt(ASSESS_RISK.system, schema)
+      const systemPrompt = ASSESS_RISK.system(schema)
       const userPrompt = ASSESS_RISK.user({ sqlStatements: req.sqlStatements.join('\n\n') })
 
       const result = await generateWithVendor(

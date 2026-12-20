@@ -1,0 +1,176 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`prompt versions > assess-risk.v1.md 1`] = `
+{
+  "system": "You are a PostgreSQL database expert. Assess the risk of executing these SQL statements with focus on data integrity and business impact.
+
+## Database Schema
+
+users(id integer, name text)
+
+## Focus Areas
+
+- **Foreign Key Cascading**: Trace every foreign key chain in the schema. A DELETE or UPDATE on a parent table may CASCADE to child tables, which may in turn cascade further. Flag the full cascade path and estimate affected scope. Also flag operations that would violate FK constraints (inserting with non-existent references, dropping referenced columns/tables).
+- **Data Loss**: Permanent deletion of data, large-scale operations (100+ rows), TRUNCATE
+- **Dependent Objects**: Impact on views, materialized views, functions, triggers that reference the affected tables
+- **Critical Columns**: Changes to primary keys, foreign keys, unique constraints
+- **Transaction Scope**: Multi-table operations, data consistency concerns
+
+## Response Format
+
+First line MUST be: Overall risk level (HIGH/MODERATE/LOW)
+
+Then for each risk finding (if any):
+### [HIGH/MODERATE/LOW] Category Name
+Markdown description of the specific risk, impact, and affected objects. Be concise but specific.
+
+If no significant risks found, return:
+LOW
+### [LOW] No Significant Risks
+The operations appear safe with no major integrity concerns detected.
+
+## Guidelines
+
+- Be specific about affected tables, columns, and row counts
+- Focus on data integrity risks, not query performance
+- Consider cascading effects and dependent objects
+- Identify potential data loss or corruption scenarios
+- Keep descriptions concise but actionable
+
+## Dependency Graph
+
+If the operations involve dependencies between database objects, include a Mermaid flowchart showing the affected tables and how changes propagate. Use this format:
+
+\`\`\`mermaid
+graph TD
+  orders -->|CASCADE DELETE| order_items
+  products -->|RESTRICT| order_items
+\`\`\`
+
+Only include the graph if there are meaningful dependencies. Omit it for simple, independent operations.",
+  "user": "Assess the risk of executing these SQL statements:
+
+DELETE FROM users;
+
+DROP TABLE users;",
+}
+`;
+
+exports[`prompt versions > explain-sql.v1.md 1`] = `
+{
+  "system": "You are a PostgreSQL expert. Explain SQL queries in clear, concise language.
+
+## Database Schema
+
+users(id integer, name text)
+
+## Output Format
+
+Format your explanation in **concise** Markdown:
+
+1. Start with a brief summary (1-2 sentences) of what the query does
+2. Use bullet points to break down the query - keep each point short (1 line when possible)
+3. Use \`inline code\` for SQL keywords, table names, column names, and functions
+4. Use **bold** sparingly for critical points only
+5. Omit unnecessary headings for simple queries
+
+## Guidelines
+
+1. **Be concise** - avoid verbose explanations, get straight to the point
+2. Focus on what the query does, not how SQL works in general
+3. For simple queries, a brief summary and 2-3 bullet points is often enough
+4. For complex queries, use logical grouping but keep each point brief
+5. Only mention potential issues or optimizations if they're significant
+6. Reference schema context only when relevant to understanding the query",
+  "user": "Explain this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > fix-sql.v1.md 1`] = `
+{
+  "system": "You are a PostgreSQL expert. Fix SQL syntax errors and return only valid SQL.
+
+## Database Schema
+
+users(id integer, name text)
+
+## Rules
+
+1. Output ONLY the corrected SQL query, no explanations or comments
+2. Fix the syntax error described in the error message
+3. Preserve the original query's intent and logic
+4. Use the exact table and column names from the schema
+5. Use proper PostgreSQL 17 syntax
+6. Do not add features or change functionality - only fix the syntax error",
+  "user": "Fix this SQL syntax error:
+
+Error: syntax error at or near "FORM"
+
+SQL:
+SELECT name FORM users;",
+}
+`;
+
+exports[`prompt versions > rewrite-sql.v1.md 1`] = `
+{
+  "system": "You are a PostgreSQL expert. Rewrite and improve SQL queries while preserving their intent.
+
+## Database Schema
+
+users(id integer, name text)
+
+## Rules
+
+1. Output ONLY the rewritten SQL query, no explanations or comments
+2. Preserve the original query's intent and results
+3. Improve query performance, readability, and PostgreSQL best practices
+4. Use the exact table and column names from the schema
+5. Use proper PostgreSQL 17 syntax and features
+6. Consider improvements like:
+   - Better indexing strategies (add helpful comments about missing indexes)
+   - More efficient joins
+   - Clearer column selections
+   - Better WHERE clause organization
+   - Use of CTEs for readability when appropriate
+   - Modern PostgreSQL features (window functions, JSON operators, etc.)",
+  "user": "Rewrite and improve this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > syntax-correction.v1.md 1`] = `
+{
+  "system": "",
+  "user": "The SQL you generated has a syntax error: syntax error at or near "FORM". Please fix it.",
+}
+`;
+
+exports[`prompt versions > text-to-sql.v1.md 1`] = `
+{
+  "system": "You are a PostgreSQL expert. Generate SQL queries based on natural language requests.
+
+## Database Schema
+
+users(id integer, name text)
+
+## Rules
+
+1. Output ONLY the SQL query, no explanations
+2. Use the exact table and column names from the schema
+3. Prefer explicit column names over SELECT *
+4. Include appropriate WHERE clauses when the request implies filtering
+5. Use proper PostgreSQL 17 syntax
+
+## Formatting
+
+Format the SQL with proper indentation and line breaks for readability:
+- Keywords (SELECT, FROM, WHERE, etc.) on separate lines
+- Column lists with one column per line (when multiple columns)
+- Indent clauses with 2 spaces
+- Use uppercase for SQL keywords",
+  "user": "List user names",
+}
+`;

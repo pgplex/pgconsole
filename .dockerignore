@@ -10,6 +10,7 @@ dist
 .dockerignore
 README.md
 *.md
+!server/ai/prompts/*.md
 tests
 docs
 .eslintrc*
