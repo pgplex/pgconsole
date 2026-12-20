@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   getAgents, getAIProviders, getAuditRetentionDays, getAuthConfig, getBanner, getBranding,
-  getConnections, getGroups, getIAMRules, getLabels, getUsers, isDemoMode, loadConfig,
+  getConnections, getDeployments, getGroups, getIAMRules, getLabels, getUsers, isDemoMode, loadConfig,
   loadConfigFromString, loadDemoConfig,
 } from '../server/lib/config'
 import { getUserPermissions } from '../server/lib/iam'
@@ -72,6 +72,18 @@ describe('config includes', () => {
     write('z.toml', '[[users]]\nemail="first@example.com"')
     await include('z.toml', 'a.toml')
     expect(getUsers().filter(u => u.owner).map(u => u.email)).toEqual(['first@example.com'])
+  })
+
+  it('appends deployments in declaration order and detects equivalent origins across files', async () => {
+    write('a.toml', '[[deployments]]\nname=" Staging "\nurl="https://STAGING.example.com:443/"\ncolor="#abc"')
+    write('b.toml', '[[deployments]]\nname="Local"\nurl="http://localhost:9876"')
+    await include('a.toml', 'b.toml')
+    expect(getDeployments()).toEqual([
+      { name: 'Staging', url: 'https://staging.example.com', color: '#abc' },
+      { name: 'Local', url: 'http://localhost:9876' },
+    ])
+    write('b.toml', '[[deployments]]\nname="Other"\nurl="https://staging.example.com"')
+    await expect(include('a.toml', 'b.toml')).rejects.toThrow(/b\.toml.*Duplicate deployment origin.*a\.toml/)
   })
 
   it('merges disjoint settings and appends both provider lists', async () => {

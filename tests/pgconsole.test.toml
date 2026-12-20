@@ -12,6 +12,11 @@ password = "testpassword"
 email = "unassigned@example.com"
 password = "testpassword"
 
+[[deployments]]
+name = "Staging"
+url = "https://staging.example.com/"
+color = "#e90"
+
 [[connections]]
 id = "test-conn"
 name = "Test Connection"

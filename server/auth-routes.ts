@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express'
 import crypto from 'crypto'
 import { createToken, verifyToken, authenticateBasic } from './lib/auth'
-import { getAuthConfig, isAuthEnabled, getGroupsForUser, isOwner, getUsers } from './lib/config'
+import { getAuthConfig, getDeployments, isAuthEnabled, getGroupsForUser, isOwner, getUsers } from './lib/config'
 import { auditLogin, auditLogout } from './lib/audit'
 import { registerGoogleOAuth } from './lib/oauth/google'
 import { registerKeycloakOAuth } from './lib/oauth/keycloak'
@@ -70,7 +70,7 @@ router.get('/session', async (req: Request, res: Response) => {
 
   // If auth not configured, return guest user
   if (!authEnabled) {
-    return res.json({ user: GUEST_USER, authEnabled: false })
+    return res.json({ user: GUEST_USER, authEnabled: false, deployments: getDeployments() })
   }
 
   const token = req.cookies?.[COOKIE_NAME]
@@ -91,6 +91,7 @@ router.get('/session', async (req: Request, res: Response) => {
     user: { email, name: payload.name || email, groups, avatar: payload.avatar },
     authEnabled: true,
     isOwner: isOwner(email),
+    deployments: getDeployments(),
   })
 })
 
