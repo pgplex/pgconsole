@@ -1,5 +1,5 @@
 ---
-title: "Minimal Postgres editor for humans and agents"
+title: "Postgres editor for humans and agents"
 sidebarTitle: "Home"
 description: "Self-host pgconsole to query PostgreSQL with your team and AI agents. Manage access, audit queries, and configure the SQL editor and MCP server in one TOML file."
 mode: "custom"
@@ -11,102 +11,93 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
 
 <div className="not-prose pg-home">
   <section id="hero" className="pg-hero">
-    <h1>Minimal Postgres editor for humans and agents</h1>
-    <p>A self-hosted PostgreSQL editor built for speed and collaboration — with access control, audit logging, AI assistance, and an MCP server that gives agents the same governed access as your team. Run it with Docker or npm and a TOML file.</p>
-    <div className="pg-install">
-      <InstallCommand command="npx @pgplex/pgconsole@latest" />
-      or
-      <InstallCommand command="docker run -p 9876:9876 pgplex/pgconsole" />
-    </div>
-    <div className="pg-demo">
-      <PreviewSwitch />
-      <img className="pg-editor" src="/images/features/sql-editor/sql-editor-overview.webp" alt="pgconsole SQL editor" width={2880} height={1800} noZoom />
-      <div className="pg-agent">
-        <div className="pg-server"><a href="/docs/features/mcp-server">pgconsole MCP server</a><span>connected</span></div>
-        <div className="pg-conversation">
-          <div>
-            <p>Which orders are stuck in processing this week?</p>
-            <p>I queried the <strong>prod-analytics</strong> connection through pgconsole. 142 orders have been in <code>processing</code> for over 24 hours, all from the EU region.</p>
-          </div>
-          <ul>
-            <li><strong>list_connections</strong><br />→ prod-analytics · read, explain</li>
-            <li><strong>list_objects</strong>(schema: "public")<br />→ orders, customers, shipments</li>
-            <li><strong>describe_table</strong>(schema: "public", table: "orders")<br />→ 14 columns · status, region, created_at</li>
-            <li><strong>query</strong>(SELECT … WHERE status = 'processing')<br />→ 142 rows · capped at 1,000</li>
-          </ul>
-        </div>
-        <div className="pg-governance">SQL execution uses the same <a href="/docs/features/database-access-control">IAM permissions</a> and <a href="/docs/features/audit-log">audit log</a> as the console.</div>
-      </div>
-    </div>
-  </section>
-  <section id="features">
-    <div className="pg-heading">
-      <h2>One server. No separate database.</h2>
-      <p>Connect your team to PostgreSQL with access control and audit logging built in.</p>
-    </div>
-    <div className="pg-features">
-      <div className="pg-card">
-        <div>
-          <h3>GitOps Native</h3>
-          <p>Define connections, users, groups, and access rules in pgconsole.toml or split them across files. Review access changes in pull requests.</p>
-          <a href="/docs/configuration/config">Learn more <span aria-hidden="true">›</span></a>
-        </div>
-        <div className="pg-config"><img src="/images/home/pgconsole-toml.webp" alt="pgconsole.toml configuration" width={960} height={1040} loading="lazy" noZoom /></div>
-      </div>
-      <div className="pg-card">
-        <div>
-          <h3>AI Assistant</h3>
-          <p>Generate SQL from natural language, explain queries, fix errors, and assess the risk of a change. Connect the editor to your own AI provider.</p>
-          <a href="/docs/features/ai-assistant">Learn more <span aria-hidden="true">›</span></a>
-        </div>
-        <div className="pg-ai"><img src="/images/home/ai-text-to-sql.webp" alt="AI text to SQL" width={814} height={948} loading="lazy" noZoom /></div>
-      </div>
-      <div className="pg-card">
-        <div>
-          <h3>Full PostgreSQL IntelliSense</h3>
-          <p>A full PostgreSQL parser powers autocomplete, syntax highlighting, and error detection, even in CTEs, subqueries, and window functions.</p>
-          <a href="/docs/features/sql-editor">Learn more <span aria-hidden="true">›</span></a>
-        </div>
-        <div className="pg-sql"><img src="/images/features/sql-editor/sql-editor-autocomplete.webp" alt="SQL autocomplete" width={1280} height={1020} loading="lazy" noZoom /></div>
-      </div>
-      <div className="pg-card">
-        <div>
-          <h3>Database Access Control</h3>
-          <p>Server-side connections keep credentials off individual machines. Fine-grained IAM controls who can read, write, or administer each connection. The audit log records SQL execution.</p>
-          <a href="/docs/features/database-access-control">Learn more <span aria-hidden="true">›</span></a>
-        </div>
-        <div className="pg-iam"><img src="/images/home/iam-permission-badge.webp" alt="Access control permissions" width={1088} height={522} loading="lazy" noZoom /></div>
-      </div>
-    </div>
-  </section>
-  <section id="use-cases">
-    <div className="pg-heading">
-      <h2>Use cases</h2>
-      <p>From solo developers to enterprise teams shipping PostgreSQL-powered products.</p>
-    </div>
-    <div className="pg-cases">
-      <div className="pg-card">
-        <h3>Team</h3>
-        <p>Keep credentials on the server, set permissions per user, and review SQL activity. Manage access control in Git.</p>
-      </div>
-      <div className="pg-card">
-        <h3>Individual Developer</h3>
-        <p>Run pgconsole locally with Docker or npx. Open SQL files and switch between databases without losing your tabs.</p>
-      </div>
-      <div className="pg-card">
-        <h3>Bundle with Your Product</h3>
-        <p>Add a database UI to any PostgreSQL-powered product. Configure it once for your customers.</p>
-      </div>
-    </div>
-  </section>
-  <section id="call-to-action">
-    <div className="pg-heading">
-      <h2>Deploy in 1 minute</h2>
-      <p>Install with one command. Connect your PostgreSQL databases and start querying right away.</p>
-    </div>
+    <h1>Postgres editor for <span>humans and agents</span></h1>
+    <p>Self-host a SQL editor and MCP server with shared access controls and audit logs. Configure both in one TOML file.</p>
     <div className="pg-actions">
-      <a href="/docs/getting-started/quickstart">Get started</a>
-      <a href="https://demo.pgconsole.com">Live demo <span aria-hidden="true">›</span></a>
+      <a className="pg-button" href="https://demo.pgconsole.com">Try live demo <span aria-hidden="true">↗</span></a>
+      <InstallCommand command="npx @pgplex/pgconsole@latest" />
+    </div>
+  </section>
+  <section className="pg-demo" aria-label="Product preview">
+    <div className="pg-toolbar">
+      <PreviewSwitch />
+      <a className="pg-editor" href="/docs/features/sql-editor">Editor docs <span aria-hidden="true">→</span></a>
+      <a className="pg-agent" href="/docs/features/mcp-server">MCP docs <span aria-hidden="true">→</span></a>
+    </div>
+    <div className="pg-editor">
+      <img src="/images/features/sql-editor/sql-editor-overview.webp" alt="pgconsole showing a Postgres query, its results, the schema browser and the AI assistant" width={2880} height={1800} fetchPriority="high" />
+    </div>
+    <div className="pg-agent pg-session">
+      <div>
+        <div className="pg-label">Example MCP session</div>
+        <h3>How many orders have been processing for over 24 hours?</h3>
+        <ol>
+          <li><code>list_connections</code><span>Sales Analytics · read only</span></li>
+          <li><code>list_objects</code><span>public · orders, customers, shipments</span></li>
+          <li><code>describe_table</code><span>orders · id, status, region, created_at</span></li>
+          <li><code>query</code><span>142 rows returned</span></li>
+        </ol>
+        <p>142 orders match. All of them are in the EU region.</p>
+        <p>pgconsole checks the agent’s <a href="/docs/features/database-access-control">permissions</a> and records the query in the <a href="/docs/features/audit-log">audit log</a>.</p>
+      </div>
+    </div>
+  </section>
+  <section id="features" className="pg-section">
+    <div className="pg-label">Features</div>
+    <h2>One workspace for Postgres</h2>
+    <div className="pg-features">
+      <a href="/docs/features/sql-editor">
+        <h3>Write SQL with autocomplete <span aria-hidden="true">→</span></h3>
+        <p>Get table and column suggestions as you type, even inside subqueries and common table expressions.</p>
+        <div><img src="/images/features/sql-editor/sql-editor-autocomplete.webp" alt="Column suggestions for the orders table" width={1280} height={1020} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/features/ai-assistant">
+        <h3>Ask the AI assistant <span aria-hidden="true">→</span></h3>
+        <p>Connect your AI provider to turn questions into SQL, explain a query, or troubleshoot an error.</p>
+        <div className="pg-chat"><img src="/images/home/ai-text-to-sql.webp" alt="The assistant writes SQL to find the five customers who spent the most" width={814} height={948} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/features/database-access-control">
+        <h3>Control database access <span aria-hidden="true">→</span></h3>
+        <p>Allow writes in staging and limit production to reads. Keep database credentials on the server.</p>
+        <div className="pg-permissions"><img src="/images/home/iam-permission-badge.webp" alt="Different permissions for development, staging, and production connections" width={1088} height={522} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/configuration/config">
+        <h3>Review access changes in Git <span aria-hidden="true">→</span></h3>
+        <p>Define connections, groups, and permissions in pgconsole.toml. Review changes in a pull request.</p>
+        <div><img src="/images/home/pgconsole-toml.webp" alt="TOML permissions for the Sales Analysts group" width={960} height={1040} loading="lazy" noZoom /></div>
+      </a>
+    </div>
+  </section>
+  <section id="use-cases" className="pg-section">
+    <div className="pg-label">Use cases</div>
+    <h2>From localhost to production</h2>
+    <div className="pg-cases">
+      <div>
+        <h3>For developers</h3>
+        <p>Open a SQL file locally and compare results across databases. Each workspace keeps its own tabs and results.</p>
+        <a href="/docs/features/database-switching">Switch databases <span aria-hidden="true">→</span></a>
+      </div>
+      <div>
+        <h3>For teams</h3>
+        <p>Give a coding agent a subset of your permissions. See who ran each query and which agent acted on their behalf.</p>
+        <a href="/docs/features/audit-log">Explore the audit log <span aria-hidden="true">→</span></a>
+      </div>
+      <div>
+        <h3>For product builders</h3>
+        <p>Embed a SQL editor in your product. Use your own branding and configure the connections each customer needs.</p>
+        <a href="/docs/features/white-labeling">Embed pgconsole <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+  <section id="call-to-action" className="pg-start">
+    <div>
+      <h2>Run pgconsole locally</h2>
+      <p>Start with sample data using npx or Docker. Follow the quickstart to connect your own database.</p>
+      <a className="pg-button" href="/docs/getting-started/quickstart">Read the quickstart <span aria-hidden="true">→</span></a>
+    </div>
+    <div className="pg-commands">
+      <InstallCommand command="npx @pgplex/pgconsole@latest" />
+      <InstallCommand command="docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole" />
     </div>
   </section>
   <SiteFooter />

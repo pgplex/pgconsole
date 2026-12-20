@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="504" viewBox="0 0 1440 504" fill="none">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M0 48V0H48" stroke="#7396e8" stroke-width="1.5" opacity=".24"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white"/>
+      <stop offset=".31"/>
+      <stop offset=".69"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="sides">
+      <rect width="1440" height="504" fill="url(#fade)"/>
+    </mask>
+    <linearGradient id="blue" x2="1" y2="1">
+      <stop stop-color="#8fb4ff"/>
+      <stop offset="1" stop-color="#2f63f0"/>
+    </linearGradient>
+    <path id="cross" d="M-5 0H5M0-5V5" stroke="#7597e3"/>
+  </defs>
+  <g mask="url(#sides)">
+    <rect width="1440" height="504" fill="url(#grid)"/>
+    <path d="M0 144 144 0M0 384 240 144M96 480 336 240M1104 240 1344 0M1152 384 1440 96M1296 480 1440 336" stroke="#7396e8" opacity=".23"/>
+  </g>
+  <g fill="#739dff" opacity=".16">
+    <path d="M0 96h48L0 144ZM48 144h48v-48ZM144 144h48v-48ZM96 192v48H48ZM144 240v48H96ZM144 288h48v48ZM0 384l48-48v48ZM192 384h48l-48 48ZM240 288h48v-48Z"/>
+    <path d="M1392 48h48v48ZM1296 96v48h-48ZM1296 144h48v48ZM1392 144h48l-48 48ZM1248 192v48h-48ZM1248 240h48v48ZM1344 288v48h-48ZM1392 336h48v-48ZM1200 336h48l-48 48Z"/>
+  </g>
+  <g fill="#83aaff" opacity=".48">
+    <path d="M0 192h48v-48ZM96 192h48l-48 48ZM48 288v48H0ZM192 288h48v-48ZM96 384h48v-48Z"/>
+    <path d="M1344 48v48h-48ZM1200 144h48l-48 48ZM1344 192h48v-48ZM1296 240v48h-48ZM1392 288h48l-48 48Z"/>
+  </g>
+  <path fill="url(#blue)" d="M48 288h48v-48Z"/>
+  <path fill="#2f63f0" d="M144 240h48v-48Z"/>
+  <path fill="#2f63f0" d="M1296 144v48h-48Z"/>
+  <path fill="url(#blue)" d="M1344 192v48h-48Z"/>
+  <g opacity=".7">
+    <use href="#cross" x="48" y="48"/>
+    <use href="#cross" x="240" y="144"/>
+    <use href="#cross" x="96" y="336"/>
+    <use href="#cross" x="288" y="384"/>
+    <use href="#cross" x="1152" y="96"/>
+    <use href="#cross" x="1392" y="96"/>
+    <use href="#cross" x="1200" y="288"/>
+    <use href="#cross" x="1344" y="384"/>
+  </g>
+</svg>
