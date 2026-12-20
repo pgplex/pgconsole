@@ -510,15 +510,19 @@ body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
   }
 
   .pg-chat img { width: 59%; }
+  .pg-import img { width: 78%; object-position: center 74%; }
+  .pg-deployments img { width: auto; }
   .pg-permissions img { height: auto; }
 }
 
 .pg-cases {
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--line);
-  padding-top: 2rem;
+  > div {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    padding-top: 1.5rem;
+  }
 
-  > div { display: flex; flex-direction: column; }
   a { margin-top: auto; color: var(--link); font-weight: 600; }
   a:hover { text-decoration: underline; text-underline-offset: .2em; }
 }

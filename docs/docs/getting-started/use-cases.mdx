@@ -9,6 +9,7 @@ pgconsole is a PostgreSQL client you can deploy alongside your databases. Your t
 Suppose you run a Kubernetes cluster in each region, with a PostgreSQL database for each customer. Deploy pgconsole in each cluster so it can reach the local servers. Operators can [switch between deployments](/docs/features/deployment-switcher) from the editor. Each deployment handles its own sign-in and permissions.
 
 - [Share the list of deployments](/docs/configuration/split-configuration) with `include` and keep each cluster's connections in its own file.
+- If a cluster uses a private CA, [configure TLS for its connections](/docs/configuration/config#tls-and-startup-checks) with `ssl_ca`. For mutual TLS, mount the client certificate and private key on the regional pgconsole server and set `ssl_cert` and `ssl_key`.
 - [Fetch short-lived database credentials](/docs/features/dynamic-passwords) with `password_command` on the server.
 - Use `databases = ["*"]` to [discover databases](/docs/features/database-switching) the PostgreSQL login can connect to. **All databases on a connection share its access rules**, including newly discovered ones. Use separate connections when tenants need different permissions.
 

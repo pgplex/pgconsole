@@ -48,41 +48,56 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
         <p>Get table and column suggestions as you type, even inside subqueries and common table expressions.</p>
         <div><img src="/images/features/sql-editor/sql-editor-autocomplete.webp" alt="Column suggestions for the orders table" width={1280} height={1020} loading="lazy" noZoom /></div>
       </a>
-      <a href="/docs/features/ai-assistant">
-        <h3>Ask the AI assistant <span aria-hidden="true">→</span></h3>
-        <p>Connect your AI provider to turn questions into SQL, explain a query, or troubleshoot an error.</p>
-        <div className="pg-chat"><img src="/images/home/ai-text-to-sql.webp" alt="The assistant writes SQL to find the five customers who spent the most" width={814} height={948} loading="lazy" noZoom /></div>
-      </a>
       <a href="/docs/features/database-access-control">
         <h3>Control database access <span aria-hidden="true">→</span></h3>
         <p>Allow writes in staging and limit production to reads. Keep database credentials on the server.</p>
         <div className="pg-permissions"><img src="/images/home/iam-permission-badge.webp" alt="Different permissions for development, staging, and production connections" width={1088} height={522} loading="lazy" noZoom /></div>
       </a>
-      <a href="/docs/configuration/config">
+      <a href="/docs/features/ai-assistant">
+        <h3>Ask the AI assistant <span aria-hidden="true">→</span></h3>
+        <p>Connect your AI provider to turn questions into SQL, explain a query, or troubleshoot an error.</p>
+        <div className="pg-chat"><img src="/images/home/ai-text-to-sql.webp" alt="The assistant writes SQL to find the five customers who spent the most" width={814} height={948} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/configuration/config#split-configuration-files">
         <h3>Review access changes in Git <span aria-hidden="true">→</span></h3>
-        <p>Define connections, groups, and permissions in pgconsole.toml. Review changes in a pull request.</p>
+        <p>Split connections and access rules into separate TOML files so your team can review permission changes in a pull request.</p>
         <div><img src="/images/home/pgconsole-toml.webp" alt="TOML permissions for the Sales Analysts group" width={960} height={1040} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/features/import-export">
+        <h3>Import and export data <span aria-hidden="true">→</span></h3>
+        <p>Map CSV, Excel, or JSON fields to table columns before importing rows. Export a whole table or just the results of a query.</p>
+        <div className="pg-import"><img src="/images/features/import-export/import-rows.webp" alt="Mapping the CSV field full_name to the name column in the customers table" width={1356} height={1284} loading="lazy" noZoom /></div>
+      </a>
+      <a href="/docs/features/deployment-switcher">
+        <h3>Switch between deployments <span aria-hidden="true">→</span></h3>
+        <p>Open production in a new tab and keep your staging queries in place. The two deployments can stay on isolated networks.</p>
+        <div className="pg-deployments"><img src="/images/features/deployment-switcher/deployment-switcher.webp" alt="Deployment menu showing the staging and production URLs with staging selected" width={780} height={436} loading="lazy" noZoom /></div>
       </a>
     </div>
   </section>
   <section id="use-cases" className="pg-section">
     <div className="pg-label">Use cases</div>
-    <h2>From localhost to production</h2>
+    <h2>How teams use pgconsole</h2>
     <div className="pg-cases">
       <div>
-        <h3>For developers</h3>
-        <p>Open a SQL file locally and compare results across databases. Each workspace keeps its own tabs and results.</p>
-        <a href="/docs/features/database-switching">Switch databases <span aria-hidden="true">→</span></a>
+        <h3>Manage tenant databases</h3>
+        <p>Deploy pgconsole in each region. Operators can switch between tenant databases while client certificates stay on the regional pgconsole server.</p>
+        <a href="/docs/getting-started/use-cases#manage-tenant-databases-across-clusters">See the regional setup <span aria-hidden="true">→</span></a>
       </div>
       <div>
-        <h3>For teams</h3>
-        <p>Give a coding agent a subset of your permissions. See who ran each query and which agent acted on their behalf.</p>
-        <a href="/docs/features/audit-log">Explore the audit log <span aria-hidden="true">→</span></a>
+        <h3>Debug a production query</h3>
+        <p>When a query works in staging but fails in production, open the same SQL file in both workspaces and compare table definitions.</p>
+        <a href="/docs/getting-started/use-cases#work-across-postgresql-servers">Compare environments <span aria-hidden="true">→</span></a>
       </div>
       <div>
-        <h3>For product builders</h3>
-        <p>Embed a SQL editor in your product. Use your own branding and configure the connections each customer needs.</p>
-        <a href="/docs/features/white-labeling">Embed pgconsole <span aria-hidden="true">→</span></a>
+        <h3>Limit a coding agent’s access</h3>
+        <p>Give an agent read-only access to staging while you keep write access. Review the queries it ran on your behalf in the audit log.</p>
+        <a href="/docs/getting-started/use-cases#limit-what-a-coding-agent-can-do">Set MCP permissions <span aria-hidden="true">→</span></a>
+      </div>
+      <div>
+        <h3>Embed a SQL editor</h3>
+        <p>Let customers inspect schemas and run queries inside your product. Apply your branding and choose which connections each customer sees.</p>
+        <a href="/docs/features/white-labeling">Customize the editor <span aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
