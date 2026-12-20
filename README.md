@@ -1,228 +1,88 @@
-> [!NOTE]
-> pgplex: The Postgres Toolchain for Humans and Agents - **pgconsole** · [pgschema](https://github.com/pgplex/pgschema) · [pgtui](https://github.com/pgplex/pgtui) · [pgparser](https://github.com/pgplex/pgparser)
-> 
-> Brought to you by [Bytebase](https://www.bytebase.com/), open-source database governance platform.
+# pgconsole
 
-![](https://raw.githubusercontent.com/pgplex/website/refs/heads/main/public/banner-pgconsole.png)
+**Postgres editor for humans and agents**
 
-<table align="center"><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-overview.webp" alt="pgconsole SQL editor" />
-</td></tr></table>
+pgconsole is an open source, self-hosted SQL editor and MCP server. Your team works in a browser. Coding agents connect to `/mcp`. Configure connections, permissions, and audit logging for both in one TOML file. Postgres credentials stay on the server.
 
-**pgconsole** is a web-based PostgreSQL editor. Run it with a TOML file and no separate configuration database. Connect your team to PostgreSQL with access control and audit logging built in.
+[Live demo](https://demo.pgconsole.com) · [Quickstart](https://www.pgconsole.com/docs/getting-started/quickstart) · [Docs](https://www.pgconsole.com/docs) · [Blog](https://www.pgconsole.com/blog) · [Issues](https://github.com/pgplex/pgconsole/issues)
 
-<a href="https://www.star-history.com/?repos=pgplex%2Fpgconsole&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&legend=top-left" />
- </picture>
-</a>
+![pgconsole SQL editor with the schema browser, query results, and AI chat](https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-overview.webp)
 
-## Installation
+## Try it locally
 
-Visit https://www.pgconsole.com/docs/getting-started/quickstart
-
-### Prerequisites
-
-- Node.js 20+ for npm or npx, or Docker for the container image
-
-### npm
+Run either command, then open [localhost:9876](http://localhost:9876). With no configuration, pgconsole starts an in-memory sample database that resets on restart.
 
 ```bash
-npm install -g @pgplex/pgconsole
-pgconsole --config pgconsole.toml
+# Node.js 20+
+npx @pgplex/pgconsole@latest
 ```
-
-### npx
 
 ```bash
-npx @pgplex/pgconsole --config pgconsole.toml
+# Docker
+docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole
 ```
-
-### Docker
-
-```bash
-docker run -p 127.0.0.1:9876:9876 -v /path/to/pgconsole.toml:/etc/pgconsole.toml:ro pgplex/pgconsole
-```
-
-With no configuration file or `PGCONSOLE_CONFIG` value, pgconsole starts in demo mode with a bundled sample database. The Docker image also checks `/etc/pgconsole.toml`.
 
 ## Features
 
-### SQL Editor
+- [SQL editor](https://www.pgconsole.com/docs/features/sql-editor) with PostgreSQL-aware autocomplete, formatting, error detection, and a schema browser. Open local SQL files, edit results, and review generated SQL before applying changes.
+- [MCP server](https://www.pgconsole.com/docs/features/mcp-server) for coding agents and CI jobs. Agents can inspect schemas, run queries, and explain query plans within their permissions.
+- [Access control](https://www.pgconsole.com/docs/features/database-access-control) for users, groups, and agents. Sign in with local accounts, Google, Okta, Keycloak, or another OpenID Connect provider.
+- [Audit log](https://www.pgconsole.com/docs/features/audit-log) for SQL execution, exports, and sign-ins. Review recent events in the browser or collect JSON from stdout for long-term retention.
+- [AI assistant](https://www.pgconsole.com/docs/features/ai-assistant) for generating, explaining, and fixing SQL inside the editor. Connect OpenAI, Anthropic, Google, or an OpenAI-compatible endpoint. Review [what the provider receives](https://www.pgconsole.com/docs/features/ai-assistant#schema-context).
+- [Import and export](https://www.pgconsole.com/docs/features/import-export) for CSV, Excel, JSON, and more. Map file columns before importing, download query results, or export a whole table as SQL `INSERT` statements.
 
-A full-featured SQL workspace for writing, running, editing, and inspecting PostgreSQL, with parser-powered intelligence in the editor.
+## Connect your own Postgres server
 
-- **Autocomplete** — context-aware suggestions for tables, columns, joins, and CTEs
-- **Formatting** — pretty-print or collapse SQL to one line
-- **Error detection** — red underlines with hover tooltips
-- **Code folding** — collapse `SELECT`, `WITH`, and other blocks
-- **Function signature help** — parameter hints as you type
-- **[Local SQL files](https://www.pgconsole.com/docs/features/sql-editor#open-sql-files)** — drop `.sql` files into the editor or press `⌘O` / `Ctrl+O` to open each file in a new tab
-- **Result grid & inline editing** — virtual-scrolling query results with staged edits, generated SQL previews, and optional AI risk assessment before execution
-- **Schema browser** — inspect tables, views, materialized views, functions, and procedures with metadata, indexes, constraints, triggers, and grants
-- **Table imports** — preview [CSV](https://www.pgconsole.com/docs/features/import-export#import-csv), [Excel](https://www.pgconsole.com/docs/features/import-export#import-excel), or [JSON (including JSON Lines)](https://www.pgconsole.com/docs/features/import-export#import-json) files and map columns before inserting rows into an existing table
-- **[Table exports](https://www.pgconsole.com/docs/features/import-export#export-a-table)** — download a whole table as CSV, TSV, JSON, Excel, or SQL `INSERT` statements
+Create `pgconsole.toml` using the [quickstart](https://www.pgconsole.com/docs/getting-started/quickstart) or the [complete example](https://www.pgconsole.com/docs/configuration/config#complete-example). Replace sample credentials, keep secrets out of Git, and restart pgconsole after configuration changes. There's no separate configuration database to run.
 
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-autocomplete.webp" alt="Autocomplete" />
-</td></tr></table>
+> [!IMPORTANT]
+> Before sharing pgconsole, configure [authentication](https://www.pgconsole.com/docs/authentication/overview) and at least one [IAM rule](https://www.pgconsole.com/docs/features/database-access-control). If either is missing, users and standalone agents have full access to every configured connection. Without authentication, the editor also allows guest access.
 
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-staged-changes.webp" alt="Staged changes preview" />
-</td></tr></table>
+```bash
+npx @pgplex/pgconsole@latest --config pgconsole.toml
+```
 
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-schema-tab.webp" alt="Schema browser" />
-</td></tr></table>
+```bash
+docker run -p 127.0.0.1:9876:9876 \
+  -v "$PWD/pgconsole.toml:/etc/pgconsole.toml:ro" pgplex/pgconsole
+```
 
-### AI Assistant
+**Upgrading from 1.x?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. Keep the existing connection ID and database name.
 
-Generate, explain, fix, and rewrite SQL with an AI assistant that understands your schema context. Supports OpenAI, Anthropic, Google, and OpenAI-compatible endpoints. See [what the provider receives](https://www.pgconsole.com/docs/features/ai-assistant#schema-context).
+### Give an agent a subset of your permissions
 
-- **Text-to-SQL** — describe a query in natural language, get SQL back
-- **Explain SQL** — get plain-language explanations of any query
-- **Fix SQL** — AI-powered error correction from inline linting
-- **Rewrite SQL** — optimize queries for performance or readability
-- **Risk assessment** — analyze staged changes for potential risks before execution
+Alice can read and write staging data. Her coding agent can inspect the schema and run read queries. The audit log records both Alice's email and the agent ID for queries the agent runs on her behalf.
 
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/ai-assistant/ai-text-to-sql.webp" alt="AI Text-to-SQL" />
-</td></tr></table>
-
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/ai-assistant/ai-risk-assessment.webp" alt="AI risk assessment" />
-</td></tr></table>
-
-### MCP Server
-
-Expose your Postgres connections to external AI agents (Claude, Cursor, IDEs, CI bots) over the [Model Context Protocol](https://modelcontextprotocol.io) — without handing out raw database credentials. Agents connect to a remote MCP endpoint and inherit the same IAM, permission, and audit controls as human users.
-
-- **Remote & token-authenticated** — a Streamable HTTP endpoint at `/mcp`; each agent authenticates with `Authorization: Bearer <token>`
-- **Two agent kinds** — a *pure* service account (authorized by `agent:<id>` IAM rules) or a *delegated* agent that acts on behalf of a user, optionally capped to fewer permissions or connections
-- **Permission-shaped tools** — every agent can `list_connections`; catalog tools (`list_databases`, `list_objects`, `describe_table`) appear once it has an accessible connection, and execution tools unlock per grant: `explain_query` (`explain`), `query` (`read`), `write_data` (`write`), `run_ddl` (`ddl`)
-- **SQL execution** — pgconsole checks statements against the agent's permissions and logs execution with the agent ID
-
-Add this example to an [authenticated configuration](https://www.pgconsole.com/docs/authentication/overview) with a `staging` connection. Replace the token and keep the IAM rules for your human users.
+Add this example to an authenticated configuration with a `staging` connection and an `alice@example.com` user. Replace the token with the output of `openssl rand -hex 32`.
 
 ```toml
-# A standalone agent, authorized via [[iam]] just like a user
-[[agents]]
-id = "ci-bot"
-name = "CI Pipeline"
-token = "generate-a-long-random-secret"   # openssl rand -hex 32
-
 [[iam]]
 connection = "staging"
-permissions = ["read", "ddl"]
-members = ["agent:ci-bot"]
+members = ["user:alice@example.com"]
+permissions = ["read", "write"]
+
+[[agents]]
+id = "alice-investigator"
+on_behalf_of = "alice@example.com"
+connections = ["staging"]
+permissions = ["read"]
+token = "replace-with-a-unique-random-token"
 ```
 
-### Database Access Control
+Restart pgconsole and [connect your MCP client](https://www.pgconsole.com/docs/features/mcp-server#connecting-a-client) with the agent's token. Ask it to list its connections. It should report only `staging` with `read` access. If Alice loses access to staging, her agent loses it too.
 
-Fine-grained IAM controls who can read, write, or administer each connection. Enable `[auth]` and define at least one `[[iam]]` rule. Otherwise, users and standalone agents have full access to all connections. PostgreSQL still enforces the privileges of the login configured for each connection.
+### Manage multiple databases and deployments
 
-- **Default deny** — users have no access unless a rule explicitly grants it
-- **Connection-scoped** — permissions are granted per connection, not globally
-- **Disjoint permissions** — `read`, `write`, `ddl`, `admin`, `explain`, `execute`, `export` are independent
+- **One Postgres server.** [List databases](https://www.pgconsole.com/docs/features/database-switching) with `databases = ["store", "billing"]` or use `databases = ["*"]` for discovery. All databases on a connection share its permissions, including newly discovered ones.
+- **Multiple servers.** Define separate connections for different credentials or grants. [Split configuration files](https://www.pgconsole.com/docs/configuration/split-configuration) to review access changes separately. Use [dynamic passwords](https://www.pgconsole.com/docs/features/dynamic-passwords) for rotating credentials or [client certificates](https://www.pgconsole.com/docs/configuration/config#tls-and-startup-checks) for mutual TLS.
+- **Isolated networks.** Run one pgconsole instance per network. The [deployment switcher](https://www.pgconsole.com/docs/features/deployment-switcher) lets your browser open each instance without connecting the networks to each other.
 
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/database-access-control/iam-permission-denied.webp" alt="Permission denied" />
-</td></tr></table>
-
-<table><tr><td>
-  <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/database-access-control/iam-permission-badge.webp" alt="Permission badge" />
-</td></tr></table>
-
-### Audit Log
-
-pgconsole writes [audit events](https://www.pgconsole.com/docs/features/audit-log) for SQL execution, exports, and authentication as JSON to stdout. Forward these logs for retention across restarts.
-
-```json
-{
-  "type": "audit",
-  "ts": "2024-01-15T10:32:15.456Z",
-  "action": "sql.execute",
-  "actor": "alice@example.com",
-  "connection": "prod-db",
-  "database": "myapp",
-  "success": true,
-  "source": "web",
-  "sql": "SELECT * FROM users WHERE active = true",
-  "duration_ms": 45,
-  "row_count": 150
-}
-```
-
-### Connections and Deployments
-
-You can define connections, users, groups, access rules, and AI providers in one `pgconsole.toml` file or use `include` to [split the configuration across files](https://www.pgconsole.com/docs/configuration/split-configuration).
-
-- **[Database switching](https://www.pgconsole.com/docs/features/database-switching)** — list databases in `databases` or use `databases = ["*"]` for discovery. Set `default_database` to choose which opens first. Each database keeps its own tabs and results.
-- **[TLS certificates](https://www.pgconsole.com/docs/configuration/config#tls-and-startup-checks)** — trust a private CA with `ssl_ca` and use `ssl_cert` and `ssl_key` for mutual TLS. Any certificate file enables `ssl_mode = "verify-full"`.
-- **[Dynamic passwords](https://www.pgconsole.com/docs/features/dynamic-passwords)** — use `password_command` to fetch a password or short-lived token on the server. Set `password_cache_ttl` to reuse it per connection.
-- **[Deployment switcher](https://www.pgconsole.com/docs/features/deployment-switcher)** — give each `[[deployments]]` entry a `name`, `url`, and optional `color` to distinguish environments. Open another deployment in a new tab without losing your place.
-
-**Upgrading to v2?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. All databases on a connection share the same IAM rules.
-
-Replace the example credentials and generate a unique JWT secret before starting the server.
-
-```toml
-[auth]
-jwt_secret = "replace-with-output-of-openssl-rand-hex-32"
-
-[[users]]
-email = "admin@example.com"
-password = "replace-admin-password"
-owner = true
-
-[[users]]
-email = "analyst@example.com"
-password = "replace-analyst-password"
-
-[[groups]]
-id = "dba"
-name = "Database administrators"
-members = ["admin@example.com"]
-
-[[connections]]
-id = "production"
-name = "Production"
-host = "db.example.com"
-port = 5432
-databases = ["myapp"]
-username = "app_user"
-password = "..."
-
-[[iam]]
-connection = "production"
-permissions = ["read", "explain", "export"]
-members = ["*"]
-
-[[iam]]
-connection = "production"
-permissions = ["*"]
-members = ["group:dba"]
-
-[[ai.providers]]
-id = "claude"
-vendor = "anthropic"
-model = "claude-sonnet-4-20250514"
-api_key = "sk-ant-..."
-```
-
-## Getting Help
-
-- [Website](https://www.pgconsole.com)
-- [Docs](https://www.pgconsole.com/docs)
-- [Blog](https://www.pgconsole.com/blog)
-- [GitHub Issues](https://github.com/pgplex/pgconsole/issues)
+[Explore use cases](https://www.pgconsole.com/docs/getting-started/use-cases) · [Choose a deployment pattern](https://www.pgconsole.com/docs/configuration/deployment-patterns) · [Configuration reference](https://www.pgconsole.com/docs/configuration/config)
 
 ## Development
 
 > [!NOTE]
-> **For external contributors**: If you want to request a feature, please create a GitHub issue to discuss first instead of creating a PR directly.
+> To propose a feature, [open an issue](https://github.com/pgplex/pgconsole/issues) for discussion before submitting a pull request.
 
 ```bash
 git clone https://github.com/pgplex/pgconsole.git
@@ -239,8 +99,27 @@ Mintlify serves the homepage, guides, and blog from `docs/`. The introduction at
 
 To publish a post, add `docs/blog/<slug>.mdx`, link it from `docs/blog.mdx`, and add `blog/<slug>` to the Blog group in `docs/docs.json`.
 
+## The pgplex toolchain
+
+[pgconsole](https://www.pgconsole.com) · [pgschema](https://www.pgschema.com) · [pgtui](https://github.com/pgplex/pgtui) · [pgparser](https://github.com/pgplex/pgparser)
+
+![pgconsole and the pgplex Postgres tools for humans and agents](https://raw.githubusercontent.com/pgplex/website/refs/heads/main/public/banner-pgconsole.png)
+
+<details>
+<summary>Star history</summary>
+
+<a href="https://www.star-history.com/?repos=pgplex%2Fpgconsole&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=pgplex/pgconsole&type=date&legend=top-left" />
+ </picture>
+</a>
+
+</details>
+
 ## Sponsor
 
-[Bytebase](https://www.bytebase.com?utm_sourcepgconsole) - open source, web-based database DevSecOps platform.
+[Bytebase](https://www.bytebase.com?utm_source=pgconsole) sponsors pgconsole.
 
-<a href="https://www.bytebase.com?utm_sourcepgconsole"><img src="https://raw.githubusercontent.com/pgplex/pgschema/main/docs/images/bytebase.webp" /></a>
+<a href="https://www.bytebase.com?utm_source=pgconsole"><img src="https://raw.githubusercontent.com/pgplex/pgschema/main/docs/images/bytebase.webp" alt="Bytebase" /></a>

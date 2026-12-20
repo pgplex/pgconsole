@@ -1,52 +1,41 @@
 ---
 title: Introduction
+description: "pgconsole is an open source, self-hosted Postgres editor for humans and agents."
 ---
 
 import { GuideDiagram } from "/snippets/diagrams.jsx";
 
-![SQL Editor overview](/images/features/sql-editor/sql-editor-overview.webp)
+Your team writes SQL in a browser. Coding agents query Postgres through the built-in [Model Context Protocol (MCP) server](/docs/features/mcp-server). Both use the same connections, access rules, and audit log.
 
-_From the makers of [Bytebase](https://www.bytebase.com), [pgschema](https://github.com/pgschema/pgschema), and [Google Cloud SQL for Postgres](https://cloud.google.com/sql/postgresql)._
+[Try the live demo](https://demo.pgconsole.com) or follow the [quickstart](/docs/getting-started/quickstart) to run pgconsole locally.
 
-pgconsole is an open source, self-hosted PostgreSQL client for teams and AI agents. Your team uses the [SQL Editor](/docs/features/sql-editor) in a browser. Agents connect through the [MCP Server](/docs/features/mcp-server). Both use the same connection definitions, access rules, and audit log.
+![The pgconsole SQL editor with the schema browser, query results, and AI chat](/images/features/sql-editor/sql-editor-overview.webp)
 
-Run pgconsole with Docker or the npm CLI and a TOML file. There's no separate configuration database to maintain.
+## What you can do
+
+- **Write and review SQL.** [Open local SQL files](/docs/features/sql-editor#open-sql-files), inspect schemas, and preview the SQL for staged edits. The optional [AI assistant](/docs/features/ai-assistant) can explain a query or help fix an error.
+- **Move data.** [Import CSV, Excel, or JSON](/docs/features/import-export) into an existing table. Download a whole table or export the results of a query.
+- **Manage multiple databases.** [Switch databases](/docs/features/database-switching) on one Postgres server or [open another deployment](/docs/features/deployment-switcher) on an isolated network.
+- **Connect a coding agent.** Give the agent a token to inspect schemas and run queries through MCP. You decide which connections and operations it can use.
+
+## How access works
+
+You run one service and configure it in [`pgconsole.toml`](/docs/configuration/config). The server holds the Postgres credentials. Your team and agents only need network access to pgconsole. There's no separate configuration database to maintain.
 
 <GuideDiagram type="overview" />
 
-## Fast
+- **People** sign in with [SSO or a local account](/docs/authentication/overview). You can give analysts read access to production and developers write access to staging.
+- **Agents** authenticate with individual tokens. A [delegated agent](/docs/features/mcp-server#identity) can use a subset of a user's permissions. A standalone agent, such as a CI bot, gets its own grants.
+- **Administrators** can review SQL in the [audit log](/docs/features/audit-log). For a delegated query, the log identifies both the user and the agent.
 
-- Full PostgreSQL parser powers realtime autocomplete, syntax highlighting, and error detection
-- [Open local SQL files](/docs/features/sql-editor#open-sql-files) in separate tabs with drag and drop, `⌘O`, or `Ctrl+O`
-- Query, edit results, stage changes, and apply — all in one view
-- [Import & Export](/docs/features/import-export) lets you load files into existing tables and download whole tables or query results
-- AI assistant generates SQL, explains queries, fixes errors, and assesses change risk
+<Warning>
+  Before sharing pgconsole, enable `[auth]` and add at least one [`[[iam]]` rule](/docs/features/database-access-control). If either is missing, users and standalone agents have full access to every configured connection.
+</Warning>
 
-## Switch databases and deployments
+## Where to go next
 
-- [Switch databases](/docs/features/database-switching) within one connection and keep separate tabs and results for each. List names in `databases` or use `databases = ["*"]` for discovery. Choose the starting database with `default_database`.
-- [Switch deployments](/docs/features/deployment-switcher) from the header. Give each `[[deployments]]` entry a `name`, `url`, and optional `color` to tell staging and production apart.
+- [Run your first query](/docs/getting-started/quickstart#demo-mode) against the bundled sample database.
+- [Explore use cases](/docs/getting-started/use-cases) for teams, agents, and customer databases.
+- [Choose a deployment pattern](/docs/configuration/deployment-patterns) for your network.
 
-## Secure
-
-- Self-host pgconsole on an air-gapped network with local authentication and database credentials
-- Users connect to pgconsole in their browser. The server holds the database credentials, so users can query PostgreSQL without direct network access to it.
-- [Fetch database passwords or tokens](/docs/features/dynamic-passwords) with `password_command` and optionally cache them per connection with `password_cache_ttl`
-- Enable [authentication](/docs/authentication/overview) and define [access rules](/docs/features/database-access-control) to limit what each user and agent can do. Without rules, users and standalone agents have full access.
-- Review [SQL execution, exports, and sign-ins](/docs/features/audit-log) in the console or capture JSON events from stdout
-
-## Work with Git
-
-- Keep connections, users, groups, access rules, and AI providers in `pgconsole.toml` or [split them across files](/docs/configuration/split-configuration) with `include`. Keep secrets out of version control.
-- Restart pgconsole after deploying changes to the configuration files
-- Review access control changes in PRs the same way you review code
-
-## Next steps
-
-- [Explore use cases](/docs/getting-started/use-cases) for your team, coding agents, and customers.
-- [Choose a deployment pattern](/docs/configuration/deployment-patterns) for shared servers, isolated networks, or regional clusters.
-- [Browse all features](/docs/features) and find their configuration keys.
-
-<Card title="Quickstart" icon="rocket" href="/docs/getting-started/quickstart">
-  Run your first query in minutes
-</Card>
+_From the makers of [Bytebase](https://www.bytebase.com), [pgschema](https://www.pgschema.com), and [Google Cloud SQL for Postgres](https://cloud.google.com/sql/postgresql)._

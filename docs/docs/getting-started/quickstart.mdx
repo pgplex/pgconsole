@@ -1,231 +1,270 @@
 ---
 title: Quickstart
+description: "Run pgconsole locally with sample data or connect your own Postgres server. Use Docker or Node.js 20+."
 ---
 
-Connect to an existing PostgreSQL database or try [demo mode](#demo-mode) with sample data. Use Docker or install Node.js 20+ to run pgconsole with npm or npx.
+## Demo mode
+
+Try the editor with sample data, or [skip to step 1](#step-1-add-a-database-connection) to connect your own database. For demo mode, leave [`PGCONSOLE_CONFIG`](/docs/configuration/server-flags) unset and run one of these commands without a configuration file.
+
+<Tabs>
+  <Tab title="Docker">
+    ```bash
+    docker run --rm -p 127.0.0.1:9876:9876 pgplex/pgconsole
+    ```
+  </Tab>
+  <Tab title="npx">
+    ```bash
+    npx @pgplex/pgconsole@latest
+    ```
+  </Tab>
+</Tabs>
+
+Open [localhost:9876](http://localhost:9876), paste this query into the SQL editor, and click **Run**.
+
+```sql
+SELECT department, count(*) AS employees
+FROM employee_directory
+GROUP BY department
+ORDER BY employees DESC, department;
+```
+
+The query returns four rows. Engineering has the most employees (4). Try adding a filter or [export the results](/docs/features/import-export#export-query-results).
+
+Press `Ctrl+C` in the terminal to stop the demo and free port `9876`. Sample data resets on restart.
 
 ## Step 1: Add a database connection
 
-Create `pgconsole.toml` in your working directory. Replace the connection settings with your own.
+Create `pgconsole.toml` in your working directory. Replace the host, database name, and credentials with your own. Keep this file out of version control.
 
 <Warning>
-This local example allows guest access. Anyone who can reach pgconsole can use the configured database login. Before sharing the server, configure [authentication](/docs/authentication/overview) and [IAM rules](/docs/features/database-access-control).
+  This minimal configuration allows guest access. Anyone who can reach pgconsole can use the configured Postgres login. Keep it local until you [enable authentication and access rules](#add-a-user-and-a-coding-agent).
 </Warning>
 
 ```toml pgconsole.toml
 [[connections]]
 id = "local"
-name = "Local PostgreSQL"
+name = "Local Postgres"
 host = "localhost"
 port = 5432
 databases = ["postgres"]
-username = "postgres"
-password = "postgres"
+username = "app_user"
+password = "replace-with-your-database-password"
 ```
 
-<Note>
-On Docker Desktop, use `host.docker.internal` to connect to PostgreSQL on your host. On Linux Docker Engine, add `--add-host=host.docker.internal:host-gateway` to `docker run` if needed. PostgreSQL must accept connections from the container.
-</Note>
-
-That's the minimum config. See [Config Reference](/docs/configuration/config) for authentication, access control, AI providers, and more.
+For [multiple databases](/docs/features/database-switching) on one server, list their names in `databases`. They share the connection's access rules. If you're upgrading from 1.x, replace `database = "myapp"` with `databases = ["myapp"]`.
 
 ## Step 2: Start
 
-<Tabs>
-  <Tab title="Docker (Recommended)">
-    ```bash
-    docker run -p 127.0.0.1:9876:9876 -v "$PWD/pgconsole.toml:/etc/pgconsole.toml:ro" pgplex/pgconsole
-    ```
+Run one of these commands from the directory containing `pgconsole.toml`.
 
+<Tabs>
+  <Tab title="Docker">
+    If Postgres runs on your host, set `host = "host.docker.internal"` in the file. On Linux Docker Engine, add `--add-host=host.docker.internal:host-gateway` to `docker run` before the image name. Postgres must accept connections from the container.
+
+    ```bash
+    docker run --rm -p 127.0.0.1:9876:9876 \
+      -v "$PWD/pgconsole.toml:/etc/pgconsole.toml:ro" \
+      pgplex/pgconsole
+    ```
   </Tab>
   <Tab title="npx">
     ```bash
-    npx @pgplex/pgconsole --config pgconsole.toml
+    npx @pgplex/pgconsole@latest --config pgconsole.toml
     ```
   </Tab>
   <Tab title="npm">
     ```bash
-    npm install -g @pgplex/pgconsole
+    npm install -g @pgplex/pgconsole@latest
     pgconsole --config pgconsole.toml
     ```
   </Tab>
 </Tabs>
 
-pgconsole checks each connection's default database before starting. If a check fails, verify the host, credentials, and database name. See [startup checks](/docs/configuration/config#tls-and-startup-checks) to defer a check.
+pgconsole checks the default database on each connection at startup. If a check fails, verify the host, credentials, database name, and [TLS settings](/docs/configuration/config#tls-and-startup-checks).
 
 ## Step 3: Run a query
 
-Open `http://localhost:9876`. In the SQL editor, enter the following query and select **Run**.
+Open [localhost:9876](http://localhost:9876), enter this query, and click **Run**.
 
 ```sql
-SELECT current_user, 1 + 1 AS result;
+SELECT current_database(), current_user;
 ```
 
-You should see one row with the PostgreSQL login and a `result` of `2`.
+The result should match the database and Postgres login in your configuration. If you see **Demo Database** in the header, check the `--config` argument or Docker volume mount.
 
-## Demo mode
+## Add a user and a coding agent
 
-With no `--config` file or `PGCONSOLE_CONFIG` value, pgconsole starts an in-memory database with sample data. For Docker, leave `/etc/pgconsole.toml` unmounted.
+To give a user access to query plans while limiting their agent to reads, append the following to the same file. Keep the connection ID `local` or change both references to match your connection.
 
-<Tabs>
-  <Tab title="Docker">
-    ```bash
-    docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole
-    ```
-  </Tab>
-  <Tab title="npx">
-    ```bash
-    npx @pgplex/pgconsole
-    ```
-  </Tab>
-  <Tab title="npm">
-    ```bash
-    npm install -g @pgplex/pgconsole
-    pgconsole
-    ```
-  </Tab>
-</Tabs>
+Run `openssl rand -hex 32` twice. Use one value for the JWT secret and the other for the agent token. Replace `alice@example.com` in all three places and choose a unique sign-in password.
 
-<Info>
-Demo mode data is ephemeral and resets on every restart. To connect to a real database, create a `pgconsole.toml` as shown in [Step 1](#step-1-add-a-database-connection).
-</Info>
+```toml pgconsole.toml
+[auth]
+jwt_secret = "replace-with-the-first-generated-secret"
 
-## Docker Compose
+[[users]]
+email = "alice@example.com"
+password = "replace-with-your-sign-in-password"
 
-This local example starts both services. The [PostgreSQL health check](https://docs.docker.com/compose/how-tos/startup-order/) lets pgconsole wait for the database before testing its connection.
+[[iam]]
+connection = "local"
+members = ["user:alice@example.com"]
+permissions = ["read", "explain"]
 
-```yaml docker-compose.yml
-services:
-  postgres:
-    image: postgres:17
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-
-  pgconsole:
-    image: pgplex/pgconsole
-    ports:
-      - "127.0.0.1:9876:9876"
-    configs:
-      - source: pgconsole_config
-        target: /etc/pgconsole.toml
-    depends_on:
-      postgres:
-        condition: service_healthy
-
-configs:
-  pgconsole_config:
-    content: |
-      [[connections]]
-      id = "local"
-      name = "Local PostgreSQL"
-      host = "postgres"
-      port = 5432
-      databases = ["postgres"]
-      username = "postgres"
-      password = "postgres"
+[[agents]]
+id = "alice-investigator"
+token = "replace-with-the-second-generated-secret"
+on_behalf_of = "alice@example.com"
+connections = ["local"]
+permissions = ["read"]
 ```
 
-```bash
-docker compose up
-```
+Restart pgconsole with the command from [step 2](#step-2-start). Sign in with the email and password you configured. The editor should show `read` and `explain`.
 
-Open `http://localhost:9876` — pgconsole connects to your database and you can browse schemas, run queries, and edit data immediately.
+[Connect an MCP client](/docs/features/mcp-server#connecting-a-client) to `http://localhost:9876/mcp` with the agent token as a bearer token. Ask it to list its connections and permissions. It should report only `local` with `read` access.
 
-## Kubernetes
+<Warning>
+  Before sharing pgconsole, configure [HTTPS](/docs/configuration/external-access). Keep both [authentication](/docs/authentication/overview) and [IAM rules](/docs/features/database-access-control) enabled. If either is missing, users and standalone agents have full access to every connection.
+</Warning>
 
-Prepare a `pgconsole.toml` with a database host reachable from the cluster, [authentication](/docs/authentication/overview), and [access rules](/docs/features/database-access-control). Store the configuration in a [Kubernetes Secret](https://kubernetes.io/docs/concepts/configuration/secret/) in the same namespace as the Deployment.
+## Other ways to run pgconsole
 
-```bash
-kubectl create secret generic pgconsole-config --from-file=pgconsole.toml
-```
+### Docker Compose
 
-Save the following as `pgconsole.yaml`.
+Start a local Postgres database and pgconsole together. The health check lets pgconsole wait for Postgres to accept connections. This example uses guest access and sample credentials for local testing.
 
-```yaml pgconsole.yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: pgconsole
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: pgconsole
-  template:
-    metadata:
-      labels:
+<Accordion title="Start both services with Docker Compose">
+  ```yaml docker-compose.yml
+  services:
+    postgres:
+      image: postgres:17
+      environment:
+        POSTGRES_USER: postgres
+        POSTGRES_PASSWORD: postgres
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+        interval: 5s
+        timeout: 3s
+        retries: 12
+
+    pgconsole:
+      image: pgplex/pgconsole
+      ports:
+        - "127.0.0.1:9876:9876"
+      configs:
+        - source: pgconsole_config
+          target: /etc/pgconsole.toml
+      depends_on:
+        postgres:
+          condition: service_healthy
+
+  configs:
+    pgconsole_config:
+      content: |
+        [[connections]]
+        id = "local"
+        name = "Local PostgreSQL"
+        host = "postgres"
+        port = 5432
+        databases = ["postgres"]
+        username = "postgres"
+        password = "postgres"
+  ```
+
+  ```bash
+  docker compose up
+  ```
+</Accordion>
+
+Open [localhost:9876](http://localhost:9876) and [verify the connection](#step-3-run-a-query).
+
+### Kubernetes
+
+Prepare a `pgconsole.toml` with a database host reachable from the cluster, authentication, and access rules. Create the [Secret](https://kubernetes.io/docs/concepts/configuration/secret/) and Deployment in the same namespace.
+
+<Accordion title="Create the Secret, Deployment, and Service">
+  ```bash
+  kubectl create secret generic pgconsole-config --from-file=pgconsole.toml
+  ```
+
+  Save the following as `pgconsole.yaml`.
+
+  ```yaml pgconsole.yaml
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: pgconsole
+  spec:
+    replicas: 1
+    selector:
+      matchLabels:
         app: pgconsole
-    spec:
-      containers:
-        - name: pgconsole
-          image: pgplex/pgconsole
-          ports:
-            - containerPort: 9876
-          volumeMounts:
-            - name: config
-              mountPath: /etc/pgconsole.toml
-              subPath: pgconsole.toml
-              readOnly: true
-      volumes:
-        - name: config
-          secret:
-            secretName: pgconsole-config
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: pgconsole
-spec:
-  selector:
-    app: pgconsole
-  ports:
-    - port: 9876
-      targetPort: 9876
-```
+    template:
+      metadata:
+        labels:
+          app: pgconsole
+      spec:
+        containers:
+          - name: pgconsole
+            image: pgplex/pgconsole
+            ports:
+              - containerPort: 9876
+            volumeMounts:
+              - name: config
+                mountPath: /etc/pgconsole.toml
+                subPath: pgconsole.toml
+                readOnly: true
+        volumes:
+          - name: config
+            secret:
+              secretName: pgconsole-config
+  ---
+  apiVersion: v1
+  kind: Service
+  metadata:
+    name: pgconsole
+  spec:
+    selector:
+      app: pgconsole
+    ports:
+      - port: 9876
+        targetPort: 9876
+  ```
 
-```bash
-kubectl apply -f pgconsole.yaml
-kubectl rollout status deployment/pgconsole
-kubectl port-forward svc/pgconsole 9876:9876
-```
+  ```bash
+  kubectl apply -f pgconsole.yaml
+  kubectl rollout status deployment/pgconsole
+  kubectl port-forward svc/pgconsole 9876:9876
+  ```
+</Accordion>
 
-Open `http://localhost:9876` to access pgconsole. After updating the Secret, run `kubectl rollout restart deployment/pgconsole` to load the new configuration.
+Open [localhost:9876](http://localhost:9876) while port forwarding is active. After updating the Secret, run `kubectl rollout restart deployment/pgconsole` to load the new configuration.
 
-To expose pgconsole externally with TLS, see [Kubernetes Ingress](/docs/configuration/external-access#kubernetes-ingress) and [Kubernetes Gateway API](/docs/configuration/external-access#kubernetes-gateway-api).
+For external access, see [Kubernetes Ingress](/docs/configuration/external-access#kubernetes-ingress) or [Kubernetes Gateway API](/docs/configuration/external-access#kubernetes-gateway-api).
 
-## Cloudflare
+### Cloudflare
 
-pgconsole can run on Cloudflare using [Containers](https://developers.cloudflare.com/containers/) — our own [demo.pgconsole.com](https://demo.pgconsole.com) is deployed this way.
+The [live demo](https://demo.pgconsole.com) runs on [Cloudflare Containers](https://developers.cloudflare.com/containers/). To deploy your own copy, start with the [demo worker](https://github.com/pgplex/pgconsole/tree/main/worker/demo).
 
-**Prerequisites:** A Cloudflare account with Containers enabled and the [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) installed.
+<Accordion title="Deploy the demo worker">
+  Set your own domain in `worker/demo/wrangler.toml` and update the container image tag to match the published version in `package.json`. With Docker running and [Wrangler](https://developers.cloudflare.com/workers/wrangler/) authenticated, run these commands from the repository root.
 
-See the [demo worker source](https://github.com/pgplex/pgconsole/tree/main/worker/demo) for a complete example — it powers [demo.pgconsole.com](https://demo.pgconsole.com).
+  ```bash
+  cd worker/demo
+  pnpm install --frozen-lockfile
+  version=$(node -p "require('../../package.json').version")
+  image="pgplex/pgconsole:$version"
+  docker pull "$image"
+  pnpm wrangler containers push "$image"
+  pnpm wrangler deploy
+  ```
 
-To follow the [demo deployment workflow](https://github.com/pgplex/pgconsole/blob/main/.github/workflows/deploy-demo.yml), set your own domain in `worker/demo/wrangler.toml`. Use the same published image tag in the `image` setting and the commands below. Run them from the repository root with Docker running and Wrangler authenticated.
-
-```bash
-cd worker/demo
-pnpm install --frozen-lockfile
-version=$(node -p "require('../../package.json').version")
-image="pgplex/pgconsole:$version"
-docker pull "$image"
-pnpm wrangler containers push "$image"
-pnpm wrangler deploy
-```
+  See the [deployment workflow](https://github.com/pgplex/pgconsole/blob/main/.github/workflows/deploy-demo.yml) for the automated steps.
+</Accordion>
 
 ## Next steps
 
-<CardGroup cols={2}>
-  <Card title="External Access" icon="globe" href="/docs/configuration/external-access">
-    Expose pgconsole to your team
-  </Card>
-  <Card title="SQL Editor" icon="code" href="/docs/features/sql-editor">
-    Autocomplete, formatting, inline editing, and more
-  </Card>
-</CardGroup>
+- [Explore the SQL editor](/docs/features/sql-editor) to open local files and preview edits.
+- [Set team permissions](/docs/getting-started/use-cases#give-your-team-access-to-postgres) for staging and production.
+- [Choose a deployment pattern](/docs/configuration/deployment-patterns) for shared or isolated networks.
