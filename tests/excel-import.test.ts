@@ -85,6 +85,20 @@ describe('Excel import', () => {
     expect(selectSheets(book, 0, true, false).issues).toHaveLength(0)
   })
 
+  it('ignores errors in a discarded header and keeps later errors in the same column', async () => {
+    const first = '<row/><row r="3"><c t="e"><v>#REF!</v></c><c><f>1+1</f></c></row>'
+    const valid = '<row><c><v>42</v></c><c><v>7</v></c></row>'
+    const later = '<row r="20"><c><f>2+2</f></c></row>'
+    const book = await readWorkbook(workbook([first + valid, first + valid.repeat(8) + later]))
+    const data = selectSheets(book, 0, true, false)
+    expect(data.issues).toEqual([])
+    expect(selectedCsv(data)).toBe('42,7\n')
+    expect(selectSheets(book, 0, false, false).issues.map(i => i.address)).toEqual(['Sheet 0!A3', 'Sheet 0!B3'])
+    expect(selectSheets(book, 1, true, false).issues).toMatchObject([
+      { address: 'Sheet 1!A20', reason: 'No saved formula result' },
+    ])
+  })
+
   it('handles sparse references, rich text, and rows with no data', async () => {
     const book = await readWorkbook(workbook(['<row/><row><c r="AA2" t="inlineStr"><is><r><t> A</t></r><r><t>&amp;B</t></r></is></c></row><row><c><v>4</v></c></row>']))
     const data = selectSheets(book, 0, false, false)
@@ -102,9 +116,20 @@ describe('Excel import', () => {
     const values = '<row><c><v>59</v></c><c s="1"><v>61.5</v></c><c s="2"><v>0.25</v></c><c><v>60</v></c></row>'
     const normal = await readWorkbook(workbook([values], styles))
     expect(normal.sheets[0].sample[0]).toEqual(['1900-02-28', '1900-03-01 12:00:00', '06:00:00', null])
-    expect(normal.sheets[0].issues[0].column).toBe(3)
+    expect(selectSheets(normal, 0, false, false).issues[0].column).toBe(3)
     const mac = await readWorkbook(workbook([values], styles, true))
     expect(mac.sheets[0].sample[0][0]).toBe('1904-02-29')
+  })
+
+  it('imports month-only formats as dates while preserving minutes and literal units', async () => {
+    const formats = ['m', 'mm', 'mmm', 'mmmm', 'mmmmm', 'hh:mm', 'mm:ss', '[m]', '0&quot;m&quot;', '0\\m', '0_m', '0*m']
+    const styles = '<numFmts>' + formats.map((code, i) => `<numFmt numFmtId="${165 + i}" formatCode="${code}"/>`).join('') +
+      '</numFmts><cellXfs>' + formats.map((_, i) => `<xf numFmtId="${165 + i}"/>`).join('') + '</cellXfs>'
+    const values = formats.map((_, i) => `<c s="${i}"><v>${i < 5 ? 46025 : 0.25}</v></c>`).join('')
+    const book = await readWorkbook(workbook(['<row>' + values + '</row>'], styles))
+    expect(book.sheets[0].sample[0]).toEqual([
+      ...Array(5).fill('2026-01-03'), '06:00:00', '06:00:00', ...Array(5).fill('0.25'),
+    ])
   })
 
   it('rejects corrupt input, oversized files and expanded selections above the import limit', async () => {

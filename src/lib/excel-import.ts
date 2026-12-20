@@ -14,7 +14,8 @@ export interface Worksheet {
   bytes: number
   headerLength: number
   headerBytes: number
-  issues: ExcelIssue[]
+  firstRowIssues: ExcelIssue[]
+  dataIssues: ExcelIssue[]
   hasFormulas: boolean
   sampleFormulas: Set<string>
   sampleErrors: Set<string>
@@ -50,9 +51,12 @@ export function selectSheets(book: Workbook, index: number, header: boolean, com
   const selected = [main, ...(combine ? matching : [])]
   const count = selected.reduce((n, s) => n + Math.max(0, s.rowNumbers.length - Number(header)), 0)
   const bytes = selected.reduce((n, s) => n + s.bytes - (header ? s.headerBytes : 0), 0)
-  const issues = selected.flatMap(s => s.issues.map(issue => ({
-    ...issue, address: s.name + '!' + columnLetter(issue.column) + issue.row,
-  })))
+  const issues = selected.flatMap(s => {
+    const included = header ? s.dataIssues : [...s.firstRowIssues, ...s.dataIssues]
+    return included.map(issue => ({
+      ...issue, address: s.name + '!' + columnLetter(issue.column) + issue.row,
+    }))
+  })
   const error = !preview.count ? 'No data rows. Check the header setting or choose another worksheet.'
     : bytes > maxCsvBytes ? 'Selected data exceeds 10 MiB after conversion. Choose one worksheet or split the workbook.'
     : undefined

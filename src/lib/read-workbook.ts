@@ -1,7 +1,7 @@
 import { Uint8ArrayReader, ZipReader, type FileEntry } from '@zip.js/zip.js/lib/zip-core-native.js'
 import { SaxesParser } from 'saxes'
 import { maxCsvBytes, type CsvRow } from './csv-import'
-import { columnLetter, type Workbook, type Worksheet } from './excel-import'
+import { columnLetter, type ExcelIssue, type Workbook, type Worksheet } from './excel-import'
 
 type Attributes = Record<string, string>
 type XmlHandler = {
@@ -28,12 +28,14 @@ function dateFormat(id: number, custom?: string): DateFormat {
   if (id === 32 || id === 33) return 'time'
   if (id >= 14 && id <= 17 || id >= 27 && id <= 36 || id >= 50 && id <= 58) return 'date'
   if (id >= 18 && id <= 21 || id === 45 || id === 47) return 'time'
-  // Ignore quoted literals, colors, locale codes and escaped characters.
-  const code = custom?.split(';')[0].replace(/"[^"]*"|\\.|\[[^\]]*\]/g, '') ?? ''
+  // Ignore quoted literals, colors, locale codes, escapes and spacing or fill characters.
+  const code = custom?.split(';')[0].replace(/"[^"]*"|[\\_*].|\[[^\]]*\]/g, '') ?? ''
   if (/\[[hms]+\]/i.test(custom ?? '')) return // elapsed duration, keep the numeric value
   const time = /[hs]/i.test(code)
   if (/[yd]/i.test(code)) return time ? 'datetime' : 'date'
   if (time) return 'time'
+  // With no hours or seconds, m through mmmmm denote the month.
+  if (/m/i.test(code)) return 'date'
 }
 
 function dateValue(raw: string, format: DateFormat, epoch1904: boolean) {
@@ -70,7 +72,9 @@ function worksheet(name: string, ctx: Context) {
   const numbers: number[] = []
   const lines: string[] = []
   const widths: number[] = []
-  const issues = new Map<number, Worksheet['issues'][number]>()
+  // The first nonempty row can be toggled between header and data after parsing.
+  const firstRowIssues: ExcelIssue[] = []
+  const dataIssues = new Map<number, ExcelIssue>()
   const sampleFormulas = new Set<string>()
   const sampleErrors = new Set<string>()
   let hasFormulas = false
@@ -108,7 +112,8 @@ function worksheet(name: string, ctx: Context) {
     if (value?.includes('\0')) reason = 'Unsupported zero byte'
     if (reason) {
       if (numbers.length < 6) sampleErrors.add(columnLetter(column) + line)
-      if (!issues.has(column)) issues.set(column, { column, row: line, reason })
+      if (!numbers.length) firstRowIssues.push({ column, row: line, reason })
+      else if (!dataIssues.has(column)) dataIssues.set(column, { column, row: line, reason })
       value = null
     }
     if (formula && numbers.length < 6) sampleFormulas.add(columnLetter(column) + line)
@@ -179,7 +184,8 @@ function worksheet(name: string, ctx: Context) {
     const header = lines[0] ?? ''
     return {
       name, csv, sample: sample.map(r => Array.from({ length: width }, (_, i) => r[i] ?? null)),
-      rowNumbers: Uint32Array.from(numbers), issues: [...issues.values()], hasFormulas, sampleFormulas, sampleErrors,
+      rowNumbers: Uint32Array.from(numbers), firstRowIssues, dataIssues: [...dataIssues.values()],
+      hasFormulas, sampleFormulas, sampleErrors,
       bytes: encoder.encode(csv).length, headerLength: header.length, headerBytes: encoder.encode(header).length,
     }
   }
