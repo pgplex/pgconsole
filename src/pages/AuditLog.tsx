@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildEditorUrl } from '@/lib/url'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Download, ScrollText } from 'lucide-react'
+import { ArrowLeft, Download, History } from 'lucide-react'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -57,7 +57,7 @@ function ActionCell({ action, source }: { action: string; source?: string }) {
 function EmptyState({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-gray-300 py-16 text-gray-500">
-      <ScrollText size={32} />
+      <History size={32} />
       <p className="text-sm">{label}</p>
     </div>
   )

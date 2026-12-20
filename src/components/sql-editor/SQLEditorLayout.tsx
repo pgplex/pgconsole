@@ -1,6 +1,6 @@
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo, type ReactNode } from 'react'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
 import { ExportTableDialog } from './ExportTableDialog'
@@ -21,6 +21,7 @@ import type { ObjectType } from './ObjectTree'
 import type { SelectedObject } from '@/hooks/useEditorNavigation'
 
 interface SQLEditorLayoutProps {
+  sidebarFooter: ReactNode
   target: DatabaseTarget
   databases?: ReturnType<typeof useDatabases>
   editorTabs: ReturnType<typeof useEditorTabs>
@@ -47,6 +48,7 @@ const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 400
 
 export function SQLEditorLayout({
+  sidebarFooter,
   target,
   databases,
   editorTabs,
@@ -390,9 +392,14 @@ export function SQLEditorLayout({
     }
   }
 
+  const mobileSidebarHeight = !sidebarFooter ? 'max-[600px]:min-h-40'
+    : databases ? 'max-[600px]:min-h-52' : 'max-[600px]:min-h-44'
   const workspace = (
     <div ref={containerRef} className="relative flex flex-1 h-full min-h-0 min-w-0 overflow-hidden max-[600px]:flex-col">
-      <div className="shrink-0 max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:min-h-40 max-[600px]:border-b" style={{ width: editorTabs.leftSidebarWidth }}>
+      <aside
+        className={`@container flex shrink-0 flex-col max-[1141px]:max-w-[35%] max-[600px]:max-w-none max-[600px]:w-full! max-[600px]:h-[39%] max-[600px]:border-b ${mobileSidebarHeight}`}
+        style={{ width: editorTabs.leftSidebarWidth }}
+      >
         <ObjectSidebar
           databases={databases}
           target={target}
@@ -413,7 +420,12 @@ export function SQLEditorLayout({
           schemasError={schemasError}
           tablesError={tablesError}
         />
-      </div>
+        {sidebarFooter && (
+          <footer className="flex h-12 shrink-0 items-center justify-between gap-2 border-t border-gray-200 px-2 @max-[200px]:gap-1 @max-[200px]:px-1">
+            {sidebarFooter}
+          </footer>
+        )}
+      </aside>
       <ResizeHandle
         direction="vertical"
         className="max-[600px]:hidden"
