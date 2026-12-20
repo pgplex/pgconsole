@@ -1,9 +1,43 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./slider.module.css";
+import { cn } from "@/lib/utils";
 
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  sliderControl: { display: "flex", touchAction: "none", userSelect: "none" },
+  sliderTrack: { position: "relative", flexGrow: 1, userSelect: "none" },
+  sliderIndicator: { userSelect: "none", borderRadius: "9999px", backgroundColor: "var(--primary)" },
+  sliderThumb: {
+    display: "block",
+    width: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
+    height: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
+    flexShrink: 0,
+    userSelect: "none",
+    borderRadius: "9999px",
+    borderWidth: "1px",
+    borderColor: "var(--input)",
+    backgroundColor: "var(--color-white)",
+    backgroundClip: "padding-box",
+    boxShadow: {
+      default: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      ":focus-visible":
+        "0 0 0 3px var(--focus-color, color-mix(in oklab, var(--ring) 24%, transparent))",
+    },
+    outlineStyle: "none",
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  sliderValue: {
+    display: "flex",
+    justifyContent: "flex-end",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+  },
+});
 
 function Slider({
   className,
@@ -26,7 +60,7 @@ function Slider({
 
   return (
     <SliderPrimitive.Root
-      className="data-[orientation=horizontal]:w-full"
+      className={selectors.childrenRoot}
       defaultValue={defaultValue}
       max={max}
       min={min}
@@ -36,23 +70,20 @@ function Slider({
     >
       {children}
       <SliderPrimitive.Control
-        className={cn(
-          "flex touch-none select-none data-disabled:pointer-events-none data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=horizontal]:w-full data-[orientation=horizontal]:min-w-44 data-[orientation=vertical]:flex-col data-disabled:opacity-64",
-          className,
-        )}
+        className={cn(styles.sliderControl, selectors.sliderControl, className)}
         data-slot="slider-control"
       >
         <SliderPrimitive.Track
-          className="relative grow select-none before:absolute before:rounded-full before:bg-input data-[orientation=horizontal]:h-1 data-[orientation=vertical]:h-full data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-1 data-[orientation=horizontal]:before:inset-x-0.5 data-[orientation=vertical]:before:inset-x-0 data-[orientation=horizontal]:before:inset-y-0 data-[orientation=vertical]:before:inset-y-0.5"
+          className={cn(styles.sliderTrack, selectors.sliderTrack)}
           data-slot="slider-track"
         >
           <SliderPrimitive.Indicator
-            className="select-none rounded-full bg-primary data-[orientation=horizontal]:ms-0.5 data-[orientation=vertical]:mb-0.5"
+            className={cn(styles.sliderIndicator, selectors.sliderIndicator)}
             data-slot="slider-indicator"
           />
           {Array.from({ length: _values.length }, (_, index) => (
             <SliderPrimitive.Thumb
-              className="block size-5 shrink-0 select-none rounded-full border border-input bg-white bg-clip-padding shadow-xs outline-none transition-shadow before:absolute before:inset-0 before:rounded-full before:shadow-[0_1px_--theme(--color-black/4%)] focus-visible:ring-[3px] focus-visible:ring-ring/24 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/24 data-dragging:ring-[3px] data-dragging:ring-ring/24 sm:size-4 dark:border-background dark:bg-clip-border dark:data-dragging:ring-ring/48 dark:focus-visible:ring-ring/48 [:focus-visible,[data-dragging]]:shadow-none"
+              className={cn(styles.sliderThumb, selectors.sliderThumb)}
               data-slot="slider-thumb"
               key={String(index)}
             />
@@ -66,7 +97,7 @@ function Slider({
 function SliderValue({ className, ...props }: SliderPrimitive.Value.Props) {
   return (
     <SliderPrimitive.Value
-      className={cn("flex justify-end text-sm", className)}
+      className={cn(styles.sliderValue, className)}
       data-slot="slider-value"
       {...props}
     />

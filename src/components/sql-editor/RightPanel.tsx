@@ -1,10 +1,66 @@
-import type { DatabaseTarget } from '@/lib/database-target'
+import * as stylex from '@stylexjs/stylex'
 import { cn } from '@/lib/utils'
+import type { DatabaseTarget } from '@/lib/database-target'
 import { Chat } from './Chat'
 import { ContextPanel } from './ContextPanel'
 import type { SelectedObject } from './SQLEditorLayout'
 import type { PanelTab } from './hooks/useEditorTabs'
 import type { ObjectType } from './ObjectTree'
+
+const styles = stylex.create({
+  column: { flexShrink: 0, flexDirection: 'column' },
+  rowOpen: { display: 'flex' },
+  closed: { display: 'none' },
+  surfaceOnClose: {
+    position: 'absolute',
+    insetBlock: '0',
+    right: '0',
+    zIndex: 20,
+    maxWidth: '100%',
+    backgroundColor: 'var(--color-white)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+  },
+  row: {
+    height: '2rem',
+    flexShrink: 0,
+    paddingInline: '0.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    backgroundColor: 'var(--color-gray-50)',
+  },
+  tabs: { display: 'flex', flex: '1 1 0%', justifyContent: 'center', gap: '0.25rem' },
+  button: {
+    paddingInline: '0.75rem',
+    paddingBlock: '0.25rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+  },
+  active: {
+    color: 'var(--foreground)',
+    borderBottomWidth: '2px',
+    borderColor: 'var(--foreground)',
+  },
+  inactive: {
+    color: {
+      default: 'var(--muted-foreground)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--foreground)' },
+    },
+  },
+  closeButton: {
+    flexShrink: 0,
+    padding: '0.25rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: {
+      default: 'var(--muted-foreground)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--foreground)' },
+    },
+  },
+  column2: { flex: '1 1 0%', display: 'flex', flexDirection: 'column', minHeight: '0' },
+})
 
 interface RightPanelProps {
   open: boolean
@@ -45,38 +101,29 @@ export function RightPanel({
   return (
     <div
       style={{ width }}
-      className={cn(
-        "shrink-0 flex-col",
-        open ? "flex" : "hidden",
-        onClose && "absolute inset-y-0 right-0 z-20 max-w-full bg-white shadow-lg",
-      )}
+      className={cn(styles.column, open ? styles.rowOpen : styles.closed, onClose && styles.surfaceOnClose)}
     >
-      <div className="h-8 shrink-0 px-2 flex items-center border-b border-gray-200 bg-gray-50">
-        <div className="flex flex-1 justify-center gap-1">
+      <div {...stylex.props(styles.row)}>
+        <div {...stylex.props(styles.tabs)}>
           {(['context', 'chat'] as const).map(tab => (
             <button
               key={tab}
               type="button"
               aria-pressed={activeTab === tab}
               onClick={() => onActiveTabChange(tab)}
-              className={cn(
-                "px-3 py-1 text-xs font-medium",
-                activeTab === tab
-                  ? "text-foreground border-b-2 border-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              className={cn(styles.button, activeTab === tab ? styles.active : styles.inactive)}
             >
               {tab === 'context' ? 'Context' : 'Chat'}
             </button>
           ))}
         </div>
         {onClose && (
-          <button type="button" className="shrink-0 p-1 text-xs text-muted-foreground hover:text-foreground" onClick={onClose}>
+          <button type="button" {...stylex.props(styles.closeButton)} onClick={onClose}>
             Close
           </button>
         )}
       </div>
-      <div className="flex-1 flex flex-col min-h-0">
+      <div {...stylex.props(styles.column2)}>
         {activeTab === 'context' ? (
           <ContextPanel target={target} selectedObject={selectedObject} onViewSchema={onViewSchema} />
         ) : (

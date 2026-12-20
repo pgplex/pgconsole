@@ -1,11 +1,99 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./number-field.module.css";
+import { cn } from "@/lib/utils";
 
 import { NumberField as NumberFieldPrimitive } from "@base-ui/react/number-field";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
+
+const styles = stylex.create({
+  numberField: {
+    display: "flex",
+    width: "100%",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: "0.5rem",
+  },
+  numberFieldGroup: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    justifyContent: "space-between",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: { default: "var(--input)", ":focus-within": "var(--ring)" },
+    backgroundColor: "var(--background)",
+    backgroundClip: "padding-box",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    boxShadow: {
+      default: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      ":focus-within": "0 0 0 3px var(--focus-color, currentColor)",
+    },
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    "--focus-color": "color-mix(in oklab, var(--ring) 24%, transparent)",
+  },
+  numberFieldDecrement: {
+    position: "relative",
+    display: "flex",
+    flexShrink: 0,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    borderStartStartRadius: "0",
+    borderEndStartRadius: "0",
+    paddingInline: "calc(0.75rem - 1px)",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    backgroundColor: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "var(--accent)" },
+    },
+  },
+  numberFieldIncrement: {
+    position: "relative",
+    display: "flex",
+    flexShrink: 0,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    borderStartEndRadius: "0",
+    borderEndEndRadius: "0",
+    paddingInline: "calc(0.75rem - 1px)",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    backgroundColor: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "var(--accent)" },
+    },
+  },
+  numberFieldInput: {
+    height: { default: "2.125rem", "@media (width >= 40rem)": "1.875rem" },
+    width: "100%",
+    minWidth: "0",
+    flexGrow: 1,
+    backgroundColor: "transparent",
+    paddingInline: "calc(0.75rem - 1px)",
+    textAlign: "center",
+    fontVariantNumeric: "tabular-nums",
+    lineHeight: { default: "2.125rem", "@media (width >= 40rem)": "1.875rem" },
+    outlineStyle: "none",
+  },
+  numberFieldScrubArea: { display: "flex", cursor: "ew-resize" },
+  labelLabel: { cursor: "ew-resize" },
+  scrubAreaCursor: {
+    filter: "drop-shadow(0 1px 1px #0008)",
+  },
+});
 
 const NumberFieldContext = React.createContext<{
   fieldId: string;
@@ -25,7 +113,7 @@ function NumberField({
   return (
     <NumberFieldContext.Provider value={{ fieldId }}>
       <NumberFieldPrimitive.Root
-        className={cn("flex w-full flex-col items-start gap-2", className)}
+        className={cn(styles.numberField, className)}
         data-size={size}
         data-slot="number-field"
         id={fieldId}
@@ -35,32 +123,20 @@ function NumberField({
   );
 }
 
-function NumberFieldGroup({
-  className,
-  ...props
-}: NumberFieldPrimitive.Group.Props) {
+function NumberFieldGroup({ className, ...props }: NumberFieldPrimitive.Group.Props) {
   return (
     <NumberFieldPrimitive.Group
-      className={cn(
-        "relative flex w-full justify-between rounded-lg border border-input bg-background bg-clip-padding text-base shadow-xs ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] not-data-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_1px_--theme(--color-black/4%)] focus-within:border-ring focus-within:ring-[3px] has-aria-invalid:border-destructive/36 focus-within:has-aria-invalid:border-destructive/64 focus-within:has-aria-invalid:ring-destructive/48 data-disabled:pointer-events-none data-disabled:opacity-64 sm:text-sm dark:bg-input/32 dark:not-in-data-[slot=group]:bg-clip-border dark:has-aria-invalid:ring-destructive/24 dark:not-data-disabled:not-focus-within:not-aria-invalid:before:shadow-[0_-1px_--theme(--color-white/8%)] [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0 [[data-disabled],:focus-within,[aria-invalid]]:shadow-none",
-        className,
-      )}
+      className={cn(styles.numberFieldGroup, selectors.numberFieldGroup, className)}
       data-slot="number-field-group"
       {...props}
     />
   );
 }
 
-function NumberFieldDecrement({
-  className,
-  ...props
-}: NumberFieldPrimitive.Decrement.Props) {
+function NumberFieldDecrement({ className, ...props }: NumberFieldPrimitive.Decrement.Props) {
   return (
     <NumberFieldPrimitive.Decrement
-      className={cn(
-        "relative flex shrink-0 cursor-pointer items-center justify-center rounded-s-[calc(var(--radius-lg)-1px)] in-data-[size=sm]:px-[calc(--spacing(2.5)-1px)] px-[calc(--spacing(3)-1px)] transition-colors pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:bg-accent",
-        className,
-      )}
+      className={cn(styles.numberFieldDecrement, selectors.numberFieldDecrement, className)}
       data-slot="number-field-decrement"
       {...props}
     >
@@ -69,16 +145,10 @@ function NumberFieldDecrement({
   );
 }
 
-function NumberFieldIncrement({
-  className,
-  ...props
-}: NumberFieldPrimitive.Increment.Props) {
+function NumberFieldIncrement({ className, ...props }: NumberFieldPrimitive.Increment.Props) {
   return (
     <NumberFieldPrimitive.Increment
-      className={cn(
-        "relative flex shrink-0 cursor-pointer items-center justify-center rounded-e-[calc(var(--radius-lg)-1px)] in-data-[size=sm]:px-[calc(--spacing(2.5)-1px)] px-[calc(--spacing(3)-1px)] transition-colors pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 hover:bg-accent",
-        className,
-      )}
+      className={cn(styles.numberFieldIncrement, selectors.numberFieldIncrement, className)}
       data-slot="number-field-increment"
       {...props}
     >
@@ -87,16 +157,10 @@ function NumberFieldIncrement({
   );
 }
 
-function NumberFieldInput({
-  className,
-  ...props
-}: NumberFieldPrimitive.Input.Props) {
+function NumberFieldInput({ className, ...props }: NumberFieldPrimitive.Input.Props) {
   return (
     <NumberFieldPrimitive.Input
-      className={cn(
-        "h-8.5 in-data-[size=lg]:h-9.5 in-data-[size=sm]:h-7.5 w-full min-w-0 grow bg-transparent in-data-[size=sm]:px-[calc(--spacing(2.5)-1px)] px-[calc(--spacing(3)-1px)] text-center tabular-nums in-data-[size=lg]:leading-9.5 in-data-[size=sm]:leading-7.5 leading-8.5 outline-none sm:h-7.5 sm:in-data-[size=lg]:h-8.5 sm:in-data-[size=sm]:h-6.5 sm:in-data-[size=lg]:leading-8.5 sm:in-data-[size=sm]:leading-8.5 sm:leading-7.5",
-        className,
-      )}
+      className={cn(styles.numberFieldInput, selectors.numberFieldInput, className)}
       data-slot="number-field-input"
       {...props}
     />
@@ -120,14 +184,14 @@ function NumberFieldScrubArea({
 
   return (
     <NumberFieldPrimitive.ScrubArea
-      className={cn("flex cursor-ew-resize", className)}
+      className={cn(styles.numberFieldScrubArea, className)}
       data-slot="number-field-scrub-area"
       {...props}
     >
-      <Label className="cursor-ew-resize" htmlFor={context.fieldId}>
+      <Label xstyle={styles.labelLabel} htmlFor={context.fieldId}>
         {label}
       </Label>
-      <NumberFieldPrimitive.ScrubAreaCursor className="drop-shadow-[0_1px_1px_#0008] filter">
+      <NumberFieldPrimitive.ScrubAreaCursor {...stylex.props(styles.scrubAreaCursor)}>
         <CursorGrowIcon />
       </NumberFieldPrimitive.ScrubAreaCursor>
     </NumberFieldPrimitive.ScrubArea>

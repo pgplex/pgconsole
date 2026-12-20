@@ -1,0 +1,89 @@
+@layer base {
+  :where(.base svg) {
+    opacity: 0.8;
+  }
+}
+@layer base {
+  :where(.base svg) {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.base svg) {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+}
+.base svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.base:is(button, a) {
+  cursor: pointer;
+}
+@media (pointer: coarse) {
+  .base:is(button, a)::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+@media (hover: hover) {
+  .variantDefault:is(button, a):hover {
+    background-color: color-mix(in oklab, var(--primary) 90%, transparent);
+  }
+}
+
+@media (hover: hover) {
+  .variantDestructive:is(button, a):hover {
+    background-color: color-mix(in oklab, var(--destructive) 90%, transparent);
+  }
+}
+
+.variantError:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+
+.variantInfo:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--info) 16%, transparent);
+}
+
+.variantMuted:is(:global(.dark) *) {
+  background-color: var(--color-gray-800);
+  color: var(--color-gray-400);
+}
+
+.variantOutline:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+@media (hover: hover) {
+  .variantOutline:is(button, a):hover {
+    background-color: color-mix(in oklab, var(--accent) 50%, transparent);
+  }
+}
+@media (hover: hover) {
+  .variantOutline:is(:global(.dark) *):is(button, a):hover {
+    background-color: color-mix(in oklab, var(--input) 48%, transparent);
+  }
+}
+
+@media (hover: hover) {
+  .variantSecondary:is(button, a):hover {
+    background-color: color-mix(in oklab, var(--secondary) 90%, transparent);
+  }
+}
+
+.variantSuccess:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--success) 16%, transparent);
+}
+
+.variantWarning:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--warning) 16%, transparent);
+}

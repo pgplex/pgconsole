@@ -1,8 +1,59 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./popover.module.css";
+import { cn } from "@/lib/utils";
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  popoverPositioner: {
+    zIndex: 50,
+    height: "var(--positioner-height)",
+    width: "var(--positioner-width)",
+    maxWidth: "var(--available-width)",
+    transitionProperty: "top,left,right,bottom,transform",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  popoverPopup: {
+    position: "relative",
+    display: "flex",
+    height: "var(--popup-height,auto)",
+    width: "var(--popup-width,auto)",
+    transformOrigin: "var(--transform-origin)",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--popover)",
+    backgroundClip: "padding-box",
+    color: "var(--popover-foreground)",
+    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    transitionProperty: "width,height,scale,opacity",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+  },
+  popoverPopupTooltipStyle: {
+    width: "fit-content",
+    textWrap: "balance",
+    borderRadius: "0",
+    fontSize: "0.75rem",
+    lineHeight: "var(--line-height-xs)",
+    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+  },
+  popoverViewport: {
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    maxHeight: "var(--available-height)",
+    overflow: "clip",
+    paddingInline: "var(--viewport-inline-padding)",
+    paddingBlock: "1rem",
+    outlineStyle: "none",
+    "--viewport-inline-padding": "1rem",
+  },
+  popoverViewportTooltipStyle: { paddingBlock: "0.25rem", "--viewport-inline-padding": "0.5rem" },
+  popoverTitle: { fontWeight: 600, fontSize: "1.125rem", lineHeight: 1 },
+});
 
 const PopoverCreateHandle = PopoverPrimitive.createHandle;
 
@@ -33,16 +84,16 @@ function PopoverPopup({
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}
-        className="z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom,transform] data-instant:transition-none"
+        className={cn(styles.popoverPositioner, selectors.popoverPositioner)}
         data-slot="popover-positioner"
         side={side}
         sideOffset={sideOffset}
       >
         <PopoverPrimitive.Popup
           className={cn(
-            "relative flex h-(--popup-height,auto) w-(--popup-width,auto) origin-(--transform-origin) rounded-lg border bg-popover bg-clip-padding text-popover-foreground shadow-lg transition-[width,height,scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-starting-style:scale-98 data-starting-style:opacity-0 dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-            tooltipStyle &&
-              "w-fit text-balance rounded-md text-xs shadow-black/5 shadow-md before:rounded-[calc(var(--radius-md)-1px)]",
+            styles.popoverPopup,
+            selectors.popoverPopup,
+            tooltipStyle && [styles.popoverPopupTooltipStyle, selectors.popoverPopupTooltipStyle],
             className,
           )}
           data-slot="popover-popup"
@@ -50,10 +101,11 @@ function PopoverPopup({
         >
           <PopoverPrimitive.Viewport
             className={cn(
-              "relative size-full max-h-(--available-height) overflow-clip px-(--viewport-inline-padding) py-4 outline-none [--viewport-inline-padding:--spacing(4)] data-instant:transition-none **:data-current:data-ending-style:opacity-0 **:data-current:data-starting-style:opacity-0 **:data-previous:data-ending-style:opacity-0 **:data-previous:data-starting-style:opacity-0 **:data-current:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-previous:w-[calc(var(--popup-width)-2*var(--viewport-inline-padding)-2px)] **:data-current:opacity-100 **:data-previous:opacity-100 **:data-current:transition-opacity **:data-previous:transition-opacity",
+              styles.popoverViewport,
+              selectors.popoverViewport,
               tooltipStyle
-                ? "py-1 [--viewport-inline-padding:--spacing(2)]"
-                : "not-data-transitioning:overflow-y-auto",
+                ? styles.popoverViewportTooltipStyle
+                : selectors.popoverViewportOtherTooltipStyle,
             )}
             data-slot="popover-viewport"
           >
@@ -72,20 +124,17 @@ function PopoverClose({ ...props }: PopoverPrimitive.Close.Props) {
 function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
-      className={cn("font-semibold text-lg leading-none", className)}
+      className={cn(styles.popoverTitle, className)}
       data-slot="popover-title"
       {...props}
     />
   );
 }
 
-function PopoverDescription({
-  className,
-  ...props
-}: PopoverPrimitive.Description.Props) {
+function PopoverDescription({ className, ...props }: PopoverPrimitive.Description.Props) {
   return (
     <PopoverPrimitive.Description
-      className={cn("text-muted-foreground text-sm", className)}
+      className={cn(shared.description, className)}
       data-slot="popover-description"
       {...props}
     />

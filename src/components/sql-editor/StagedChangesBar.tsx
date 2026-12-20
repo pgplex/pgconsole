@@ -1,5 +1,56 @@
+import * as stylex from '@stylexjs/stylex'
 import { X, Eye } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+
+const styles = stylex.create({
+  row: {
+    position: 'absolute',
+    top: '0.5rem',
+    left: '50%',
+    translate: '-50% 0',
+    zIndex: 20,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.375rem',
+    backgroundColor: 'color-mix(in oklab, var(--color-gray-900) 90%, transparent)',
+    color: 'var(--color-white)',
+    borderRadius: '0',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    animation: 'slideIn 200ms ease',
+  },
+  clearAllStagedChangesButton: {
+    color: {
+      default: 'var(--color-gray-300)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-white)' },
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
+    },
+  },
+  button: {
+    color: {
+      default: 'var(--color-gray-300)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-white)' },
+    },
+    gap: '0.375rem',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
+    },
+  },
+  countText: {
+    marginLeft: '0.25rem',
+    paddingInline: '0.375rem',
+    paddingBlock: '0.125rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    backgroundColor: 'var(--color-blue-500)',
+    borderRadius: '9999px',
+  },
+})
 
 interface StagedChangesBarProps {
   count: number
@@ -11,25 +62,25 @@ export function StagedChangesBar({ count, onClear, onPreview }: StagedChangesBar
   if (count === 0) return null
 
   return (
-    <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-1.5 bg-gray-900/90 text-white rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 duration-200">
+    <div {...stylex.props(styles.row)}>
       <Button
         variant="ghost"
         size="xs"
         onClick={onClear}
-        className="text-gray-300 hover:text-white hover:bg-gray-700"
+        xstyle={styles.clearAllStagedChangesButton}
         title="Clear all staged changes"
       >
-        <X className="w-4 h-4" />
+        <X />
       </Button>
       <Button
         variant="ghost"
         size="xs"
         onClick={onPreview}
-        className="text-gray-300 hover:text-white hover:bg-gray-700 gap-1.5"
+        xstyle={styles.button}
       >
-        <Eye className="w-4 h-4" />
+        <Eye />
         <span>Preview Changes</span>
-        <span className="ml-1 px-1.5 py-0.5 text-xs bg-blue-500 rounded-full">
+        <span {...stylex.props(styles.countText)}>
           {count}
         </span>
       </Button>

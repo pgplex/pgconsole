@@ -1,0 +1,65 @@
+.tabs[data-orientation="vertical"] {
+  flex-direction: row;
+}
+
+.tabsList[data-orientation="vertical"] {
+  flex-direction: column;
+}
+
+.underlineList[data-orientation="vertical"] {
+  padding-inline: 0.25rem;
+}
+.underlineList[data-orientation="horizontal"] {
+  padding-block: 0.25rem;
+}
+@media (hover: hover) {
+  :is(.underlineList > *)[data-slot="tabs-trigger"]:hover {
+    background-color: var(--accent);
+  }
+}
+
+.underlineIndicator[data-orientation="vertical"] {
+  translate: -1px calc(var(--active-tab-bottom) * -1);
+  width: 0.125rem;
+}
+.underlineIndicator[data-orientation="horizontal"] {
+  height: 0.125rem;
+  translate: var(--active-tab-left) 1px;
+}
+
+.pillIndicator:is(:global(.dark) *) {
+  background-color: var(--accent);
+}
+
+.tabsTrigger svg {
+  margin-inline: -0.125rem;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.tabsTrigger[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+@layer base {
+  :where(.tabsTrigger svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.tabsTrigger svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+.tabsTrigger[data-active] {
+  color: var(--foreground);
+}
+
+.tabsTrigger[data-orientation="vertical"] {
+  width: 100%;
+  justify-content: flex-start;
+}

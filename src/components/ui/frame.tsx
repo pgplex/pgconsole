@@ -1,6 +1,42 @@
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./frame.module.css";
+import { cn } from "@/lib/utils";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  frame: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    borderRadius: "0",
+    backgroundColor: "color-mix(in oklab, var(--muted) 50%, transparent)",
+    padding: "0.25rem",
+  },
+  framePanel: {
+    position: "relative",
+    borderRadius: "0",
+    borderWidth: "1px",
+    backgroundColor: "var(--background)",
+    backgroundClip: "padding-box",
+    padding: "1.25rem",
+    boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+  },
+  framePanelHeader: {
+    display: "flex",
+    flexDirection: "column",
+    paddingInline: "1.25rem",
+    paddingBlock: "1rem",
+  },
+  framePanelTitle: { fontWeight: 600, fontSize: "0.875rem", lineHeight: "var(--line-height-sm)" },
+  framePanelFooter: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.25rem",
+    paddingInline: "1.25rem",
+    paddingBlock: "1rem",
+  },
+});
 
 function Frame({
   className,
@@ -10,10 +46,8 @@ function Frame({
   return (
     <div
       className={cn(
-        "relative flex flex-col rounded-2xl bg-muted/50 p-1",
-        stackedPanels
-          ? "*:has-[+[data-slot=frame-panel]]:rounded-b-none *:has-[+[data-slot=frame-panel]]:before:hidden dark:*:has-[+[data-slot=frame-panel]]:before:block *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:rounded-t-none *:[[data-slot=frame-panel]+[data-slot=frame-panel]]:border-t-0 dark:*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:before:hidden"
-          : "*:[[data-slot=frame-panel]+[data-slot=frame-panel]]:mt-1",
+        styles.frame,
+        stackedPanels ? selectors.frameStackedPanels : selectors.frameOtherStackedPanels,
         className,
       )}
       data-slot="frame"
@@ -25,10 +59,7 @@ function Frame({
 function FramePanel({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "relative rounded-xl border bg-background bg-clip-padding p-5 shadow-xs before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-xl)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] dark:bg-clip-border dark:before:shadow-[0_-1px_--theme(--color-white/8%)]",
-        className,
-      )}
+      className={cn(styles.framePanel, selectors.framePanel, className)}
       data-slot="frame-panel"
       {...props}
     />
@@ -38,7 +69,7 @@ function FramePanel({ className, ...props }: React.ComponentProps<"div">) {
 function FrameHeader({ className, ...props }: React.ComponentProps<"header">) {
   return (
     <header
-      className={cn("flex flex-col px-5 py-4", className)}
+      className={cn(styles.framePanelHeader, className)}
       data-slot="frame-panel-header"
       {...props}
     />
@@ -47,42 +78,24 @@ function FrameHeader({ className, ...props }: React.ComponentProps<"header">) {
 
 function FrameTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      className={cn("font-semibold text-sm", className)}
-      data-slot="frame-panel-title"
-      {...props}
-    />
+    <div className={cn(styles.framePanelTitle, className)} data-slot="frame-panel-title" {...props} />
   );
 }
 
-function FrameDescription({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function FrameDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      className={cn("text-muted-foreground text-sm", className)}
-      data-slot="frame-panel-description"
-      {...props}
-    />
+    <div className={cn(shared.description, className)} data-slot="frame-panel-description" {...props} />
   );
 }
 
 function FrameFooter({ className, ...props }: React.ComponentProps<"footer">) {
   return (
     <footer
-      className={cn("flex flex-col gap-1 px-5 py-4", className)}
+      className={cn(styles.framePanelFooter, className)}
       data-slot="frame-panel-footer"
       {...props}
     />
   );
 }
 
-export {
-  Frame,
-  FramePanel,
-  FrameHeader,
-  FrameTitle,
-  FrameDescription,
-  FrameFooter,
-};
+export { Frame, FramePanel, FrameHeader, FrameTitle, FrameDescription, FrameFooter };

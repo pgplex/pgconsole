@@ -1,0 +1,32 @@
+.tabList::-webkit-scrollbar {
+  height: 0.25rem;
+  background-color: transparent;
+}
+.tabList::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: transparent;
+}
+@media (hover: hover) {
+  .tabList:hover::-webkit-scrollbar-thumb {
+    background-color: var(--color-gray-300);
+  }
+}
+
+@media (hover: hover) {
+  .tab:hover .closeTab {
+    opacity: 1;
+  }
+}
+
+@container (width < 360px) {
+  .openSQLFileButton {
+    width: 2rem;
+    padding-inline: 0;
+  }
+}
+
+@container (width < 360px) {
+  .openLabel {
+    display: none;
+  }
+}

@@ -1,0 +1,130 @@
+.menuPopup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.menuPopup:has([data-starting-style]) {
+  scale: 98%;
+  opacity: 0;
+}
+.menuPopup:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.menuPopup:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.menuItem svg {
+  margin-inline: -0.125rem;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.menuItem[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.menuItem[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+.menuItem[data-inset] {
+  padding-inline-start: 2rem;
+}
+.menuItem[data-variant="destructive"] {
+  color: var(--destructive-foreground);
+}
+@layer base {
+  :where(.menuItem svg) {
+    opacity: 0.8;
+  }
+}
+@layer base {
+  :where(.menuItem svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.menuItem svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+:where([data-side="none"]) .menuCheckboxItem {
+  min-width: calc(var(--anchor-width) + 1.25rem);
+}
+.menuCheckboxItem[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.menuCheckboxItem[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+@layer base {
+  :where(.menuCheckboxItem svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.menuCheckboxItem svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.menuCheckboxItem svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.menuLabel[data-inset] {
+  padding-inline-start: 2.25rem;
+}
+@media (width >= 40rem) {
+  .menuLabel[data-inset] {
+    padding-inline-start: 2rem;
+  }
+}
+
+.menuSubTrigger[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.menuSubTrigger[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+.menuSubTrigger[data-popup-open] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+.menuSubTrigger[data-inset] {
+  padding-inline-start: 2rem;
+}
+@layer base {
+  :where(.menuSubTrigger svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.menuSubTrigger svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.menuSubTrigger svg {
+  pointer-events: none;
+}

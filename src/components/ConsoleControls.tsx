@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { cn } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
 import { History, LogOut } from 'lucide-react'
 import { signOut, type User } from '@/lib/auth-client'
@@ -9,6 +11,59 @@ import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip'
 import UserAvatar from './UserAvatar'
 import logoFull from '@/assets/logo-light-full.svg'
 import logoIcon from '@/assets/logo-light-icon.svg'
+
+const styles = stylex.create({
+  logoLink: {
+    minWidth: '0',
+    maxWidth: '8rem',
+    borderRadius: '0',
+    opacity: { default: null, '@media (hover: hover)': { default: null, ':hover': 0.8 } },
+    boxShadow: { default: null, ':focus-visible': '0 0 0 2px var(--ring)' },
+  },
+  headerLogo: { maxWidth: { default: '8rem', '@media (width < 40rem)': '2.5rem' } },
+  logo: { height: '1.875rem', maxWidth: '100%', objectFit: 'contain', objectPosition: 'left' },
+  icon16: { width: '1rem', height: '1rem' },
+  userMenuButton: {
+    display: 'flex',
+    flexShrink: 0,
+    alignItems: 'center',
+    borderRadius: '9999px',
+    transitionProperty: 'opacity',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+    opacity: { default: null, '@media (hover: hover)': { default: null, ':hover': 0.8 } },
+    boxShadow: { default: null, ':focus-visible': '0 0 0 2px var(--ring)' },
+  },
+  menuPopup: { maxWidth: 'calc(100vw - 1rem)', overflowWrap: 'anywhere' },
+  header: {
+    paddingInline: '0.75rem',
+    paddingBlock: '0.5rem',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  nameBlock: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 500,
+    color: 'var(--color-gray-900)',
+  },
+  hint: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    columnGap: '0.25rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+  },
+  text: { color: 'var(--color-blue-600)', fontWeight: 500 },
+  actions: {
+    paddingInline: '0.75rem',
+    paddingBlock: '0.5rem',
+    borderTopWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  vBlock: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-400)' },
+})
 
 interface ConsoleControlsProps {
   user: User | null
@@ -41,14 +96,14 @@ export function ConsoleControls({ user, isOwner, branding, inSidebar, auditTarge
               target={customLogo ? undefined : '_blank'}
               rel={customLogo ? undefined : 'noopener noreferrer'}
               aria-label={customLogo ? 'Logo' : 'Documentation'}
-              className={`min-w-0 max-w-32 rounded hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring ${inSidebar ? '' : 'max-sm:max-w-10'}`}
+              className={cn(styles.logoLink, inSidebar ? undefined : styles.headerLogo)}
             >
               <picture>
                 {!inSidebar && !customLogo && <source media="(max-width: 639px)" srcSet={logoIcon} />}
                 <img
                   src={customLogo || logoFull}
                   alt={customLogo ? 'Logo' : 'pgconsole'}
-                  className="h-7.5 max-w-full object-contain object-left"
+                  {...stylex.props(styles.logo)}
                 />
               </picture>
             </a>
@@ -68,7 +123,7 @@ export function ConsoleControls({ user, isOwner, branding, inSidebar, auditTarge
                 aria-label="Audit Log"
                 onClick={openAuditLog}
               >
-                <History className="size-4" />
+                <History {...stylex.props(styles.icon16)} />
               </Button>
             }
           />
@@ -82,19 +137,19 @@ export function ConsoleControls({ user, isOwner, branding, inSidebar, auditTarge
           <MenuTrigger
             render={
               <button
-                className="flex shrink-0 items-center rounded-full hover:opacity-80 transition-opacity focus-visible:ring-2 focus-visible:ring-ring"
+                {...stylex.props(styles.userMenuButton)}
                 aria-label="User menu"
               >
                 <UserAvatar user={user} size="sm" />
               </button>
             }
           />
-          <MenuPopup align="end" side={side} className="max-w-[calc(100vw-1rem)] wrap-anywhere">
-            <div className="px-3 py-2 border-b border-gray-200">
-              <div className="text-sm font-medium text-gray-900">{user.name}</div>
-              <div className="flex flex-wrap gap-x-1 text-xs text-gray-500">
+          <MenuPopup align="end" side={side} xstyle={styles.menuPopup}>
+            <div {...stylex.props(styles.header)}>
+              <div {...stylex.props(styles.nameBlock)}>{user.name}</div>
+              <div {...stylex.props(styles.hint)}>
                 {user.name !== user.email && <span>{user.email}</span>}
-                {isOwner && <span className="text-blue-600 font-medium">(Owner)</span>}
+                {isOwner && <span {...stylex.props(styles.text)}>(Owner)</span>}
               </div>
             </div>
             {openAuditLog && (
@@ -107,8 +162,8 @@ export function ConsoleControls({ user, isOwner, branding, inSidebar, auditTarge
               <LogOut size={14} />
               Sign Out
             </MenuItem>
-            <div className="px-3 py-2 border-t border-gray-200">
-              <div className="text-xs text-gray-400">
+            <div {...stylex.props(styles.actions)}>
+              <div {...stylex.props(styles.vBlock)}>
                 v{__APP_VERSION__} ({__GIT_COMMIT__}) &middot; {new Date(__BUILD_DATE__).toLocaleDateString()}
               </div>
             </div>

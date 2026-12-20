@@ -1,0 +1,3 @@
+.queryToolbar button:focus-visible {
+  box-shadow: 0 0 0 0px var(--focus-color, currentColor);
+}

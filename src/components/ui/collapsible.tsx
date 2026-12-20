@@ -1,45 +1,49 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./collapsible.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 
 import { Collapsible as CollapsiblePrimitive } from "@base-ui/react/collapsible";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  collapsibleTrigger: { cursor: "pointer" },
+  collapsiblePanel: {
+    height: "var(--collapsible-panel-height)",
+    overflow: "hidden",
+    transitionProperty: "height",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "200ms",
+  },
+});
 
-function Collapsible({ ...props }: CollapsiblePrimitive.Root.Props) {
-  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
+function Collapsible({ xstyle, className, ...props }: CollapsiblePrimitive.Root.Props & StyleProps) {
+  return (
+    <CollapsiblePrimitive.Root className={cn(xstyle, className)} data-slot="collapsible" {...props} />
+  );
 }
 
 function CollapsibleTrigger({
+  xstyle,
   className,
   ...props
-}: CollapsiblePrimitive.Trigger.Props) {
+}: CollapsiblePrimitive.Trigger.Props & StyleProps) {
   return (
     <CollapsiblePrimitive.Trigger
-      className={cn("cursor-pointer", className)}
+      className={cn(styles.collapsibleTrigger, xstyle, className)}
       data-slot="collapsible-trigger"
       {...props}
     />
   );
 }
 
-function CollapsiblePanel({
-  className,
-  ...props
-}: CollapsiblePrimitive.Panel.Props) {
+function CollapsiblePanel({ className, ...props }: CollapsiblePrimitive.Panel.Props) {
   return (
     <CollapsiblePrimitive.Panel
-      className={cn(
-        "h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-200 data-ending-style:h-0 data-starting-style:h-0",
-        className,
-      )}
+      className={cn(styles.collapsiblePanel, selectors.collapsiblePanel, className)}
       data-slot="collapsible-panel"
       {...props}
     />
   );
 }
 
-export {
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsiblePanel,
-  CollapsiblePanel as CollapsibleContent,
-};
+export { Collapsible, CollapsibleTrigger, CollapsiblePanel, CollapsiblePanel as CollapsibleContent };

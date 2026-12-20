@@ -1,0 +1,149 @@
+.autocompleteStartAddon svg {
+  margin-inline: -0.125rem;
+}
+.autocompleteStartAddon:has(+ [data-size="sm"]) {
+  padding-inline-start: calc(0.625rem - 1px);
+}
+@layer base {
+  :where(.autocompleteStartAddon svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.autocompleteStartAddon svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+:is(.autocompleteInputStartAddon[data-size="sm"] > *)[data-slot="autocomplete-input"] {
+  padding-inline-start: calc(1.875rem - 1px);
+}
+:is(.autocompleteInputStartAddon > *)[data-slot="autocomplete-input"] {
+  padding-inline-start: calc(2.125rem - 1px);
+}
+@media (width >= 40rem) {
+  :is(.autocompleteInputStartAddon[data-size="sm"] > *)[data-slot="autocomplete-input"] {
+    padding-inline-start: calc(1.75rem - 1px);
+  }
+}
+@media (width >= 40rem) {
+  :is(.autocompleteInputStartAddon > *)[data-slot="autocomplete-input"] {
+    padding-inline-start: calc(2rem - 1px);
+  }
+}
+
+:is(
+  .compactInput:has(+ [data-slot="autocomplete-trigger"], + [data-slot="autocomplete-clear"]) > *
+)[data-slot="autocomplete-input"] {
+  padding-inline-end: 1.625rem;
+}
+
+:is(
+  .regularInput:has(+ [data-slot="autocomplete-trigger"], + [data-slot="autocomplete-clear"]) > *
+)[data-slot="autocomplete-input"] {
+  padding-inline-end: 1.75rem;
+}
+
+@media (pointer: coarse) {
+  .autocompleteTrigger::after {
+    content: "";
+    position: absolute;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+.autocompleteTrigger:has(+ [data-slot="autocomplete-clear"]) {
+  display: none;
+}
+@layer base {
+  :where(.autocompleteTrigger svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.autocompleteTrigger svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.autocompleteTrigger svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.popupFrame::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.popupFrame:has([data-starting-style]) {
+  scale: 98%;
+  opacity: 0;
+}
+.popupFrame:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+
+.autocompleteItem[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.autocompleteItem[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+[role="group"] + .autocompleteGroup {
+  margin-top: 0.375rem;
+}
+
+.autocompleteEmpty:not(:empty) {
+  padding: 0.5rem;
+}
+
+.autocompleteList:not(:empty) {
+  scroll-padding-block: 0.25rem;
+  padding: 0.25rem;
+}
+:where([data-has-overflow-y]) .autocompleteList {
+  padding-inline-end: 0.75rem;
+}
+
+@media (pointer: coarse) {
+  .autocompleteClear::after {
+    content: "";
+    position: absolute;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+@layer base {
+  :where(.autocompleteClear svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.autocompleteClear svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.autocompleteClear svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}

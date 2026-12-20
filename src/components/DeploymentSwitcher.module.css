@@ -1,0 +1,3 @@
+.menuItem[data-disabled] {
+  opacity: 1;
+}

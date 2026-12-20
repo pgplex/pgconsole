@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './AuditLog.module.css'
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { buildEditorUrl } from '@/lib/url'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -14,6 +17,67 @@ import { useConnectionPermissions } from '@/hooks/usePermissions'
 import { useOwner } from '@/hooks/useOwner'
 import { exportToCsv } from '@/lib/export-csv'
 import type { AuditLogEntry } from '@/gen/query_pb'
+
+const styles = stylex.create({
+  row: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  column: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.75rem',
+    borderRadius: '0',
+    borderStyle: 'dashed',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-300)',
+    paddingBlock: '4rem',
+    color: 'var(--color-gray-500)',
+  },
+  small: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  filters: { marginBottom: '1rem' },
+  filterGrid: {
+    display: 'grid',
+    gap: '0.75rem',
+    gridTemplateColumns: {
+      default: null,
+      '@media (width >= 48rem)': 'minmax(220px,1fr) 160px 140px 140px 140px 140px',
+    },
+  },
+  showingP: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
+  tableContainer: { borderRadius: '0', borderWidth: '1px', borderColor: 'var(--color-gray-200)' },
+  subtleText: { color: 'var(--color-gray-600)' },
+  tableCell: { maxWidth: '36rem' },
+  code: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+  },
+  tableCell2: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  label: {
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-600)',
+  },
+  failedToLoadAuditP: { color: 'var(--color-red-600)', fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  hint: { color: 'var(--color-gray-500)', fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  scrollRegion: {
+    flex: '1 1 0%',
+    backgroundColor: 'var(--color-white)',
+    color: 'var(--color-gray-900)',
+    overflow: 'auto',
+  },
+  page: { padding: '2rem' },
+  button: { marginLeft: '-0.5rem', marginBottom: '1rem' },
+  auditLogH1: { fontSize: '1.875rem', lineHeight: 1.2, fontWeight: 700, marginBottom: '2rem' },
+  row2: { marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  connectionFilter: { maxWidth: '20rem', marginBottom: '2rem' },
+})
 
 interface AuditLogProps {
   connectionId: string
@@ -47,7 +111,7 @@ function StatusBadge({ success }: { success: boolean }) {
 
 function ActionCell({ action, source }: { action: string; source?: string }) {
   return (
-    <div className="flex items-center gap-2">
+    <div {...stylex.props(styles.row)}>
       <span>{action}</span>
       {source && <Badge variant="muted">{source}</Badge>}
     </div>
@@ -56,9 +120,9 @@ function ActionCell({ action, source }: { action: string; source?: string }) {
 
 function EmptyState({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-gray-300 py-16 text-gray-500">
+    <div {...stylex.props(styles.column)}>
       <History size={32} />
-      <p className="text-sm">{label}</p>
+      <p {...stylex.props(styles.small)}>{label}</p>
     </div>
   )
 }
@@ -180,9 +244,9 @@ function AuditFilterBar({
   const toId = `audit-${scope}-to`
 
   return (
-    <div className="mb-4 space-y-3">
-      <div className="grid gap-3 md:grid-cols-[minmax(220px,1fr)_160px_140px_140px_140px_140px]">
-        <div className="space-y-1.5">
+    <div className={cn(styles.filters, selectors.filters)}>
+      <div {...stylex.props(styles.filterGrid)}>
+        <div className={selectors.field}>
           <Label htmlFor={searchId}>Search</Label>
           <Input
             id={searchId}
@@ -192,7 +256,7 @@ function AuditFilterBar({
             placeholder="Actor, SQL, error, IP..."
           />
         </div>
-        <div className="space-y-1.5">
+        <div className={selectors.field}>
           <Label htmlFor={actionId}>Action</Label>
           <Select
             value={filters.action}
@@ -209,7 +273,7 @@ function AuditFilterBar({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className={selectors.field}>
           <Label htmlFor={sourceId}>Source</Label>
           <Select
             value={filters.source}
@@ -226,7 +290,7 @@ function AuditFilterBar({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className={selectors.field}>
           <Label htmlFor={statusId}>Status</Label>
           <Select
             value={filters.status}
@@ -242,7 +306,7 @@ function AuditFilterBar({
             </SelectContent>
           </Select>
         </div>
-        <div className="space-y-1.5">
+        <div className={selectors.field}>
           <Label htmlFor={fromId}>From</Label>
           <Input
             id={fromId}
@@ -251,7 +315,7 @@ function AuditFilterBar({
             onChange={(event) => onFiltersChange({ ...filters, fromDate: event.target.value })}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className={selectors.field}>
           <Label htmlFor={toId}>To</Label>
           <Input
             id={toId}
@@ -261,7 +325,7 @@ function AuditFilterBar({
           />
         </div>
       </div>
-      <p className="text-sm text-gray-500">
+      <p {...stylex.props(styles.showingP)}>
         Showing {filteredCount} of {entries.length} recent entries
       </p>
     </div>
@@ -303,7 +367,7 @@ function AuditEntriesView({
 
 function ConnectionAuditTable({ entries }: { entries: AuditLogEntry[] }) {
   return (
-    <div className="rounded-lg border border-gray-200">
+    <div {...stylex.props(styles.tableContainer)}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -319,14 +383,14 @@ function ConnectionAuditTable({ entries }: { entries: AuditLogEntry[] }) {
         <TableBody>
           {entries.map((entry, idx) => (
             <TableRow key={`${entry.timestamp}-${entry.action}-${entry.actor}-${idx}`}>
-              <TableCell className="text-gray-600">{new Date(entry.timestamp).toLocaleString()}</TableCell>
+              <TableCell xstyle={styles.subtleText}>{new Date(entry.timestamp).toLocaleString()}</TableCell>
               <TableCell>{entry.actor}</TableCell>
               <TableCell><ActionCell action={entry.action} source={entry.source} /></TableCell>
               <TableCell><StatusBadge success={entry.success} /></TableCell>
               <TableCell>{entry.rowCount !== undefined ? entry.rowCount.toLocaleString() : '—'}</TableCell>
               <TableCell>{entry.durationMs !== undefined ? `${entry.durationMs}ms` : '—'}</TableCell>
-              <TableCell className="max-w-xl">
-                <div className="truncate font-mono text-xs" title={entry.error || entry.sql}>
+              <TableCell xstyle={styles.tableCell}>
+                <div {...stylex.props(styles.code)} title={entry.error || entry.sql}>
                   {entry.error || entry.sql || '—'}
                 </div>
               </TableCell>
@@ -340,7 +404,7 @@ function ConnectionAuditTable({ entries }: { entries: AuditLogEntry[] }) {
 
 function SystemAuditTable({ entries }: { entries: AuditLogEntry[] }) {
   return (
-    <div className="rounded-lg border border-gray-200">
+    <div {...stylex.props(styles.tableContainer)}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -356,14 +420,14 @@ function SystemAuditTable({ entries }: { entries: AuditLogEntry[] }) {
         <TableBody>
           {entries.map((entry, idx) => (
             <TableRow key={`${entry.timestamp}-${entry.action}-${entry.actor}-${idx}`}>
-              <TableCell className="text-gray-600">{new Date(entry.timestamp).toLocaleString()}</TableCell>
+              <TableCell xstyle={styles.subtleText}>{new Date(entry.timestamp).toLocaleString()}</TableCell>
               <TableCell>{entry.actor}</TableCell>
               <TableCell><ActionCell action={entry.action} source={entry.source} /></TableCell>
               <TableCell><StatusBadge success={entry.success} /></TableCell>
               <TableCell>{entry.provider || '—'}</TableCell>
-              <TableCell className="font-mono text-xs">{entry.ip || '—'}</TableCell>
-              <TableCell className="max-w-xl">
-                <div className="truncate text-xs text-gray-600" title={entry.error}>
+              <TableCell xstyle={styles.tableCell2}>{entry.ip || '—'}</TableCell>
+              <TableCell xstyle={styles.tableCell}>
+                <div {...stylex.props(styles.label)} title={entry.error}>
                   {entry.error || '—'}
                 </div>
               </TableCell>
@@ -393,8 +457,8 @@ function EntriesPanel({
   // Only show the spinner while actually fetching. When the query is disabled
   // (e.g. a non-owner), React Query leaves `isLoading` false and `data` undefined —
   // fall through to the empty state rather than spinning forever.
-  if (error) return <p className="text-red-600 text-sm">Failed to load audit log entries.</p>
-  if (isLoading) return <div className="text-gray-500 text-sm">Loading audit log…</div>
+  if (error) return <p {...stylex.props(styles.failedToLoadAuditP)}>Failed to load audit log entries.</p>
+  if (isLoading) return <div {...stylex.props(styles.hint)}>Loading audit log…</div>
   if (!entries || entries.length === 0) return <EmptyState label={emptyLabel} />
   return <>{children(entries)}</>
 }
@@ -432,13 +496,13 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
   // Connection tab: resolve the connections query (loading/error/empty) and the per-connection
   // admin gate before showing entries — otherwise admins briefly see the denied state on load.
   const connectionContent = error ? (
-    <p className="text-red-600 text-sm">Failed to load connections.</p>
+    <p {...stylex.props(styles.failedToLoadAuditP)}>Failed to load connections.</p>
   ) : isLoading || !connections ? (
-    <div className="text-gray-500 text-sm">Loading…</div>
+    <div {...stylex.props(styles.hint)}>Loading…</div>
   ) : connections.length === 0 ? (
-    <p className="text-gray-600">No connections are configured.</p>
+    <p {...stylex.props(styles.subtleText)}>No connections are configured.</p>
   ) : !hasAdmin ? (
-    <p className="text-gray-600">
+    <p {...stylex.props(styles.subtleText)}>
       You need admin permission on this connection to view its audit log.
     </p>
   ) : (
@@ -481,20 +545,20 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
   )
 
   return (
-    <div className="flex-1 bg-white text-gray-900 overflow-auto">
-      <div className="p-8">
+    <div {...stylex.props(styles.scrollRegion)}>
+      <div {...stylex.props(styles.page)}>
         <Button
           variant="ghost"
           onClick={() => navigate(buildEditorUrl({ connectionId, database: searchParams.get('database') ?? undefined }))}
-          className="-ml-2 mb-4"
+          xstyle={styles.button}
         >
           <ArrowLeft />
           Back to editor
         </Button>
-        <h1 className="text-3xl font-bold mb-8">Audit Log</h1>
+        <h1 {...stylex.props(styles.auditLogH1)}>Audit Log</h1>
 
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as AuditScope)}>
-          <div className="mb-6 flex items-center justify-between">
+          <div {...stylex.props(styles.row2)}>
             <TabsList>
               <TabsTrigger value="connection">Connection</TabsTrigger>
               {isOwner && <TabsTrigger value="system">System</TabsTrigger>}
@@ -511,7 +575,7 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
           <TabsContent value="connection">
             {/* Connection selector stays outside the admin gate so a user without admin on the
                 current connection can still switch to one where they do have access. */}
-            <div className="space-y-2 max-w-xs mb-8">
+            <div className={cn(styles.connectionFilter, selectors.connectionFilter)}>
               <Label htmlFor="audit-connection">Connection</Label>
               <Select
                 value={connectionId}

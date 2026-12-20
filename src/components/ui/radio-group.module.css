@@ -1,0 +1,58 @@
+.radio::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+}
+.radio:not([data-disabled]):not([data-checked]):not([aria-invalid="true"])::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.radio[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.radio:focus-visible[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 48%, transparent);
+}
+.radio[data-disabled] {
+  opacity: 0.64;
+}
+.radio:is(:global(.dark) *):not([data-checked]) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+.radio:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.radio:is(:global(.dark) *)[aria-invalid="true"] {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.radio:is(:global(.dark) *):not([data-disabled]):not([data-checked]):not([aria-invalid="true"])::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+.radio:is([data-disabled], [data-checked], [aria-invalid]):not(:focus-visible) {
+  box-shadow: none;
+}
+
+.radioIndicator::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--primary-foreground);
+}
+.radioIndicator[data-unchecked] {
+  display: none;
+}
+.radioIndicator[data-checked] {
+  background-color: var(--primary);
+}
+@media (width >= 40rem) {
+  .radioIndicator::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+  }
+}

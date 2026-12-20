@@ -1,0 +1,297 @@
+[data-slot="combobox-chip"] + .comboboxInput {
+  padding-inline-start: 0.125rem;
+}
+
+.inputContainer:has(:disabled) {
+  opacity: 0.64;
+}
+
+.comboboxStartAddon svg {
+  margin-inline: -0.125rem;
+}
+.comboboxStartAddon:has(+ [data-size="sm"]) {
+  padding-inline-start: calc(0.625rem - 1px);
+}
+@layer base {
+  :where(.comboboxStartAddon svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxStartAddon svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+:is(.comboboxInputStartAddon[data-size="sm"] > *)[data-slot="combobox-input"] {
+  padding-inline-start: calc(1.875rem - 1px);
+}
+:is(.comboboxInputStartAddon > *)[data-slot="combobox-input"] {
+  padding-inline-start: calc(2.125rem - 1px);
+}
+@media (width >= 40rem) {
+  :is(.comboboxInputStartAddon[data-size="sm"] > *)[data-slot="combobox-input"] {
+    padding-inline-start: calc(1.75rem - 1px);
+  }
+}
+@media (width >= 40rem) {
+  :is(.comboboxInputStartAddon > *)[data-slot="combobox-input"] {
+    padding-inline-start: calc(2rem - 1px);
+  }
+}
+
+:is(
+  .comboboxInputSizeValueSm2:has(+ [data-slot="combobox-trigger"], + [data-slot="combobox-clear"]) > *
+)[data-slot="combobox-input"] {
+  padding-inline-end: 1.625rem;
+}
+
+:is(
+  .comboboxInputOtherSizeValueSm2:has(+ [data-slot="combobox-trigger"], + [data-slot="combobox-clear"])
+    > *
+)[data-slot="combobox-input"] {
+  padding-inline-end: 1.75rem;
+}
+
+.input:has(:disabled) {
+  opacity: 1;
+}
+
+@media (pointer: coarse) {
+  .comboboxTrigger::after {
+    content: "";
+    position: absolute;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+.comboboxTrigger:has(+ [data-slot="combobox-clear"]) {
+  display: none;
+}
+@layer base {
+  :where(.comboboxTrigger svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxTrigger svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.comboboxTrigger svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.popupFrame::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.popupFrame:has([data-starting-style]) {
+  scale: 98%;
+  opacity: 0;
+}
+.popupFrame:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+
+:where([data-side="none"]) .comboboxItem {
+  min-width: calc(var(--anchor-width) + 1.25rem);
+}
+.comboboxItem[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.comboboxItem[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+@layer base {
+  :where(.comboboxItem svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxItem svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.comboboxItem svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+[role="group"] + .comboboxGroup {
+  margin-top: 0.375rem;
+}
+
+.comboboxEmpty:not(:empty) {
+  padding: 0.5rem;
+}
+
+.comboboxList:not(:empty) {
+  scroll-padding-block: 0.25rem;
+  padding-inline: 0.25rem;
+  padding-block: 0.25rem;
+}
+:where([data-has-overflow-y]) .comboboxList {
+  padding-inline-end: 0.75rem;
+}
+
+:is(.comboboxChips > *) {
+  min-height: 1.75rem;
+}
+.comboboxChips::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.comboboxChips:not(:has(:disabled)):not(:focus-within):not([aria-invalid="true"])::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.comboboxChips:has(:disabled) {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.comboboxChips:has([data-size="lg"]) {
+  min-height: 2.5rem;
+}
+.comboboxChips:has([data-size="sm"]) {
+  min-height: 2rem;
+}
+.comboboxChips:has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.comboboxChips:has(:is(:disabled, [aria-invalid])):not(:focus-within) {
+  box-shadow: none;
+}
+.comboboxChips:focus-within:has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+:is(.comboboxChips:has([data-size="lg"]) > *) {
+  min-height: 2rem;
+}
+:is(.comboboxChips:has([data-size="sm"]) > *) {
+  min-height: 1.5rem;
+}
+@media (width >= 40rem) {
+  .comboboxChips:has([data-size="lg"]) {
+    min-height: 2.25rem;
+  }
+}
+@media (width >= 40rem) {
+  .comboboxChips:has([data-size="sm"]) {
+    min-height: 1.75rem;
+  }
+}
+@media (width >= 40rem) {
+  :is(.comboboxChips > *) {
+    min-height: 1.5rem;
+  }
+}
+@media (width >= 40rem) {
+  :is(.comboboxChips:has([data-size="lg"]) > *) {
+    min-height: 1.75rem;
+  }
+}
+@media (width >= 40rem) {
+  :is(.comboboxChips:has([data-size="sm"]) > *) {
+    min-height: 1.25rem;
+  }
+}
+.comboboxChips:is(:global(.dark) *):not(:has(:disabled)) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+.comboboxChips:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+.comboboxChips:is(:global(.dark) *):has([aria-invalid="true"]) {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.comboboxChips:is(:global(.dark) *):not(:has(:disabled)):not(:focus-within):not(
+    [aria-invalid="true"]
+  )::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.comboboxStartAddon2 svg {
+  margin-inline-start: -0.125rem;
+  margin-inline-end: -0.375rem;
+  pointer-events: none;
+}
+.comboboxStartAddon2:has(~ [data-size="sm"]):has(+ [data-slot="combobox-chip"]) {
+  padding-inline-end: 0.375rem;
+}
+.comboboxStartAddon2:has(~ [data-size="sm"]) {
+  padding-inline-start: 0.375rem;
+}
+.comboboxStartAddon2:has(+ [data-slot="combobox-chip"]) {
+  padding-inline-end: 0.5rem;
+}
+@layer base {
+  :where(.comboboxStartAddon2 svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxStartAddon2 svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+@layer base {
+  :where(.comboboxChip svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxChip svg) {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+}
+
+@layer base {
+  :where(.comboboxChipRemove svg) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.comboboxChipRemove svg) {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+  }
+}

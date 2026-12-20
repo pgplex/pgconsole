@@ -1,61 +1,179 @@
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./button.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
-import { cva, type VariantProps } from "class-variance-authority";
+import { styleVariants, type VariantProps } from "@/lib/variants";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
-
-const buttonVariants = cva(
-  "[&_svg]:-mx-0.5 relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg border font-medium text-base outline-none transition-colors pointer-coarse:after:absolute pointer-coarse:after:size-full pointer-coarse:after:min-h-11 pointer-coarse:after:min-w-11 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 sm:text-sm [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-  {
-    defaultVariants: {
-      size: "default",
-      variant: "default",
+const styles = stylex.create({
+  base: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.5rem",
+    whiteSpace: "nowrap",
+    borderRadius: "0",
+    borderWidth: "1px",
+    fontWeight: 500,
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    outlineStyle: "none",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    boxShadow: { default: null, ":focus-visible": "0 0 0 1px var(--background), 0 0 0 3px var(--ring)" },
+    pointerEvents: { default: null, ":disabled": "none" },
+    opacity: { default: null, ":disabled": 0.4 },
+  },
+  sizeDefault: {
+    height: { default: "2.25rem", "@media (width >= 40rem)": "2rem" },
+    paddingInline: "0.75rem",
+  },
+  sizeIcon: {
+    width: { default: "2.25rem", "@media (width >= 40rem)": "2rem" },
+    height: { default: "2.25rem", "@media (width >= 40rem)": "2rem" },
+  },
+  sizeIconLg: {
+    width: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" },
+    height: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" },
+  },
+  sizeIconSm: {
+    width: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    height: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+  },
+  sizeIconXl: {
+    width: { default: "2.75rem", "@media (width >= 40rem)": "2.5rem" },
+    height: { default: "2.75rem", "@media (width >= 40rem)": "2.5rem" },
+  },
+  sizeIconXs: {
+    width: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
+    height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
+    borderRadius: "0",
+  },
+  sizeLg: {
+    height: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" },
+    paddingInline: "0.875rem",
+  },
+  sizeSm: {
+    height: { default: "2rem", "@media (width >= 40rem)": "1.75rem" },
+    gap: "0.375rem",
+    paddingInline: "0.625rem",
+  },
+  sizeXl: {
+    height: { default: "2.75rem", "@media (width >= 40rem)": "2.5rem" },
+    paddingInline: "1rem",
+    fontSize: { default: "1.125rem", "@media (width >= 40rem)": "1rem" },
+    lineHeight: { default: "var(--line-height-lg)", "@media (width >= 40rem)": 1.5 },
+  },
+  sizeXs: {
+    height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
+    gap: "0.25rem",
+    borderRadius: "0",
+    paddingInline: "0.5rem",
+    fontSize: { default: "0.875rem", "@media (width >= 40rem)": "0.75rem" },
+    lineHeight: { default: "var(--line-height-sm)", "@media (width >= 40rem)": "var(--line-height-xs)" },
+  },
+  variantDefault: {
+    borderColor: "var(--primary)",
+    backgroundColor: {
+      default: "var(--primary)",
+      "@media (hover: hover)": {
+        default: null,
+        ":hover": "color-mix(in oklab, var(--primary) 90%, transparent)",
+      },
     },
-    variants: {
-      size: {
-        default: "h-9 px-3 sm:h-8",
-        icon: "size-9 sm:size-8",
-        "icon-lg": "size-10 sm:size-9",
-        "icon-sm": "size-8 sm:size-7",
-        "icon-xl":
-          "size-11 sm:size-10 [&_svg:not([class*='size-'])]:size-5 sm:[&_svg:not([class*='size-'])]:size-4.5",
-        "icon-xs":
-          "size-7 rounded-md sm:size-6 not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-4 sm:not-in-data-[slot=input-group]:[&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-10 px-3.5 sm:h-9",
-        sm: "h-8 gap-1.5 px-2.5 sm:h-7",
-        xl: "h-11 px-4 text-lg sm:h-10 sm:text-base [&_svg:not([class*='size-'])]:size-5 sm:[&_svg:not([class*='size-'])]:size-4.5",
-        xs: "h-7 gap-1 rounded-md px-2 text-sm sm:h-6 sm:text-xs [&_svg:not([class*='size-'])]:size-4 sm:[&_svg:not([class*='size-'])]:size-3.5",
+    color: "var(--primary-foreground)",
+  },
+  variantDestructive: {
+    borderColor: "var(--destructive)",
+    backgroundColor: {
+      default: "var(--destructive)",
+      "@media (hover: hover)": {
+        default: null,
+        ":hover": "color-mix(in oklab, var(--destructive) 90%, transparent)",
       },
-      variant: {
-        default:
-          "border-primary bg-primary text-primary-foreground hover:bg-primary/90 [:active,[data-pressed]]:bg-primary/80",
-        destructive:
-          "border-destructive bg-destructive text-white hover:bg-destructive/90 [:active,[data-pressed]]:bg-destructive/80",
-        "destructive-outline":
-          "border-border bg-transparent text-destructive-foreground [:hover,[data-pressed]]:border-destructive/32 [:hover,[data-pressed]]:bg-destructive/4",
-        ghost: "border-transparent hover:bg-accent data-pressed:bg-accent",
-        link: "border-transparent underline-offset-4 hover:underline",
-        outline:
-          "border-border bg-background [:hover,[data-pressed]]:bg-accent/50 dark:[:hover,[data-pressed]]:bg-input/64",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/90 [:active,[data-pressed]]:bg-secondary/80",
-      },
+    },
+    color: "var(--color-white)",
+  },
+  variantDestructiveOutline: {
+    borderColor: "var(--border)",
+    backgroundColor: "transparent",
+    color: "var(--destructive-foreground)",
+  },
+  variantGhost: {
+    borderColor: "transparent",
+    backgroundColor: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "var(--accent)" },
     },
   },
-);
+  variantLink: {
+    borderColor: "transparent",
+    textUnderlineOffset: "4px",
+    textDecorationLine: {
+      default: null,
+      "@media (hover: hover)": { default: null, ":hover": "underline" },
+    },
+  },
+  variantOutline: { borderColor: "var(--border)", backgroundColor: "var(--background)" },
+  variantSecondary: {
+    borderColor: "transparent",
+    backgroundColor: {
+      default: "var(--secondary)",
+      "@media (hover: hover)": {
+        default: null,
+        ":hover": "color-mix(in oklab, var(--secondary) 90%, transparent)",
+      },
+    },
+    color: "var(--secondary-foreground)",
+  },
+});
+
+const buttonVariants = styleVariants([styles.base, selectors.base], {
+  defaultVariants: {
+    size: "default",
+    variant: "default",
+  },
+  variants: {
+    size: {
+      default: styles.sizeDefault,
+      icon: styles.sizeIcon,
+      "icon-lg": styles.sizeIconLg,
+      "icon-sm": styles.sizeIconSm,
+      "icon-xl": [styles.sizeIconXl, selectors.sizeIconXl],
+      "icon-xs": [styles.sizeIconXs, selectors.sizeIconXs],
+      lg: styles.sizeLg,
+      sm: styles.sizeSm,
+      xl: [styles.sizeXl, selectors.sizeXl],
+      xs: [styles.sizeXs, selectors.sizeXs],
+    },
+    variant: {
+      default: [styles.variantDefault, selectors.variantDefault],
+      destructive: [styles.variantDestructive, selectors.variantDestructive],
+      "destructive-outline": [styles.variantDestructiveOutline, selectors.variantDestructiveOutline],
+      ghost: [styles.variantGhost, selectors.variantGhost],
+      link: styles.variantLink,
+      outline: [styles.variantOutline, selectors.variantOutline],
+      secondary: [styles.variantSecondary, selectors.variantSecondary],
+    },
+  },
+});
 
 interface ButtonProps extends useRender.ComponentProps<"button"> {
   variant?: VariantProps<typeof buttonVariants>["variant"];
   size?: VariantProps<typeof buttonVariants>["size"];
 }
 
-function Button({ className, variant, size, render, ...props }: ButtonProps) {
-  const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] =
-    render ? undefined : "button";
+function Button({ xstyle, className, variant, size, render, ...props }: ButtonProps & StyleProps) {
+  const typeValue: React.ButtonHTMLAttributes<HTMLButtonElement>["type"] = render ? undefined : "button";
 
   const defaultProps = {
-    className: cn(buttonVariants({ className, size, variant })),
+    className: cn(buttonVariants({ size, variant }), xstyle, className),
     "data-slot": "button",
     type: typeValue,
   };

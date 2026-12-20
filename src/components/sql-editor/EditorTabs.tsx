@@ -1,11 +1,54 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './EditorTabs.module.css'
+import { cn } from '@/lib/utils'
 import { X, FileCode, FolderOpen, Grid3x3, Eye, Layers, FunctionSquare, Code, PanelRight } from 'lucide-react'
 import { useRef, useCallback, useState, useLayoutEffect } from 'react'
 import { Button } from '../ui/button'
 import { Menu, MenuPopup, MenuItem, MenuSeparator } from '../ui/menu'
 import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
-import { cn } from '@/lib/utils'
 import type { TabState, SchemaTab } from './hooks/useEditorTabs'
 import type { ObjectType } from './ObjectTree'
+
+const styles = stylex.create({
+  tabList: { display: 'flex', alignItems: 'center', flex: '1 1 0%', minWidth: '0', overflowX: 'auto' },
+  tab: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.25rem',
+    height: '2rem',
+    paddingInline: '0.75rem',
+    borderRightWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    cursor: 'pointer',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    minWidth: '5rem',
+  },
+  wideTab: { flexShrink: 0, maxWidth: '244px' },
+  compactTab: { maxWidth: '10rem' },
+  activeTab: { backgroundColor: 'var(--color-white)', color: 'var(--color-gray-900)' },
+  inactiveTab: {
+    color: 'var(--color-gray-600)',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
+    },
+  },
+  icon: { width: '0.875rem', height: '0.875rem', flexShrink: 0, color: 'var(--color-gray-500)' },
+  nameText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 0%' },
+  closeTab: {
+    opacity: { default: 0, ':focus-visible': 1 },
+    width: '1rem',
+    height: '1rem',
+    paddingInline: 0,
+  },
+  icon12: { width: '0.75rem', height: '0.75rem' },
+  openSQLFileButton: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  icon16: { width: '1rem', height: '1rem' },
+  muted: { color: 'var(--muted-foreground)' },
+  newQuery: { flexShrink: 0, marginInline: '0.25rem' },
+  menuPopup: { whiteSpace: 'nowrap' },
+})
 
 function getSchemaTabIcon(objectType: ObjectType | undefined) {
   switch (objectType) {
@@ -82,7 +125,7 @@ export function EditorTabs({
     <>
       <div
         ref={scrollContainerRef}
-        className="flex items-center flex-1 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-transparent hover:[&::-webkit-scrollbar-thumb]:bg-gray-300"
+        className={cn(styles.tabList, selectors.tabList)}
         onWheel={handleWheel}
       >
         {tabs.map(({ tab }) => (
@@ -90,13 +133,7 @@ export function EditorTabs({
             <TooltipTrigger
               render={
                 <div
-                  className={cn(
-                    'group flex items-center gap-1 h-8 px-3 border-r border-gray-200 cursor-pointer text-sm min-w-20',
-                    tab.type === 'query' && /\.sql$/i.test(tab.name) ? 'shrink-0 max-w-[244px]' : 'max-w-40',
-                    activeTabId === tab.id
-                      ? 'bg-white text-gray-900'
-                      : 'text-gray-600 hover:bg-gray-100'
-                  )}
+                  className={cn(styles.tab, selectors.tab, tab.type === 'query' && /\.sql$/i.test(tab.name) ? styles.wideTab : styles.compactTab, activeTabId === tab.id ? styles.activeTab : styles.inactiveTab)}
                   onClick={() => onTabSelect(tab.id)}
                   onMouseDown={(e) => {
                     if (e.button === 1) {
@@ -109,21 +146,23 @@ export function EditorTabs({
                   {tab.type === 'schema' ? (
                     (() => {
                       const Icon = getSchemaTabIcon((tab as SchemaTab).objectType)
-                      return <Icon className="size-3.5 shrink-0 text-gray-500" />
+                      return <Icon {...stylex.props(styles.icon)} />
                     })()
                   ) : (
-                    <FileCode className="size-3.5 shrink-0 text-gray-500" />
+                    <FileCode {...stylex.props(styles.icon)} />
                   )}
-                  <span className="truncate flex-1">{tab.name}</span>
+                  <span {...stylex.props(styles.nameText)}>{tab.name}</span>
                   <Button
                     variant="ghost"
-                    className="opacity-0 group-hover:opacity-100 shrink-0 !size-4 !min-h-0 !p-0 !rounded-sm"
+                    size="icon-xs"
+                    aria-label={`Close ${tab.name}`}
+                    xstyle={[styles.closeTab, selectors.closeTab]}
                     onClick={(e) => {
                       e.stopPropagation()
                       onTabClose(tab.id)
                     }}
                   >
-                    <X className="size-3" />
+                    <X {...stylex.props(styles.icon12)} />
                   </Button>
                 </div>
               }
@@ -138,18 +177,18 @@ export function EditorTabs({
             <Button
               variant="ghost"
               size="sm"
-              className="text-sm @max-[360px]:w-8 @max-[360px]:px-0"
+              xstyle={[styles.openSQLFileButton, selectors.openSQLFileButton]}
               aria-label="Open SQL file"
               aria-keyshortcuts={navigator.platform.includes('Mac') ? 'Meta+O' : 'Control+O'}
               onClick={onOpenFile}
             >
-              <FolderOpen className="size-4" />
-              <span className="@max-[360px]:hidden">Open…</span>
+              <FolderOpen {...stylex.props(styles.icon16)} />
+              <span className={selectors.openLabel}>Open…</span>
             </Button>
           }
         />
         <TooltipContent side="bottom">
-          Open SQL file… <span className="text-muted-foreground">{navigator.platform.includes('Mac') ? '⌘O' : 'Ctrl+O'}</span>
+          Open SQL file… <span {...stylex.props(styles.muted)}>{navigator.platform.includes('Mac') ? '⌘O' : 'Ctrl+O'}</span>
         </TooltipContent>
       </Tooltip>
       {onRightPanelToggle && (
@@ -159,10 +198,10 @@ export function EditorTabs({
               <Button
                 variant={rightPanelOpen ? "secondary" : "ghost"}
                 size="icon-sm"
-                className="shrink-0 mx-1"
+                xstyle={styles.newQuery}
                 onClick={onRightPanelToggle}
               >
-                <PanelRight className="size-4" />
+                <PanelRight {...stylex.props(styles.icon16)} />
               </Button>
             }
           />
@@ -175,7 +214,7 @@ export function EditorTabs({
       {/* Context Menu */}
       <Menu open={contextMenu !== null} onOpenChange={(open) => !open && closeContextMenu()}>
         <MenuPopup
-          className="whitespace-nowrap"
+          xstyle={styles.menuPopup}
           style={{
             position: 'fixed',
             left: contextMenu?.x ?? 0,

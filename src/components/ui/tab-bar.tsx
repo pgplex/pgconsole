@@ -1,10 +1,43 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './tab-bar.module.css'
+import { cn, type StyleProps } from '@/lib/utils'
 import { useRef, useCallback } from 'react'
-import { cn } from '@/lib/utils'
+
+const styles = stylex.create({
+  tabs: { display: 'flex', alignItems: 'center', minWidth: '0', overflowX: 'auto' },
+  tab: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    height: '1.75rem',
+    paddingInline: '0.5rem',
+    cursor: 'pointer',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    flexShrink: 0,
+  },
+  active: { color: 'var(--color-gray-900)' },
+  inactive: {
+    color: {
+      default: 'var(--color-gray-500)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
+    },
+  },
+  indicator: {
+    position: 'absolute',
+    bottom: '0',
+    left: '0.25rem',
+    right: '0.25rem',
+    height: '0.125rem',
+    backgroundColor: 'var(--color-blue-500)',
+    borderRadius: '9999px',
+  },
+})
 
 export interface TabBarItem {
   id: string
   label: string
-  className?: string
+  xstyle?: stylex.StaticStyles
 }
 
 interface TabBarProps {
@@ -14,7 +47,7 @@ interface TabBarProps {
   className?: string
 }
 
-export function TabBar({ tabs, activeTabId, onTabSelect, className }: TabBarProps) {
+export function TabBar({ tabs, activeTabId, onTabSelect, xstyle, className }: TabBarProps & StyleProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
 
   const handleWheel = useCallback((e: React.WheelEvent) => {
@@ -27,27 +60,18 @@ export function TabBar({ tabs, activeTabId, onTabSelect, className }: TabBarProp
   return (
     <div
       ref={scrollContainerRef}
-      className={cn(
-        "flex items-center min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden",
-        className
-      )}
+      className={cn(styles.tabs, selectors.tabs, xstyle, className)}
       onWheel={handleWheel}
     >
       {tabs.map((tab) => (
         <div
           key={tab.id}
-          className={cn(
-            'relative flex items-center h-7 px-2 cursor-pointer text-xs shrink-0',
-            activeTabId === tab.id
-              ? 'text-gray-900'
-              : 'text-gray-500 hover:text-gray-700',
-            tab.className
-          )}
+          className={cn(styles.tab, activeTabId === tab.id ? styles.active : styles.inactive, tab.xstyle)}
           onClick={() => onTabSelect(tab.id)}
         >
           {tab.label}
           {activeTabId === tab.id && (
-            <div className="absolute bottom-0 left-1 right-1 h-0.5 bg-blue-500 rounded-full" />
+            <div {...stylex.props(styles.indicator)} />
           )}
         </div>
       ))}

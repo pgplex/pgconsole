@@ -1,0 +1,43 @@
+:is(.frameStackedPanels > *):has(+ [data-slot="frame-panel"]) {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+:is(.frameStackedPanels > *):has(+ [data-slot="frame-panel"])::before {
+  content: "";
+  display: none;
+}
+:is(.frameStackedPanels:is(:global(.dark) *) > *):has(+ [data-slot="frame-panel"])::before {
+  content: "";
+  display: block;
+}
+:is(.frameStackedPanels > *):is([data-slot="frame-panel"] + [data-slot="frame-panel"]) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top-width: 0;
+}
+:is(.frameStackedPanels:is(:global(.dark) *) > *):is(
+    [data-slot="frame-panel"] + [data-slot="frame-panel"]
+  )::before {
+  content: "";
+  display: none;
+}
+
+:is(.frameOtherStackedPanels > *):is([data-slot="frame-panel"] + [data-slot="frame-panel"]) {
+  margin-top: 0.25rem;
+}
+
+.framePanel::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.framePanel:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.framePanel:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}

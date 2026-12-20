@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './RowDetailPanel.module.css'
+import { cn } from '@/lib/utils'
 import type { CopyResult } from '@/lib/result-clipboard'
 import { Copy, Check, X, ChevronUp, ChevronDown, Expand, Trash2, Pencil, Undo2 } from 'lucide-react'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
@@ -8,6 +11,203 @@ import { SearchInput } from '../ui/search-input'
 import { JsonViewer } from './JsonViewer'
 import { useKeyboardShortcut } from '@/hooks/use-keyboard-shortcuts'
 import type { ColumnMetadata } from './hooks/useEditorTabs'
+
+const styles = stylex.create({
+  copyToClipboardButton: {
+    padding: '0.25rem',
+    borderRadius: '0',
+    color: {
+      default: 'var(--color-gray-400)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-600)' },
+    },
+    transitionProperty:
+      'color, background-color, border-color, outline-color, text-decoration-color, fill, stroke',
+    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionDuration: '150ms',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+  },
+  check: { width: '0.875rem', height: '0.875rem', color: 'var(--color-green-500)' },
+  copy: { width: '0.875rem', height: '0.875rem' },
+  textMark: { backgroundColor: 'var(--color-yellow-200)', borderRadius: '0' },
+  value: {
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    backgroundColor: 'var(--color-gray-50)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    borderRadius: '0',
+  },
+  stagedValue: { backgroundColor: 'var(--color-amber-50)', borderColor: 'var(--color-amber-200)' },
+  jsonValue: { minHeight: '80px', maxHeight: '16rem', overflow: 'auto' },
+  multilineValue: {
+    minHeight: '80px',
+    maxHeight: '16rem',
+    overflow: 'auto',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+  },
+  singleLineValue: {
+    minHeight: '28px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  select: {
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    backgroundColor: 'var(--color-white)',
+    borderWidth: '1px',
+    borderColor: { default: 'var(--color-gray-300)', ':focus': 'var(--color-blue-500)' },
+    borderRadius: '0',
+    outlineStyle: { default: null, ':focus': 'none' },
+    boxShadow: { default: null, ':focus': '0 0 0 2px var(--color-blue-500)' },
+  },
+  defaultValue: {
+    backgroundColor: 'var(--color-gray-100)',
+    fontStyle: 'italic',
+    color: 'var(--color-gray-500)',
+  },
+  textarea: {
+    width: '100%',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    backgroundColor: 'var(--color-white)',
+    borderWidth: '1px',
+    borderColor: { default: 'var(--color-gray-300)', ':focus': 'var(--color-blue-500)' },
+    borderRadius: '0',
+    minHeight: '80px',
+    maxHeight: '16rem',
+    resize: 'vertical',
+    fontFamily: 'var(--font-mono)',
+    outlineStyle: { default: null, ':focus': 'none' },
+    boxShadow: { default: null, ':focus': '0 0 0 2px var(--color-blue-500)' },
+  },
+  fieldControls: { display: 'flex', alignItems: 'center', gap: '1rem' },
+  fieldOption: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+  },
+  input: { borderRadius: '0', borderColor: 'var(--color-gray-300)' },
+  panel: {
+    position: 'fixed',
+    top: '0',
+    right: '0',
+    height: '100%',
+    width: '24rem',
+    backgroundColor: 'var(--color-white)',
+    borderLeftWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    display: 'flex',
+    flexDirection: 'column',
+    zIndex: 50,
+  },
+  header: {
+    flexShrink: 0,
+    paddingInline: '0.5rem',
+    paddingBlock: '0.5rem',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+  },
+  toolbar: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  editingTitle: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', fontWeight: 500, color: 'var(--color-gray-700)' },
+  editingActions: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  compactRow: { display: 'flex', alignItems: 'center', gap: '0.25rem' },
+  button: { padding: '0.25rem', height: 'auto' },
+  currentIndexText: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-500)',
+    marginLeft: '0.25rem',
+  },
+  tooltipTrigger: {
+    padding: '0.25rem',
+    borderRadius: '0',
+    color: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-600)' },
+      ':disabled': 'var(--color-gray-300)',
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-50)' },
+    },
+    cursor: { default: null, ':disabled': 'not-allowed' },
+  },
+  tooltipTrigger2: {
+    padding: '0.25rem',
+    borderRadius: '0',
+    color: {
+      default: 'var(--color-red-500)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-red-600)' },
+      ':disabled': 'var(--color-gray-300)',
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-red-50)' },
+    },
+    cursor: { default: null, ':disabled': 'not-allowed' },
+  },
+  tooltipTrigger3: {
+    padding: '0.25rem',
+    borderRadius: '0',
+    color: {
+      default: 'var(--color-amber-600)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-amber-700)' },
+    },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-amber-50)' },
+    },
+  },
+  scrollRegion2: { flex: '1 1 0%', overflow: 'auto', padding: '0.75rem' },
+  noMatchingColumnsBlock: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--color-gray-400)',
+    textAlign: 'center',
+    paddingBlock: '1rem',
+  },
+  fieldHeading: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' },
+  fieldName: {
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontWeight: 500,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  },
+  modified: { color: 'var(--color-amber-600)' },
+  highlighted: { color: 'var(--color-blue-600)' },
+  unmodified: { color: 'var(--color-gray-700)' },
+  error: { marginLeft: '0.25rem', color: 'var(--color-red-500)' },
+  columnHint: { marginLeft: '0.25rem', color: 'var(--color-gray-400)' },
+  modifiedMark: { marginLeft: '0.25rem', color: 'var(--color-amber-500)' },
+  colTypeText: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-400)' },
+  insertDefault: {
+    backgroundColor: 'var(--color-green-50)',
+    borderColor: 'var(--color-green-200)',
+    fontStyle: 'italic',
+    color: 'var(--color-gray-500)',
+  },
+  nullBlock: { fontStyle: 'italic', color: 'var(--color-gray-400)' },
+})
 
 interface RowDetailPanelProps {
   copyResult: CopyResult | undefined
@@ -48,13 +248,13 @@ function CopyButton({ value, copyResult }: { value: string; copyResult: CopyResu
   return (
     <button
       onClick={handleCopy}
-      className="p-1 rounded hover:bg-accent text-gray-400 hover:text-gray-600 transition-colors"
+      {...stylex.props(styles.copyToClipboardButton)}
       title="Copy to clipboard"
     >
       {copied ? (
-        <Check className="w-3.5 h-3.5 text-green-500" />
+        <Check {...stylex.props(styles.check)} />
       ) : (
-        <Copy className="w-3.5 h-3.5" />
+        <Copy {...stylex.props(styles.copy)} />
       )}
     </button>
   )
@@ -90,7 +290,7 @@ function HighlightedText({ text, search }: { text: string; search: string }) {
     <>
       {parts.map((part, i) =>
         part.highlight ? (
-          <mark key={i} className="bg-yellow-200 rounded-sm">
+          <mark key={i} {...stylex.props(styles.textMark)}>
             {part.text}
           </mark>
         ) : (
@@ -119,22 +319,21 @@ function formatValue(value: unknown, type: string): string {
   return String(value)
 }
 
-const valueBaseStyles = "w-full px-2 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded"
 
 function ValueRenderer({ value, search, isJson, isStaged }: { value: string; search: string; isJson: boolean; isStaged?: boolean }) {
   const isMultiline = value.includes('\n') || value.length > 50
-  const stagedStyles = isStaged ? 'bg-amber-50 border-amber-200' : ''
+  const stagedStyles = isStaged ? styles.stagedValue : undefined
 
   if (isJson && !search) {
     return (
-      <div className={`${valueBaseStyles} ${stagedStyles} min-h-[80px] max-h-64 overflow-auto`}>
+      <div className={cn(styles.value, stagedStyles, styles.jsonValue)}>
         <JsonViewer value={value} />
       </div>
     )
   }
 
   return (
-    <div className={`${valueBaseStyles} ${stagedStyles} ${isMultiline ? 'min-h-[80px] max-h-64 overflow-auto whitespace-pre-wrap break-words' : 'min-h-[28px] truncate'}`}>
+    <div className={cn(styles.value, stagedStyles, isMultiline ? styles.multilineValue : styles.singleLineValue)}>
       <HighlightedText text={value} search={search} />
     </div>
   )
@@ -189,7 +388,7 @@ function EditableField({
 
   if (isBool) {
     return (
-      <div className="space-y-1">
+      <div className={selectors.div}>
         <select
           ref={inputRef as React.RefObject<HTMLSelectElement>}
           value={isDefault ? 'default' : isNull ? 'null' : String(value)}
@@ -202,7 +401,7 @@ function EditableField({
               onChange(e.target.value)
             }
           }}
-          className="w-full px-2 py-1.5 text-xs bg-white border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          {...stylex.props(styles.select)}
         >
           {showDefaultCheckbox && <option value="default">DEFAULT</option>}
           {isNullable && <option value="null">null</option>}
@@ -214,16 +413,16 @@ function EditableField({
   }
 
   return (
-    <div className="space-y-1">
+    <div className={selectors.div}>
       {isDefault ? (
-        <div className={`${valueBaseStyles} bg-gray-100 italic text-gray-500`}>DEFAULT</div>
+        <div className={cn(styles.value, styles.defaultValue)}>DEFAULT</div>
       ) : isMultiline ? (
         <textarea
           ref={inputRef as React.RefObject<HTMLTextAreaElement>}
           value={editValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={isNull ? 'null' : ''}
-          className="w-full px-2 py-1.5 text-xs bg-white border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-h-[80px] max-h-64 resize-y font-mono"
+          {...stylex.props(styles.textarea)}
           rows={4}
         />
       ) : (
@@ -233,12 +432,12 @@ function EditableField({
           value={editValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder={isNull ? 'null' : ''}
-          className="w-full px-2 py-1.5 text-xs bg-white border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          {...stylex.props(styles.select)}
         />
       )}
-      <div className="flex items-center gap-4">
+      <div {...stylex.props(styles.fieldControls)}>
         {showDefaultCheckbox && (
-          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+          <label {...stylex.props(styles.fieldOption)}>
             <input
               type="checkbox"
               checked={isDefault}
@@ -249,13 +448,13 @@ function EditableField({
                   onChange('')
                 }
               }}
-              className="rounded border-gray-300"
+              {...stylex.props(styles.input)}
             />
             Use DEFAULT
           </label>
         )}
         {isNullable && !isDefault && (
-          <label className="flex items-center gap-1.5 text-xs text-gray-500">
+          <label {...stylex.props(styles.fieldOption)}>
             <input
               type="checkbox"
               checked={isNull}
@@ -266,7 +465,7 @@ function EditableField({
                   onChange('')
                 }
               }}
-              className="rounded border-gray-300"
+              {...stylex.props(styles.input)}
             />
             Set to NULL
           </label>
@@ -413,14 +612,14 @@ export function RowDetailPanel({
   if (!open) return null
 
   return createPortal(
-    <div className="fixed top-0 right-0 h-full w-96 bg-white border-l border-gray-200 shadow-lg flex flex-col z-50">
+    <div {...stylex.props(styles.panel)}>
       {/* Header */}
-      <div className="shrink-0 px-2 py-2 flex flex-col gap-2">
-        <div className="flex items-center justify-between">
+      <div {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.toolbar)}>
           {isEditing ? (
             <>
-              <span className="text-xs font-medium text-gray-700">{isNewRow ? 'New row' : 'Editing row'}</span>
-              <div className="flex items-center gap-2">
+              <span {...stylex.props(styles.editingTitle)}>{isNewRow ? 'New row' : 'Editing row'}</span>
+              <div {...stylex.props(styles.editingActions)}>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -442,43 +641,43 @@ export function RowDetailPanel({
             </>
           ) : (
             <>
-              <div className="flex items-center gap-1">
+              <div {...stylex.props(styles.compactRow)}>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="p-1 h-auto"
+                  xstyle={styles.button}
                   onClick={onPrevious}
                   disabled={!hasPrevious}
                   title="Previous row (k or ↑)"
                   tabIndex={-1}
                 >
-                  <ChevronUp className="w-4 h-4" />
+                  <ChevronUp />
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="p-1 h-auto"
+                  xstyle={styles.button}
                   onClick={onNext}
                   disabled={!hasNext}
                   title="Next row (j or ↓)"
                   tabIndex={-1}
                 >
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronDown />
                 </Button>
-                <span className="text-xs text-gray-500 ml-1">
+                <span {...stylex.props(styles.currentIndexText)}>
                   {currentIndex}/{totalCount}
                 </span>
               </div>
-              <div className="flex items-center gap-1">
+              <div {...stylex.props(styles.compactRow)}>
                 {onEdit && (
                   <Tooltip>
                     <TooltipTrigger
-                      className="p-1 rounded hover:text-blue-600 hover:bg-blue-50 disabled:text-gray-300 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                      className={cn(styles.tooltipTrigger, selectors.tooltipTrigger)}
                       onClick={stagedType ? undefined : onEdit}
                       disabled={!!stagedType}
                       tabIndex={-1}
                     >
-                      <Pencil className="w-4 h-4" />
+                      <Pencil />
                     </TooltipTrigger>
                     <TooltipContent>
                       {stagedType ? `Cannot edit row staged for ${stagedType}` : 'Edit row'}
@@ -488,12 +687,12 @@ export function RowDetailPanel({
                 {onDelete && (
                   <Tooltip>
                     <TooltipTrigger
-                      className="p-1 rounded text-red-500 hover:text-red-600 hover:bg-red-50 disabled:text-gray-300 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                      className={cn(styles.tooltipTrigger2, selectors.tooltipTrigger2)}
                       onClick={stagedType ? undefined : onDelete}
                       disabled={!!stagedType}
                       tabIndex={-1}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 />
                     </TooltipTrigger>
                     <TooltipContent>
                       {stagedType ? `Row already staged for ${stagedType}` : 'Stage row for deletion'}
@@ -503,11 +702,11 @@ export function RowDetailPanel({
                 {stagedType && onDiscardStaged && (
                   <Tooltip>
                     <TooltipTrigger
-                      className="p-1 rounded text-amber-600 hover:text-amber-700 hover:bg-amber-50"
+                      {...stylex.props(styles.tooltipTrigger3)}
                       onClick={onDiscardStaged}
                       tabIndex={-1}
                     >
-                      <Undo2 className="w-4 h-4" />
+                      <Undo2 />
                     </TooltipTrigger>
                     <TooltipContent>
                       Discard staged change
@@ -517,11 +716,11 @@ export function RowDetailPanel({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="p-1 h-auto"
+                  xstyle={styles.button}
                   onClick={onClose}
                   tabIndex={-1}
                 >
-                  <X className="w-4 h-4" />
+                  <X />
                 </Button>
               </div>
             </>
@@ -538,9 +737,9 @@ export function RowDetailPanel({
       </div>
 
       {/* Content */}
-      <div ref={contentRef} className="flex-1 overflow-auto p-3 space-y-3">
+      <div ref={contentRef} className={cn(styles.scrollRegion2, selectors.scrollRegion2)}>
         {filteredColumns.length === 0 ? (
-          <div className="text-xs text-gray-400 text-center py-4">
+          <div {...stylex.props(styles.noMatchingColumnsBlock)}>
             No matching columns
           </div>
         ) : (
@@ -571,23 +770,23 @@ export function RowDetailPanel({
                 }}
               >
                 {/* Column header: name + type */}
-                <div className="flex items-center justify-between mb-1">
-                  <span className={`text-xs font-medium truncate ${isModified || isStaged ? 'text-amber-600' : isHighlighted ? 'text-blue-600' : 'text-gray-700'}`}>
+                <div {...stylex.props(styles.fieldHeading)}>
+                  <span className={cn(styles.fieldName, isModified || isStaged ? styles.modified : isHighlighted ? styles.highlighted : styles.unmodified)}>
                     {isEditing ? colName : <HighlightedText text={colName} search={search} />}
-                    {col.isPrimaryKey && isNewRow && !col.hasDefault && <span className="ml-1 text-red-500">*</span>}
-                    {col.isPrimaryKey && <span className="ml-1 text-gray-400">(PK{isNewRow && !col.hasDefault ? ', required' : ''})</span>}
-                    {col.hasDefault && <span className="ml-1 text-gray-400">(has default)</span>}
-                    {(isModified || isStaged) && <span className="ml-1 text-amber-500">*</span>}
+                    {col.isPrimaryKey && isNewRow && !col.hasDefault && <span {...stylex.props(styles.error)}>*</span>}
+                    {col.isPrimaryKey && <span {...stylex.props(styles.columnHint)}>(PK{isNewRow && !col.hasDefault ? ', required' : ''})</span>}
+                    {col.hasDefault && <span {...stylex.props(styles.columnHint)}>(has default)</span>}
+                    {(isModified || isStaged) && <span {...stylex.props(styles.modifiedMark)}>*</span>}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs text-gray-400">{colType}</span>
+                  <div {...stylex.props(styles.compactRow)}>
+                    <span {...stylex.props(styles.colTypeText)}>{colType}</span>
                     {!isEditing && isJsonType(colType) && !isNull && !isUndefined && onExpandJson && (
                       <button
                         onClick={() => onExpandJson(value, colName)}
-                        className="p-1 rounded hover:bg-accent text-gray-400 hover:text-gray-600 transition-colors"
+                        {...stylex.props(styles.copyToClipboardButton)}
                         title="Expand JSON"
                       >
-                        <Expand className="w-3.5 h-3.5" />
+                        <Expand {...stylex.props(styles.copy)} />
                       </button>
                     )}
                     {copyResult && !isEditing && !showDefault && <CopyButton value={formattedValue} copyResult={copyResult} />}
@@ -608,9 +807,9 @@ export function RowDetailPanel({
                     autoFocus={autoEditColumn === colName}
                   />
                 ) : showDefault ? (
-                  <div className={`${valueBaseStyles} bg-green-50 border-green-200 italic text-gray-500`}>DEFAULT</div>
+                  <div className={cn(styles.value, styles.insertDefault)}>DEFAULT</div>
                 ) : isNull ? (
-                  <div className={`${valueBaseStyles} ${isStaged ? 'bg-amber-50 border-amber-200' : ''} italic text-gray-400`}>null</div>
+                  <div className={cn(styles.value, isStaged ? styles.stagedValue : undefined, styles.nullBlock)}>null</div>
                 ) : (
                   <ValueRenderer value={formattedValue} search={search} isJson={isJsonType(colType)} isStaged={isStaged} />
                 )}

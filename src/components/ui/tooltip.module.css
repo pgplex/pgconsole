@@ -1,0 +1,63 @@
+.tooltipPositioner[data-instant] {
+  transition-property: none;
+}
+
+.tooltipPopup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.tooltipPopup[data-ending-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.tooltipPopup[data-starting-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.tooltipPopup[data-instant] {
+  transition-duration: 0ms;
+}
+.tooltipPopup:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.tooltipPopup:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.tooltipViewport[data-instant] {
+  transition-property: none;
+}
+:is(.tooltipViewport *)[data-current][data-ending-style] {
+  opacity: 0;
+}
+:is(.tooltipViewport *)[data-current][data-starting-style] {
+  opacity: 0;
+}
+:is(.tooltipViewport *)[data-previous][data-ending-style] {
+  opacity: 0;
+}
+:is(.tooltipViewport *)[data-previous][data-starting-style] {
+  opacity: 0;
+}
+:is(.tooltipViewport *)[data-current] {
+  width: calc(var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px);
+  opacity: 1;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+:is(.tooltipViewport *)[data-previous] {
+  width: calc(var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 1;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}

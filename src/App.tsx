@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './App.module.css'
+import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
@@ -18,6 +21,45 @@ import { Button } from './components/ui/button';
 import { Banner } from './components/Banner';
 import { useSetting } from './hooks/useSetting';
 import { DemoBanner } from './components/DemoBanner';
+
+const styles = stylex.create({
+  statusScreen: {
+    display: 'flex',
+    height: '100vh',
+    width: '100vw',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'var(--color-white)',
+  },
+  subtleText: { color: 'var(--color-gray-600)' },
+  serverError: { textAlign: 'center', maxWidth: '28rem', paddingInline: '1rem' },
+  alertCircle: { marginInline: 'auto', color: 'var(--color-red-500)' },
+  errorHeading: {
+    fontSize: '1.25rem',
+    lineHeight: 1.4,
+    fontWeight: 600,
+    color: 'var(--color-gray-900)',
+  },
+  shell: {
+    position: 'fixed',
+    inset: '0',
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    backgroundColor: 'var(--color-white)',
+  },
+  workspace: { display: 'flex', flex: '1 1 0%', overflow: 'hidden' },
+  loading: { margin: 'auto', fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--muted-foreground)' },
+  databaseError: {
+    margin: 'auto',
+    width: '20rem',
+    maxWidth: '100%',
+    padding: '1rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+  },
+  signIn: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center' },
+})
 
 function AppLayout() {
   const { user, isPending: sessionPending, serverError, authEnabled, deployments, isOwner } = useSession();
@@ -89,8 +131,8 @@ function AppLayout() {
 
   if (sessionPending) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-white">
-        <div className="text-gray-600">Loading...</div>
+      <div {...stylex.props(styles.statusScreen)}>
+        <div {...stylex.props(styles.subtleText)}>Loading...</div>
       </div>
     );
   }
@@ -98,11 +140,11 @@ function AppLayout() {
   // Show error screen when server is unreachable
   if (serverError) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-white">
-        <div className="text-center space-y-4 max-w-md px-4">
-          <AlertCircle className="mx-auto text-red-500" size={48} />
-          <h1 className="text-xl font-semibold text-gray-900">Cannot connect to server</h1>
-          <p className="text-gray-600">
+      <div {...stylex.props(styles.statusScreen)}>
+        <div className={cn(styles.serverError, selectors.serverError)}>
+          <AlertCircle {...stylex.props(styles.alertCircle)} size={48} />
+          <h1 {...stylex.props(styles.errorHeading)}>Cannot connect to server</h1>
+          <p {...stylex.props(styles.subtleText)}>
             The backend server is not responding. Please make sure the server is running.
           </p>
           <Button onClick={() => window.location.reload()}>
@@ -141,7 +183,7 @@ function AppLayout() {
 
   return (
     <ToastProvider>
-      <div className="fixed inset-0 flex flex-col overflow-hidden bg-white">
+      <div {...stylex.props(styles.shell)}>
         {!isSignInRoute && demo && <DemoBanner />}
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
@@ -152,13 +194,13 @@ function AppLayout() {
             {!controlsInSidebar && controls}
           </Header>
         )}
-        <div className="flex flex-1 overflow-hidden">
+        <div {...stylex.props(styles.workspace)}>
           <Routes>
             <Route path="/" element={
               editorLoading || !connection ? (
-                <div className="m-auto text-sm text-muted-foreground">{connections?.length === 0 ? 'No connections' : 'Loading…'}</div>
+                <div {...stylex.props(styles.loading)}>{connections?.length === 0 ? 'No connections' : 'Loading…'}</div>
               ) : !validTarget ? (
-                <div className="m-auto w-80 max-w-full space-y-3 p-4 text-sm">
+                <div className={cn(styles.databaseError, selectors.databaseError)}>
                   <p role="alert">{databases.error?.message ?? (databases.data?.length === 0
                     ? 'No databases available.'
                     : `Database “${database}” is unavailable.`)}</p>
@@ -192,7 +234,7 @@ function AppLayout() {
               <AuditLog connectionId={selectedConnectionId} />
             } />
             <Route path="/signin" element={
-              <div className="flex flex-1 items-center justify-center">
+              <div {...stylex.props(styles.signIn)}>
                 <SignIn />
               </div>
             } />

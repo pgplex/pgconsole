@@ -1,0 +1,11 @@
+:where(.section > :not(:last-child)) {
+  margin-block-end: 1.5rem;
+}
+
+:where(.field > :not(:last-child)) {
+  margin-block-end: 0.5rem;
+}
+
+:where(.dangerZone > :not(:last-child)) {
+  margin-block-end: 1rem;
+}

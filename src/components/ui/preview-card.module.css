@@ -1,0 +1,23 @@
+.previewCardContent::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.previewCardContent[data-ending-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.previewCardContent[data-starting-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.previewCardContent:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.previewCardContent:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}

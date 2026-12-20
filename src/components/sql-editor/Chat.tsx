@@ -1,3 +1,6 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './Chat.module.css'
+import { cn } from '@/lib/utils'
 import { getAISettings, saveAISettings, type SchemaMode } from '@/lib/ai/settings'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useSchemas } from '@/hooks/useQuery'
@@ -15,6 +18,254 @@ import { aiClient } from '@/lib/connect-client'
 import { tokenize, parseSql } from '@/lib/sql'
 import { SYNTAX_CORRECTION } from '@/lib/ai/prompts'
 import ReactMarkdown from 'react-markdown'
+
+const styles = stylex.create({
+  column: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100%',
+    padding: '1.5rem',
+    textAlign: 'center',
+  },
+  sparkles: { width: '2rem', height: '2rem', color: 'var(--color-gray-300)', marginBottom: '0.75rem' },
+  aIFeaturesNotConfiguredP: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-600)',
+    marginBottom: '0.5rem',
+  },
+  text: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-400)' },
+  addAnAIProviderA: {
+    color: 'var(--color-blue-500)',
+    textDecorationLine: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+  },
+  column2: { display: 'flex', flexDirection: 'column', height: '100%' },
+  header: {
+    paddingInline: '0.75rem',
+    paddingTop: '0.75rem',
+    paddingBottom: '0.375rem',
+    borderBottomWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  textarea: {
+    width: '100%',
+    resize: 'none',
+    borderRadius: '0',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    paddingInline: '0.75rem',
+    paddingTop: '0.625rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    outlineStyle: { default: null, ':focus': 'none' },
+  },
+  row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  button: {
+    gap: '0.375rem',
+    fontWeight: 400,
+    color: {
+      default: 'var(--color-gray-600)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-900)' },
+    },
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    height: 'auto',
+  },
+  icon12: { width: '0.75rem', height: '0.75rem' },
+  caption: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
+  sheetPopup: { width: '24rem' },
+  selectWhichSchemasToP: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-gray-600)',
+    marginBottom: '0.75rem',
+  },
+  label: { display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' },
+  fill: { flex: '1 1 0%' },
+  currentSchemaBlock: { fontWeight: 500, fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  hint: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-500)' },
+  schemaOptions: { paddingTop: '0.5rem', borderTopWidth: '1px' },
+  text2: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', fontWeight: 500 },
+  label2: { display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' },
+  small: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
+  aligned: { display: 'flex', alignItems: 'center' },
+  button2: {
+    gap: '0.25rem',
+    fontWeight: 400,
+    color: {
+      default: 'var(--color-gray-600)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-900)' },
+    },
+  },
+  chevronDown: { width: '0.75rem', height: '0.75rem', opacity: 0.5 },
+  button3: { paddingInline: '0.5rem' },
+  icon14: { width: '0.875rem', height: '0.875rem' },
+  messages: { padding: '0.75rem' },
+  typingIndicator: { display: 'flex', gap: '0.25rem', paddingInline: '0.75rem', paddingBlock: '0.5rem' },
+  firstDot: {
+    width: '0.5rem',
+    height: '0.5rem',
+    borderRadius: '9999px',
+    backgroundColor: 'var(--color-gray-400)',
+    animation: 'bounce 1s infinite',
+  },
+  secondDot: {
+    width: '0.5rem',
+    height: '0.5rem',
+    borderRadius: '9999px',
+    backgroundColor: 'var(--color-gray-400)',
+    animation: 'bounce 1s infinite',
+    animationDelay: '0.1s',
+  },
+  thirdDot: {
+    width: '0.5rem',
+    height: '0.5rem',
+    borderRadius: '9999px',
+    backgroundColor: 'var(--color-gray-400)',
+    animation: 'bounce 1s infinite',
+    animationDelay: '0.2s',
+  },
+  childrenH2: {
+    fontSize: '1rem',
+    lineHeight: 1.5,
+    fontWeight: 600,
+    marginTop: '0.5rem',
+    marginBottom: '0.25rem',
+    color: 'var(--color-gray-900)',
+  },
+  childrenH3: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 600,
+    marginTop: '0.5rem',
+    marginBottom: '0.25rem',
+    color: 'var(--color-gray-900)',
+  },
+  childrenP: {
+    marginBottom: { default: '0.375rem', ':last-child': '0' },
+    lineHeight: 1.625,
+    color: 'var(--color-gray-700)',
+  },
+  childrenUl: {
+    listStyleType: 'disc',
+    listStylePosition: 'inside',
+    marginBottom: '0.375rem',
+    color: 'var(--color-gray-700)',
+  },
+  childrenOl: {
+    listStyleType: 'decimal',
+    listStylePosition: 'inside',
+    marginBottom: '0.375rem',
+    color: 'var(--color-gray-700)',
+  },
+  childrenLi: { lineHeight: 1.625 },
+  childrenStrong: { fontWeight: 600, color: 'var(--color-gray-900)' },
+  childrenA: {
+    color: 'var(--color-blue-600)',
+    textDecorationLine: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'underline' },
+    },
+  },
+  pre: {
+    backgroundColor: 'var(--color-white)',
+    borderRadius: '0',
+    padding: '0.375rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontFamily: 'var(--font-mono)',
+    overflowX: 'auto',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    marginBlock: '0.375rem',
+  },
+  childrenCode: {
+    backgroundColor: 'var(--color-white)',
+    borderRadius: '0',
+    paddingInline: '0.25rem',
+    paddingBlock: '0.125rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    fontFamily: 'var(--font-mono)',
+    color: 'var(--color-gray-800)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+  },
+  column3: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' },
+  autoText: {
+    fontSize: '10px',
+    color: 'var(--color-gray-400)',
+    paddingInline: '0.375rem',
+    paddingBlock: '0.125rem',
+    backgroundColor: 'var(--color-gray-100)',
+    borderRadius: '9999px',
+  },
+  text3: {
+    maxWidth: '85%',
+    borderRadius: '0',
+    backgroundColor: 'color-mix(in oklab, var(--primary) 10%, transparent)',
+    borderWidth: '1px',
+    borderColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.5rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+  },
+  errorBlock: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    color: 'var(--color-red-600)',
+    backgroundColor: 'var(--color-red-50)',
+    borderRadius: '0',
+    padding: '0.5rem',
+  },
+  text4: {
+    maxWidth: '85%',
+    borderRadius: '0',
+    backgroundColor: 'var(--color-gray-50)',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.5rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+  },
+  contentBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-700)' },
+  surface4: {
+    position: 'relative',
+    borderRadius: '0',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    overflow: 'hidden',
+    backgroundColor: 'var(--color-gray-50)',
+  },
+  surface5: {
+    position: 'absolute',
+    top: '0.5rem',
+    right: '0.5rem',
+    display: 'flex',
+    gap: '0.25rem',
+    backgroundColor: 'color-mix(in oklab, var(--color-white) 90%, transparent)',
+    backdropFilter: 'blur(8px)',
+    borderRadius: '0',
+    borderWidth: '1px',
+    borderColor: 'var(--color-gray-200)',
+    padding: '0.25rem',
+  },
+  check: { width: '0.75rem', height: '0.75rem', color: 'var(--color-green-600)' },
+  pre2: {
+    padding: '0.75rem',
+    paddingRight: '6rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    overflowX: 'auto',
+  },
+})
 
 const emptySchemas: string[] = []
 
@@ -375,15 +626,15 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   // No providers configured (only show after loading completes)
   if (!isLoadingProviders && providers.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-6 text-center">
-        <Sparkles className="size-8 text-gray-300 mb-3" />
-        <p className="text-sm text-gray-600 mb-2">AI features not configured</p>
-        <p className="text-xs text-gray-400">
+      <div {...stylex.props(styles.column)}>
+        <Sparkles {...stylex.props(styles.sparkles)} />
+        <p {...stylex.props(styles.aIFeaturesNotConfiguredP)}>AI features not configured</p>
+        <p {...stylex.props(styles.text)}>
           <a
             href="https://www.pgconsole.com/docs/configuration/config#ai-providers"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-500 hover:underline"
+            {...stylex.props(styles.addAnAIProviderA)}
           >
             Add an AI provider
           </a>
@@ -396,21 +647,21 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
   const currentProvider = providers.find((p) => p.id === selectedProvider)
 
   return (
-    <div className="flex flex-col h-full">
+    <div {...stylex.props(styles.column2)}>
       {/* Input area */}
-      <div className="px-3 pt-3 pb-1.5 border-b border-gray-200">
+      <div {...stylex.props(styles.header)}>
         {/* Main text input */}
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder="Describe the query you need..."
-          className="w-full resize-none rounded-lg border border-gray-200 px-3 pt-2.5 text-sm focus:outline-none"
+          {...stylex.props(styles.textarea)}
           rows={3}
         />
 
         {/* Toolbar */}
-        <div className="flex items-center justify-between">
+        <div {...stylex.props(styles.row)}>
             {/* Context selector */}
             <Tooltip>
               <Sheet open={schemaDrawerOpen} onOpenChange={setSchemaDrawerOpen}>
@@ -421,54 +672,54 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="gap-1.5 font-normal text-gray-600 hover:text-gray-900 px-2 py-1 h-auto"
+                          xstyle={styles.button}
                         />
                       }
                     >
-                      <Database className="size-3" />
-                      <span className="text-xs">{getContextLabel()}</span>
+                      <Database {...stylex.props(styles.icon12)} />
+                      <span {...stylex.props(styles.caption)}>{getContextLabel()}</span>
                     </SheetTrigger>
                   }
                 />
                 <SheetBackdrop />
-                <SheetPopup side="right" className="w-96">
+                <SheetPopup side="right" {...stylex.props(styles.sheetPopup)}>
                 <SheetHeader>
                   <SheetTitle>Schema Context</SheetTitle>
                 </SheetHeader>
                 <SheetPanel>
-                  <div className="space-y-4">
+                  <div className={selectors.settings}>
                     <div>
-                      <p className="text-sm text-gray-600 mb-3">
+                      <p {...stylex.props(styles.selectWhichSchemasToP)}>
                         Select which schemas to include in the AI context
                       </p>
                       <RadioGroup
                         value={schemaMode}
                         onValueChange={(value) => setSchemaMode(value as SchemaMode)}
                       >
-                        <div className="space-y-3">
-                          <label className="flex items-start gap-2 cursor-pointer">
+                        <div className={selectors.providerOptions}>
+                          <label {...stylex.props(styles.label)}>
                             <RadioGroupItem value="current" />
-                            <div className="flex-1">
-                              <div className="font-medium text-sm">Current schema</div>
-                              <div className="text-xs text-gray-500">
+                            <div {...stylex.props(styles.fill)}>
+                              <div {...stylex.props(styles.currentSchemaBlock)}>Current schema</div>
+                              <div {...stylex.props(styles.hint)}>
                                 {selectedSchema || 'No schema selected'}
                               </div>
                             </div>
                           </label>
-                          <label className="flex items-start gap-2 cursor-pointer">
+                          <label {...stylex.props(styles.label)}>
                             <RadioGroupItem value="all" />
-                            <div className="flex-1">
-                              <div className="font-medium text-sm">All schemas</div>
-                              <div className="text-xs text-gray-500">
+                            <div {...stylex.props(styles.fill)}>
+                              <div {...stylex.props(styles.currentSchemaBlock)}>All schemas</div>
+                              <div {...stylex.props(styles.hint)}>
                                 {availableSchemas.length} schema{availableSchemas.length !== 1 ? 's' : ''}
                               </div>
                             </div>
                           </label>
-                          <label className="flex items-start gap-2 cursor-pointer">
+                          <label {...stylex.props(styles.label)}>
                             <RadioGroupItem value="custom" />
-                            <div className="flex-1">
-                              <div className="font-medium text-sm">Custom selection</div>
-                              <div className="text-xs text-gray-500">
+                            <div {...stylex.props(styles.fill)}>
+                              <div {...stylex.props(styles.currentSchemaBlock)}>Custom selection</div>
+                              <div {...stylex.props(styles.hint)}>
                                 Leave all unchecked to send no schema metadata.
                               </div>
                             </div>
@@ -478,11 +729,11 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                     </div>
 
                     {schemaMode === 'custom' && (
-                      <div className="space-y-2 pt-2 border-t">
-                        <p className="text-sm font-medium">Select schemas:</p>
-                        <div className="space-y-1.5">
+                      <div className={cn(styles.schemaOptions, selectors.schemaOptions)}>
+                        <p {...stylex.props(styles.text2)}>Select schemas:</p>
+                        <div className={selectors.schemaList}>
                           {availableSchemas.map((schema) => (
-                            <label key={schema} className="flex items-center gap-2 cursor-pointer">
+                            <label key={schema} {...stylex.props(styles.label2)}>
                               <Checkbox
                                 checked={customSchemas.includes(schema)}
                                 onCheckedChange={(checked) => {
@@ -493,7 +744,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                                   }
                                 }}
                               />
-                              <span className="text-sm">{schema}</span>
+                              <span {...stylex.props(styles.small)}>{schema}</span>
                             </label>
                           ))}
                         </div>
@@ -509,7 +760,7 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
             </Tooltip>
 
             {/* Right side controls */}
-            <div className="flex items-center">
+            <div {...stylex.props(styles.aligned)}>
               {/* Model selector */}
               <Menu>
                 <MenuTrigger
@@ -517,16 +768,16 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="gap-1 font-normal text-gray-600 hover:text-gray-900"
+                      xstyle={styles.button2}
                     />
                   }
                 >
-                  <span className="text-xs">
+                  <span {...stylex.props(styles.caption)}>
                     {currentProvider
                       ? abbreviateModelName(currentProvider.name, currentProvider.model)
                       : 'Select model'}
                   </span>
-                  <ChevronDown className="size-3 opacity-50" />
+                  <ChevronDown {...stylex.props(styles.chevronDown)} />
                 </MenuTrigger>
                 <MenuPopup align="end">
                   {providers.map((p) => (
@@ -549,11 +800,11 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                       size="sm"
                       onClick={handleClearConversation}
                       disabled={messages.length === 0}
-                      className="px-2"
+                      xstyle={styles.button3}
                     />
                   }
                 >
-                  <Eraser className="size-3.5" />
+                  <Eraser {...stylex.props(styles.icon14)} />
                 </TooltipTrigger>
                 <TooltipPopup side="top">
                   Clear conversation
@@ -569,11 +820,11 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
                       size="sm"
                       onClick={handleSend}
                       disabled={!input.trim() || isLoading || !selectedProvider}
-                      className="px-2"
+                      xstyle={styles.button3}
                     />
                   }
                 >
-                  <Send className="size-3.5" />
+                  <Send {...stylex.props(styles.icon14)} />
                 </TooltipTrigger>
                 <TooltipPopup side="top">
                   Send message
@@ -584,13 +835,13 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
       </div>
 
       {/* Messages area - newest first */}
-      <ScrollArea className="flex-1">
-        <div className="p-3 space-y-4">
+      <ScrollArea xstyle={styles.fill}>
+        <div className={cn(styles.messages, selectors.messages)}>
           {isLoading && (
-            <div className="flex gap-1 px-3 py-2">
-              <span className="size-2 rounded-full bg-gray-400 animate-bounce" />
-              <span className="size-2 rounded-full bg-gray-400 animate-bounce [animation-delay:0.1s]" />
-              <span className="size-2 rounded-full bg-gray-400 animate-bounce [animation-delay:0.2s]" />
+            <div {...stylex.props(styles.typingIndicator)}>
+              <span {...stylex.props(styles.firstDot)} />
+              <span {...stylex.props(styles.secondDot)} />
+              <span {...stylex.props(styles.thirdDot)} />
             </div>
           )}
           {[...messages].reverse().map((msg) => (
@@ -646,25 +897,25 @@ function HighlightedSQL({ sql }: { sql: string }) {
 }
 
 const markdownComponents = {
-  h2: ({ children }: { children?: React.ReactNode }) => <h2 className="text-base font-semibold mt-2 mb-1 text-gray-900">{children}</h2>,
-  h3: ({ children }: { children?: React.ReactNode }) => <h3 className="text-sm font-semibold mt-2 mb-1 text-gray-900">{children}</h3>,
-  p: ({ children }: { children?: React.ReactNode }) => <p className="mb-1.5 last:mb-0 leading-relaxed text-gray-700">{children}</p>,
-  ul: ({ children }: { children?: React.ReactNode }) => <ul className="list-disc list-inside mb-1.5 space-y-0.5 text-gray-700">{children}</ul>,
-  ol: ({ children }: { children?: React.ReactNode }) => <ol className="list-decimal list-inside mb-1.5 space-y-0.5 text-gray-700">{children}</ol>,
-  li: ({ children }: { children?: React.ReactNode }) => <li className="leading-relaxed">{children}</li>,
-  strong: ({ children }: { children?: React.ReactNode }) => <strong className="font-semibold text-gray-900">{children}</strong>,
-  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => <a href={href} className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">{children}</a>,
+  h2: ({ children }: { children?: React.ReactNode }) => <h2 {...stylex.props(styles.childrenH2)}>{children}</h2>,
+  h3: ({ children }: { children?: React.ReactNode }) => <h3 {...stylex.props(styles.childrenH3)}>{children}</h3>,
+  p: ({ children }: { children?: React.ReactNode }) => <p {...stylex.props(styles.childrenP)}>{children}</p>,
+  ul: ({ children }: { children?: React.ReactNode }) => <ul className={cn(styles.childrenUl, selectors.childrenUl)}>{children}</ul>,
+  ol: ({ children }: { children?: React.ReactNode }) => <ol className={cn(styles.childrenOl, selectors.childrenOl)}>{children}</ol>,
+  li: ({ children }: { children?: React.ReactNode }) => <li {...stylex.props(styles.childrenLi)}>{children}</li>,
+  strong: ({ children }: { children?: React.ReactNode }) => <strong {...stylex.props(styles.childrenStrong)}>{children}</strong>,
+  a: ({ href, children }: { href?: string; children?: React.ReactNode }) => <a href={href} {...stylex.props(styles.childrenA)} target="_blank" rel="noopener noreferrer">{children}</a>,
   code: ({ children, className }: { children?: React.ReactNode; className?: string }) => {
     const isBlock = className?.includes('language-')
     if (isBlock) {
       const sql = String(children).replace(/\n$/, '')
       return (
-        <pre className="bg-white rounded p-1.5 text-xs font-mono overflow-x-auto border border-gray-200 my-1.5">
+        <pre {...stylex.props(styles.pre)}>
           <HighlightedSQL sql={sql} />
         </pre>
       )
     }
-    return <code className="bg-white rounded px-1 py-0.5 text-xs font-mono text-gray-800 border border-gray-200">{children}</code>
+    return <code {...stylex.props(styles.childrenCode)}>{children}</code>
   },
   pre: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }
@@ -690,11 +941,11 @@ function MessageBubble({
 
   if (message.role === 'user') {
     return (
-      <div className="flex flex-col items-end gap-1">
+      <div {...stylex.props(styles.column3)}>
         {message.auto && (
-          <span className="text-[10px] text-gray-400 px-1.5 py-0.5 bg-gray-100 rounded-full">Auto</span>
+          <span {...stylex.props(styles.autoText)}>Auto</span>
         )}
-        <div className="max-w-[85%] rounded-lg bg-primary/10 border border-primary/20 px-3 py-2 text-sm">
+        <div {...stylex.props(styles.text3)}>
           <ReactMarkdown components={markdownComponents}>
             {message.content}
           </ReactMarkdown>
@@ -704,27 +955,27 @@ function MessageBubble({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={selectors.messageBody}>
       {message.auto && (
-        <span className="text-[10px] text-gray-400 px-1.5 py-0.5 bg-gray-100 rounded-full">Auto</span>
+        <span {...stylex.props(styles.autoText)}>Auto</span>
       )}
       {message.error && (
-        <div className="text-sm text-red-600 bg-red-50 rounded-lg p-2">
+        <div {...stylex.props(styles.errorBlock)}>
           {message.error}
         </div>
       )}
       {message.isExplanation ? (
-        <div className="max-w-[85%] rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-sm">
+        <div {...stylex.props(styles.text4)}>
           <ReactMarkdown components={markdownComponents}>
             {message.content}
           </ReactMarkdown>
         </div>
       ) : (
         <>
-          {message.content && <div className="text-sm text-gray-700">{message.content}</div>}
+          {message.content && <div {...stylex.props(styles.contentBlock)}>{message.content}</div>}
           {message.sql && (
-            <div className="relative rounded-lg border border-gray-200 overflow-hidden bg-gray-50">
-              <div className="absolute top-2 right-2 flex gap-1 bg-white/90 backdrop-blur-sm rounded border border-gray-200 p-1">
+            <div {...stylex.props(styles.surface4)}>
+              <div {...stylex.props(styles.surface5)}>
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -735,7 +986,7 @@ function MessageBubble({
                       />
                     }
                   >
-                    <Play className="size-3" />
+                    <Play {...stylex.props(styles.icon12)} />
                   </TooltipTrigger>
                   <TooltipPopup>Run Query</TooltipPopup>
                 </Tooltip>
@@ -749,7 +1000,7 @@ function MessageBubble({
                       />
                     }
                   >
-                    <ArrowLeftToLine className="size-3" />
+                    <ArrowLeftToLine {...stylex.props(styles.icon12)} />
                   </TooltipTrigger>
                   <TooltipPopup>Insert to Editor</TooltipPopup>
                 </Tooltip>
@@ -760,15 +1011,15 @@ function MessageBubble({
                     }
                   >
                     {copied ? (
-                      <Check className="size-3 text-green-600" />
+                      <Check {...stylex.props(styles.check)} />
                     ) : (
-                      <Clipboard className="size-3" />
+                      <Clipboard {...stylex.props(styles.icon12)} />
                     )}
                   </TooltipTrigger>
                   <TooltipPopup>{copied ? 'Copied!' : 'Copy'}</TooltipPopup>
                 </Tooltip>
               </div>
-              <pre className="p-3 pr-24 text-xs overflow-x-auto">
+              <pre {...stylex.props(styles.pre2)}>
                 <HighlightedSQL sql={message.sql} />
               </pre>
             </div>

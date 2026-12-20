@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import selectors from './ExportTableDialog.module.css'
+import { cn } from '@/lib/utils'
 import { useRef, useState } from 'react'
 import { Download, File, FileCode, FileSpreadsheet, Table2 } from 'lucide-react'
 import { useConnections, useTableInfo } from '@/hooks/useQuery'
@@ -6,6 +10,78 @@ import { Button } from '../ui/button'
 import { Dialog, DialogClose, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from '../ui/dialog'
 import { formatRowCount } from './schema/shared'
 import { downloadTable } from './table-export'
+
+const styles = stylex.create({
+  portal: { position: 'relative', zIndex: 101 },
+  popup: { maxWidth: { default: '32rem', '@media (width >= 40rem)': '440px' } },
+  title: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  dialogDescription: { lineHeight: 1.5, fontSize: '13px' },
+  tableSummary: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: '0.75rem',
+    rowGap: '0.25rem',
+    borderWidth: '1px',
+    backgroundColor: 'var(--color-gray-50)',
+    paddingInline: '0.75rem',
+    paddingBlock: '0.625rem',
+  },
+  tableName: { display: 'flex', minWidth: '0', alignItems: 'center', gap: '0.5rem' },
+  table2: { width: '1.125rem', height: '1.125rem', flexShrink: 0, color: 'var(--muted-foreground)' },
+  tableDetails: { minWidth: '0', wordBreak: 'break-all' },
+  schemaBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', fontWeight: 600 },
+  connection: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
+  rowCount: {
+    marginLeft: 'auto',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+  },
+  fieldset: { marginBlock: '1rem', minWidth: '0' },
+  formatLegend: { marginBottom: '0.375rem', fontSize: '13px', fontWeight: 600 },
+  formats: {
+    display: { default: 'grid', '@media (width >= 40rem)': 'flex' },
+    gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+  },
+  label: {
+    position: 'relative',
+    gridColumn: 'span 2 / span 2',
+    marginRight: '-1px',
+    display: 'flex',
+    flex: { default: '1 1 0%', '@media (width >= 40rem)': { default: null, ':last-child': '1.65' } },
+    cursor: 'pointer',
+    alignItems: 'center',
+    justifyContent: 'center',
+    whiteSpace: 'nowrap',
+    borderWidth: '1px',
+    paddingBlock: { default: '0.5rem', '@media (width >= 40rem)': '0.375rem' },
+    fontSize: '13px',
+    minHeight: { default: null, '@media (width < 40rem)': '2.75rem' },
+    minWidth: { default: null, '@media (width >= 40rem)': { default: null, ':last-child': '6rem' } },
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+  },
+  descriptionBlock: {
+    marginTop: '0.5rem',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    color: 'var(--muted-foreground)',
+    minHeight: { default: null, '@media (width < 40rem)': '2rem' },
+  },
+  filename: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    wordBreak: 'break-all',
+    fontSize: '13px',
+    color: 'var(--color-gray-600)',
+  },
+  icon14Fixed: { width: '0.875rem', height: '0.875rem', flexShrink: 0 },
+  dialogFooter: { flexDirection: 'row', justifyContent: 'flex-end' },
+})
 
 interface Props {
   target: TableTarget
@@ -24,44 +100,44 @@ export function ExportTableDialog({ target, trigger, onClose }: Props) {
 
   return (
     <Dialog defaultOpen onOpenChangeComplete={open => { if (!open) onClose() }}>
-      <DialogPopup portalClassName="relative z-[101]" className="sm:max-w-[440px]" finalFocus={() => trigger}>
+      <DialogPopup portalClassName={stylex.props(styles.portal).className} xstyle={styles.popup} finalFocus={() => trigger}>
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold">Export table</DialogTitle>
-          <DialogDescription className="text-[13px]">
+          <DialogTitle xstyle={styles.title}>Export table</DialogTitle>
+          <DialogDescription xstyle={styles.dialogDescription}>
             All rows. Query filters and limits don’t apply.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border bg-gray-50 px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <Table2 className="size-4.5 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 break-all">
-                <div className="text-sm font-semibold">{target.schema}.{target.table}</div>
-                <div className="text-xs text-muted-foreground">{connection?.name || target.connectionId} / {target.database}</div>
+          <div {...stylex.props(styles.tableSummary)}>
+            <div {...stylex.props(styles.tableName)}>
+              <Table2 {...stylex.props(styles.table2)} />
+              <div {...stylex.props(styles.tableDetails)}>
+                <div {...stylex.props(styles.schemaBlock)}>{target.schema}.{target.table}</div>
+                <div {...stylex.props(styles.connection)}>{connection?.name || target.connectionId} / {target.database}</div>
               </div>
             </div>
             {count !== undefined && count >= 0n && info?.kind && (
-              <span className="ml-auto text-xs text-muted-foreground">{formatRowCount(count)} rows (est.)</span>
+              <span {...stylex.props(styles.rowCount)}>{formatRowCount(count)} rows (est.)</span>
             )}
           </div>
-          <fieldset className="my-4 min-w-0">
-            <legend className="mb-1.5 text-[13px] font-semibold">Format</legend>
-            <div className="grid grid-cols-6 sm:flex">
+          <fieldset {...stylex.props(styles.fieldset)}>
+            <legend {...stylex.props(styles.formatLegend)}>Format</legend>
+            <div {...stylex.props(styles.formats)}>
               {(Object.keys(tableFormats) as TableFormat[]).map(f => (
-                <label key={f} className="relative col-span-2 -mr-px flex flex-1 cursor-pointer items-center justify-center whitespace-nowrap border py-2 text-[13px] max-sm:min-h-11 max-sm:[&:nth-child(n+4)]:col-span-3 max-sm:[&:nth-child(n+4)]:-mt-px sm:last:min-w-24 sm:last:flex-[1.65] hover:bg-accent has-checked:z-10 has-checked:border-primary has-checked:bg-blue-50 has-checked:text-blue-700 has-focus-visible:ring-2 has-focus-visible:ring-inset has-focus-visible:ring-primary sm:py-1.5">
-                  <input type="radio" className="sr-only" name="format" value={f} checked={f === format} onChange={() => setFormat(f)} />
+                <label key={f} className={cn(styles.label, selectors.label)}>
+                  <input type="radio" {...stylex.props(shared.visuallyHidden)} name="format" value={f} checked={f === format} onChange={() => setFormat(f)} />
                   {tableFormats[f].label}
                 </label>
               ))}
             </div>
-            <div className="mt-2 text-xs text-muted-foreground max-sm:min-h-8" aria-live="polite">{tableFormats[format].description}</div>
+            <div {...stylex.props(styles.descriptionBlock)} aria-live="polite">{tableFormats[format].description}</div>
           </fieldset>
-          <div className="flex items-center gap-2 break-all text-[13px] text-gray-600">
-            <FileIcon className="size-3.5 shrink-0" />
+          <div {...stylex.props(styles.filename)}>
+            <FileIcon {...stylex.props(styles.icon14Fixed)} />
             {tableFilename(target, format)}
           </div>
         </DialogPanel>
-        <DialogFooter className="flex-row justify-end max-sm:[&_button]:min-h-11 max-sm:[&_button]:px-2.5 max-sm:[&_button]:text-sm">
+        <DialogFooter xstyle={[styles.dialogFooter, selectors.dialogFooter]}>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
           <DialogClose
             render={<Button />}

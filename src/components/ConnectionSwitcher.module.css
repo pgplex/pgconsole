@@ -1,0 +1,8 @@
+.button {
+  height: auto !important;
+  padding-block: 0.25rem !important;
+  padding-inline: 0.5rem !important;
+}
+.button[data-pressed] {
+  background-color: transparent;
+}

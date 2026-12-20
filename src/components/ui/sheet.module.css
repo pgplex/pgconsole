@@ -1,0 +1,99 @@
+.sheetBackdrop[data-ending-style] {
+  opacity: 0;
+}
+.sheetBackdrop[data-starting-style] {
+  opacity: 0;
+}
+
+.sheetPopup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.sheetPopup[data-ending-style] {
+  opacity: 0;
+}
+.sheetPopup[data-starting-style] {
+  opacity: 0;
+}
+@media (width < 40rem) {
+  .sheetPopup::before {
+    content: "";
+    display: none;
+  }
+}
+.sheetPopup:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.sheetPopup:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.sheetPopupSideBottom[data-ending-style] {
+  translate: 0 2rem;
+}
+.sheetPopupSideBottom[data-starting-style] {
+  translate: 0 2rem;
+}
+
+.sheetPopupSideTop[data-ending-style] {
+  translate: 0 -2rem;
+}
+.sheetPopupSideTop[data-starting-style] {
+  translate: 0 -2rem;
+}
+
+.sheetPopupSideLeft[data-ending-style] {
+  translate: -2rem 0;
+}
+.sheetPopupSideLeft[data-starting-style] {
+  translate: -2rem 0;
+}
+
+.sheetPopupSideRight[data-ending-style] {
+  translate: 2rem 0;
+}
+.sheetPopupSideRight[data-starting-style] {
+  translate: 2rem 0;
+}
+
+.sheetPopupInset::before {
+  content: "";
+  display: none;
+}
+@media (width >= 40rem) {
+  .sheetPopupInset::before {
+    content: "";
+    border-radius: 0;
+  }
+}
+@media (width >= 40rem) {
+  :is(.sheetPopupInset *)[data-slot="sheet-footer"] {
+    border-bottom-right-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+}
+
+:where([data-slot="sheet-popup"]:has([data-slot="sheet-panel"])) .sheetHeader {
+  padding-bottom: 0.75rem;
+}
+
+:where([data-slot="sheet-popup"]:has([data-slot="sheet-panel"])) .sheetFooterVariantBare {
+  padding-top: 0.75rem;
+}
+
+:where([data-slot="sheet-popup"]:has([data-slot="sheet-header"])) .sheetPanel {
+  padding-top: 0.25rem;
+}
+:where([data-slot="sheet-popup"]:not(:has([data-slot="sheet-header"]))) .sheetPanel {
+  padding-top: 1.5rem;
+}
+:where([data-slot="sheet-popup"]:not(:has([data-slot="sheet-footer"]))) .sheetPanel {
+  padding-bottom: 1.5rem !important;
+}
+:where([data-slot="sheet-popup"]:not(:has([data-slot="sheet-footer"][data-border-top]))) .sheetPanel {
+  padding-bottom: 0.25rem;
+}

@@ -1,0 +1,155 @@
+.selectTrigger::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.selectTrigger:not([data-disabled]):not(:focus-visible):not([aria-invalid="true"]):not(
+    [data-pressed]
+  )::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+@media (pointer: coarse) {
+  .selectTrigger::after {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    min-height: 2.75rem;
+  }
+}
+.selectTrigger[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.selectTrigger:focus-visible[aria-invalid="true"] {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+.selectTrigger[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.selectTrigger:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+}
+.selectTrigger:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+.selectTrigger:is(:global(.dark) *)[aria-invalid="true"] {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.selectTrigger:is(:global(.dark) *):not([data-disabled]):not(:focus-visible):not(
+    [aria-invalid="true"]
+  ):not([data-pressed])::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+@layer base {
+  :where(.selectTrigger svg) {
+    opacity: 0.8;
+  }
+}
+@layer base {
+  :where(.selectTrigger svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.selectTrigger svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.selectTrigger svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.selectTrigger:is([data-disabled], [aria-invalid], [data-pressed]):not(:focus-visible) {
+  box-shadow: none;
+}
+
+.selectValue[data-placeholder] {
+  color: var(--muted-foreground);
+}
+
+.selectPopup:has([data-side="none"]) {
+  scale: 100%;
+  transition-property: none;
+}
+.selectPopup:has([data-starting-style]) {
+  scale: 98%;
+  opacity: 0;
+}
+
+.selectScrollUpArrow::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 1px;
+  top: 1px;
+  height: 200%;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  background-image: linear-gradient(to bottom, var(--popover) 50%, transparent);
+}
+
+.surface::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.surface:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
+  background-clip: border-box;
+}
+
+.selectScrollDownArrow::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 1px;
+  bottom: 1px;
+  height: 200%;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+  background-image: linear-gradient(to top, var(--popover) 50%, transparent);
+}
+
+:where([data-side="none"]) .selectItem {
+  min-width: calc(var(--anchor-width) + 1.25rem);
+}
+.selectItem[data-disabled] {
+  pointer-events: none;
+  opacity: 0.64;
+}
+.selectItem[data-highlighted] {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+@layer base {
+  :where(.selectItem svg) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+}
+@media (width >= 40rem) {
+  @layer base {
+    :where(.selectItem svg) {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+.selectItem svg {
+  pointer-events: none;
+  flex-shrink: 0;
+}

@@ -1,44 +1,51 @@
+import * as stylex from "@stylexjs/stylex";
+import { shared } from "@/components/ui/shared-styles";
+import selectors from "./breadcrumb.module.css";
+import { cn } from "@/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { ChevronRight, MoreHorizontal } from "lucide-react";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  breadcrumbList: {
+    overflowWrap: "break-word",
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: { default: "0.375rem", "@media (width >= 40rem)": "0.625rem" },
+    color: "var(--muted-foreground)",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+  },
+  breadcrumbItem: { display: "inline-flex", alignItems: "center", gap: "0.375rem" },
+  link: {
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    color: { default: null, "@media (hover: hover)": { default: null, ":hover": "var(--foreground)" } },
+  },
+  breadcrumbPage: { fontWeight: 400, color: "var(--foreground)" },
+  breadcrumbSeparator: { opacity: 0.8 },
+  icon16: { width: "1rem", height: "1rem" },
+});
 
 function Breadcrumb({ ...props }: React.ComponentProps<"nav">) {
   return <nav aria-label="breadcrumb" data-slot="breadcrumb" {...props} />;
 }
 
 function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
-  return (
-    <ol
-      className={cn(
-        "wrap-break-word flex flex-wrap items-center gap-1.5 text-muted-foreground text-sm sm:gap-2.5",
-        className,
-      )}
-      data-slot="breadcrumb-list"
-      {...props}
-    />
-  );
+  return <ol className={cn(styles.breadcrumbList, className)} data-slot="breadcrumb-list" {...props} />;
 }
 
 function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
-  return (
-    <li
-      className={cn("inline-flex items-center gap-1.5", className)}
-      data-slot="breadcrumb-item"
-      {...props}
-    />
-  );
+  return <li className={cn(styles.breadcrumbItem, className)} data-slot="breadcrumb-item" {...props} />;
 }
 
-function BreadcrumbLink({
-  className,
-  render,
-  ...props
-}: useRender.ComponentProps<"a">) {
+function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
   const defaultProps = {
-    className: cn("transition-colors hover:text-foreground", className),
+    className: cn(styles.link, className),
     "data-slot": "breadcrumb-link",
   };
 
@@ -55,7 +62,7 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
     <span
       aria-current="page"
       aria-disabled="true"
-      className={cn("font-normal text-foreground", className)}
+      className={cn(styles.breadcrumbPage, className)}
       data-slot="breadcrumb-page"
       role="link"
       {...props}
@@ -63,15 +70,11 @@ function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-function BreadcrumbSeparator({
-  children,
-  className,
-  ...props
-}: React.ComponentProps<"li">) {
+function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       aria-hidden="true"
-      className={cn("opacity-80 [&>svg]:size-4", className)}
+      className={cn(styles.breadcrumbSeparator, selectors.breadcrumbSeparator, className)}
       data-slot="breadcrumb-separator"
       role="presentation"
       {...props}
@@ -81,10 +84,7 @@ function BreadcrumbSeparator({
   );
 }
 
-function BreadcrumbEllipsis({
-  className,
-  ...props
-}: React.ComponentProps<"span">) {
+function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       aria-hidden="true"
@@ -93,8 +93,8 @@ function BreadcrumbEllipsis({
       role="presentation"
       {...props}
     >
-      <MoreHorizontal className="size-4" />
-      <span className="sr-only">More</span>
+      <MoreHorizontal {...stylex.props(styles.icon16)} />
+      <span {...stylex.props(shared.visuallyHidden)}>More</span>
     </span>
   );
 }

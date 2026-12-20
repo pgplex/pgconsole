@@ -1,0 +1,5 @@
+@media (hover: hover) {
+  .objectRow:hover .schemaInfo {
+    opacity: 1;
+  }
+}

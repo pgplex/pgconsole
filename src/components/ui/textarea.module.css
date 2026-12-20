@@ -1,0 +1,41 @@
+.control::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.control:has(:focus-visible):has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+.control:has([aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.control:has(:focus-visible) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--focus-color, currentColor);
+}
+.control:has(:disabled) {
+  opacity: 0.64;
+}
+.control:has(:is(:disabled, [aria-invalid])):not(:has(:focus-visible)) {
+  box-shadow: none;
+}
+.control:not(:has(:disabled)):has(:not(:focus-visible)):not(:has([aria-invalid="true"]))::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.control:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+  background-clip: border-box;
+}
+.control:is(:global(.dark) *):has([aria-invalid="true"]) {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.control:is(:global(.dark) *):not(:has(:disabled)):has(:not(:focus-visible)):not(
+    :has([aria-invalid="true"])
+  )::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}

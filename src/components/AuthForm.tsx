@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import selectors from './AuthForm.module.css'
 import { useState, useEffect, type ReactNode } from 'react';
 import { KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -6,6 +8,28 @@ import { Label } from '@/components/ui/label';
 import { signIn, getProviders, type AuthProvider } from '@/lib/auth-client';
 import GoogleIcon from './GoogleIcon';
 import OktaIcon from './OktaIcon';
+
+const styles = stylex.create({
+  fullWidth: { width: '100%' },
+  labelText: { marginLeft: '0.5rem' },
+  divider: { position: 'relative' },
+  dividerLine: { position: 'absolute', inset: '0', display: 'flex', alignItems: 'center' },
+  rule: { width: '100%', borderTopWidth: '1px' },
+  dividerLabel: {
+    position: 'relative',
+    display: 'flex',
+    justifyContent: 'center',
+    fontSize: '0.75rem',
+    lineHeight: 'var(--line-height-xs)',
+    textTransform: 'uppercase',
+  },
+  dividerText: {
+    backgroundColor: 'var(--color-white)',
+    paddingInline: '0.5rem',
+    color: 'var(--muted-foreground)',
+  },
+  errorBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-red-600)' },
+})
 
 const oauthProviders: Record<string, { icon: ReactNode; label: string; path: string }> = {
   google: { icon: <GoogleIcon />, label: 'Continue with Google', path: '/api/auth/google' },
@@ -59,35 +83,35 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className={selectors.stack}>
       {oauthEntries.map(({ key, icon, label, path }) => (
         <div key={key}>
           <Button
             onClick={() => { window.location.href = path; }}
             variant="outline"
-            className="w-full"
+            xstyle={styles.fullWidth}
             size="lg"
           >
             {icon}
-            <span className="ml-2">{label}</span>
+            <span {...stylex.props(styles.labelText)}>{label}</span>
           </Button>
         </div>
       ))}
 
       {hasOAuth && hasBasic && (
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
+        <div {...stylex.props(styles.divider)}>
+          <div {...stylex.props(styles.dividerLine)}>
+            <span {...stylex.props(styles.rule)} />
           </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-white px-2 text-muted-foreground">or</span>
+          <div {...stylex.props(styles.dividerLabel)}>
+            <span {...stylex.props(styles.dividerText)}>or</span>
           </div>
         </div>
       )}
 
       {hasBasic && (
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit} className={selectors.stack}>
+          <div className={selectors.field}>
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
@@ -97,7 +121,7 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
               required
             />
           </div>
-          <div className="space-y-2">
+          <div className={selectors.field}>
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
@@ -107,8 +131,8 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
               required
             />
           </div>
-          {error && <div className="text-sm text-red-600">{error}</div>}
-          <Button type="submit" className="w-full" size="lg" disabled={loading}>
+          {error && <div {...stylex.props(styles.errorBlock)}>{error}</div>}
+          <Button type="submit" xstyle={styles.fullWidth} size="lg" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>
         </form>

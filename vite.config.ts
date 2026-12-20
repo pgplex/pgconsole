@@ -3,7 +3,7 @@ import fs from "fs"
 import { execSync } from "child_process"
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import tailwindcss from '@tailwindcss/vite'
+import stylex from '@stylexjs/unplugin'
 
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'))
 
@@ -54,7 +54,7 @@ export default defineConfig(({ command }) => {
   const buildDate = new Date().toISOString()
 
   return {
-  plugins: [react(), tailwindcss(), serveWasm()],
+  plugins: [stylex.vite({ dev: !isProd, runtimeInjection: false, useCSSLayers: true }), react(), serveWasm()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

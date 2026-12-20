@@ -1,0 +1,26 @@
+.card::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.card:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.card:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.cardHeader:has([data-slot="card-action"]) {
+  grid-template-columns: 1fr auto;
+}
+.cardHeader:is([data-border-bottom]) {
+  padding-bottom: 1.5rem;
+}
+
+.cardFooter:is([data-border-top]) {
+  padding-top: 1.5rem;
+}

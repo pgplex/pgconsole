@@ -1,0 +1,62 @@
+.popoverPositioner[data-instant] {
+  transition-property: none;
+}
+
+.popoverPopup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.popoverPopup[data-starting-style] {
+  scale: 98%;
+  opacity: 0;
+}
+.popoverPopup:is(:global(.dark) *) {
+  background-clip: border-box;
+}
+.popoverPopup:is(:global(.dark) *)::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+
+.popoverPopupTooltipStyle::before {
+  content: "";
+  border-radius: 0;
+}
+
+.popoverViewport[data-instant] {
+  transition-property: none;
+}
+:is(.popoverViewport *)[data-current][data-ending-style] {
+  opacity: 0;
+}
+:is(.popoverViewport *)[data-current][data-starting-style] {
+  opacity: 0;
+}
+:is(.popoverViewport *)[data-previous][data-ending-style] {
+  opacity: 0;
+}
+:is(.popoverViewport *)[data-previous][data-starting-style] {
+  opacity: 0;
+}
+:is(.popoverViewport *)[data-current] {
+  width: calc(var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px);
+  opacity: 1;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+:is(.popoverViewport *)[data-previous] {
+  width: calc(var(--popup-width) - 2 * var(--viewport-inline-padding) - 2px);
+  opacity: 1;
+  transition-property: opacity;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+
+.popoverViewportOtherTooltipStyle:not([data-transitioning]) {
+  overflow-y: auto;
+}

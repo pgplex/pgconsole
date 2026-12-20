@@ -1,3 +1,5 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
 import { useEffect, useLayoutEffect, useRef, useImperativeHandle, forwardRef, useState } from 'react'
 import { EditorState, StateField, StateEffect, Transaction } from '@codemirror/state'
 import {
@@ -23,6 +25,43 @@ import { closeBrackets, startCompletion } from '@codemirror/autocomplete'
 import { getEditorInfo, type StatementRange, type FoldRegion } from '@/lib/sql'
 import { foldKeymap, foldService, foldEffect, unfoldEffect, foldedRanges, codeFolding, foldable, bracketMatching } from '@codemirror/language'
 import { RangeSet } from '@codemirror/state'
+
+const styles = stylex.create({
+  editor: { height: '100%' },
+  backdrop: { position: 'fixed', inset: '0', zIndex: 40 },
+  contextMenu: {
+    position: 'fixed',
+    zIndex: 50,
+    minWidth: '8rem',
+    borderRadius: '0',
+    borderWidth: '1px',
+    backgroundColor: 'var(--popover)',
+    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    padding: '0.25rem',
+  },
+  explainWithAIBlock: {
+    display: 'flex',
+    minHeight: '2rem',
+    cursor: 'default',
+    userSelect: 'none',
+    alignItems: 'center',
+    gap: '0.5rem',
+    borderRadius: '0',
+    paddingInline: '0.5rem',
+    paddingBlock: '0.25rem',
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    outlineStyle: 'none',
+    backgroundColor: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
+    },
+    color: {
+      default: null,
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent-foreground)' },
+    },
+  },
+})
 
 // Local utility function to find statement at cursor position
 function findStatementAt(ranges: StatementRange[], cursor: number): StatementRange | null {
@@ -347,10 +386,10 @@ function createRewritingTooltipGlobal(): HTMLElement {
   const container = document.createElement('div')
   container.className = 'cm-rewriting-indicator'
   container.innerHTML = `
-    <div class="flex gap-1">
-      <span class="size-2 rounded-full bg-blue-400 animate-bounce"></span>
-      <span class="size-2 rounded-full bg-blue-400 animate-bounce" style="animation-delay: 0.1s"></span>
-      <span class="size-2 rounded-full bg-blue-400 animate-bounce" style="animation-delay: 0.2s"></span>
+    <div class="cm-rewriting-dots">
+      <span></span>
+      <span style="animation-delay: 0.1s"></span>
+      <span style="animation-delay: 0.2s"></span>
     </div>
     <span>Rewriting with AI...</span>
   `
@@ -779,11 +818,11 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
 
   return (
     <>
-      <div ref={containerRef} className="h-full" onContextMenu={handleContextMenu} />
+      <div ref={containerRef} {...stylex.props(styles.editor)} onContextMenu={handleContextMenu} />
       {contextMenu && (
         <>
           <div
-            className="fixed inset-0 z-40"
+            {...stylex.props(styles.backdrop)}
             onClick={closeContextMenu}
             onContextMenu={(e) => {
               e.preventDefault()
@@ -791,7 +830,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             }}
           />
           <div
-            className="fixed z-50 min-w-32 rounded-lg border bg-popover shadow-lg p-1"
+            className={stylex.props(styles.contextMenu).className}
             style={{
               left: contextMenu.x,
               top: contextMenu.y,
@@ -801,7 +840,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
               <>
                 {onExplainWithAI && (
                   <div
-                    className="flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                    {...stylex.props(styles.explainWithAIBlock)}
                     onClick={() => {
                       onExplainWithAI()
                       closeContextMenu()
@@ -812,7 +851,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
                 )}
                 {onRewriteWithAI && (
                   <div
-                    className="flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                    {...stylex.props(styles.explainWithAIBlock)}
                     onClick={() => {
                       onRewriteWithAI()
                       closeContextMenu()
@@ -821,12 +860,12 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
                     Rewrite with AI
                   </div>
                 )}
-                <div className="mx-2 my-1 h-px bg-border" />
+                <div {...stylex.props(shared.menuSeparator)} />
               </>
             )}
             {onRun && (
               <div
-                className="flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                {...stylex.props(styles.explainWithAIBlock)}
                 onClick={() => {
                   onRun()
                   closeContextMenu()
@@ -837,7 +876,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             )}
             {onExplain && (
               <div
-                className="flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                {...stylex.props(styles.explainWithAIBlock)}
                 onClick={() => {
                   onExplain()
                   closeContextMenu()
@@ -848,7 +887,7 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
             )}
             {onFormat && (
               <div
-                className="flex min-h-8 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none hover:bg-accent hover:text-accent-foreground"
+                {...stylex.props(styles.explainWithAIBlock)}
                 onClick={() => {
                   onFormat()
                   closeContextMenu()

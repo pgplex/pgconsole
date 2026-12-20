@@ -1,19 +1,72 @@
 "use client";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./input-group.module.css";
+import { cn } from "@/lib/utils";
 
-import { cva, type VariantProps } from "class-variance-authority";
+import { styleVariants, type VariantProps } from "@/lib/variants";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
 import { Input, type InputProps } from "@/components/ui/input";
 import { Textarea, type TextareaProps } from "@/components/ui/textarea";
+
+const styles = stylex.create({
+  inputGroup: {
+    position: "relative",
+    display: "inline-flex",
+    width: "100%",
+    minWidth: "0",
+    alignItems: "center",
+    borderRadius: "0",
+    borderWidth: "1px",
+    borderColor: "var(--input)",
+    backgroundColor: "var(--background)",
+    backgroundClip: "padding-box",
+    fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
+    lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
+    boxShadow: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    transitionProperty: "box-shadow",
+    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionDuration: "150ms",
+    "--focus-color": "color-mix(in oklab, var(--ring) 24%, transparent)",
+  },
+  base: {
+    display: "flex",
+    height: "auto",
+    cursor: "text",
+    userSelect: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "0.5rem",
+  },
+  alignBlockEnd: {
+    order: 9999,
+    width: "100%",
+    justifyContent: "flex-start",
+    paddingInline: "calc(0.75rem - 1px)",
+    paddingBottom: "calc(0.75rem - 1px)",
+  },
+  alignBlockStart: {
+    order: -9999,
+    width: "100%",
+    justifyContent: "flex-start",
+    paddingInline: "calc(0.75rem - 1px)",
+    paddingTop: "calc(0.75rem - 1px)",
+  },
+  alignInlineEnd: { order: 9999, paddingInlineEnd: "calc(0.75rem - 1px)" },
+  alignInlineStart: { order: -9999, paddingInlineStart: "calc(0.75rem - 1px)" },
+  row: {
+    overflow: "hidden",
+    display: "flex",
+    alignItems: "center",
+    gap: "0.5rem",
+    color: "var(--muted-foreground)",
+  },
+});
 
 function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "relative inline-flex w-full min-w-0 items-center rounded-lg border border-input bg-background bg-clip-padding text-base shadow-xs ring-ring/24 transition-shadow before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-lg)-1px)] not-has-[input:disabled,textarea:disabled]:not-has-[input:focus-visible,textarea:focus-visible]:not-has-[input[aria-invalid],textarea[aria-invalid]]:before:shadow-[0_1px_--theme(--color-black/4%)] has-[input:focus-visible,textarea:focus-visible]:has-[input[aria-invalid],textarea[aria-invalid]]:border-destructive/64 has-[input:focus-visible,textarea:focus-visible]:has-[input[aria-invalid],textarea[aria-invalid]]:ring-destructive/16 has-[textarea]:h-auto has-data-[align=block-end]:h-auto has-data-[align=block-start]:h-auto has-data-[align=block-end]:flex-col has-data-[align=block-start]:flex-col has-[input:focus-visible,textarea:focus-visible]:border-ring has-[input[aria-invalid],textarea[aria-invalid]]:border-destructive/36 has-[input:disabled,textarea:disabled]:opacity-64 has-[input:disabled,textarea:disabled,input:focus-visible,textarea:focus-visible,input[aria-invalid],textarea[aria-invalid]]:shadow-none has-[input:focus-visible,textarea:focus-visible]:ring-[3px] sm:text-sm dark:bg-input/32 dark:bg-clip-border dark:has-[input[aria-invalid],textarea[aria-invalid]]:ring-destructive/24 dark:not-has-[input:disabled,textarea:disabled]:not-has-[input:focus-visible,textarea:focus-visible]:not-has-[input[aria-invalid],textarea[aria-invalid]]:before:shadow-[0_-1px_--theme(--color-white/8%)] has-data-[align=inline-start]:**:[[data-size=sm]_input]:ps-1.5 has-data-[align=inline-end]:**:[[data-size=sm]_input]:pe-1.5 *:[[data-slot=input-control],[data-slot=textarea-control]]:contents *:[[data-slot=input-control],[data-slot=textarea-control]]:before:hidden has-[[data-align=block-start],[data-align=block-end]]:**:[input]:h-auto has-data-[align=inline-start]:**:[input]:ps-2 has-data-[align=inline-end]:**:[input]:pe-2 has-data-[align=block-end]:**:[input]:pt-1.5 has-data-[align=block-start]:**:[input]:pb-1.5 **:[textarea]:min-h-20.5 **:[textarea]:resize-none **:[textarea]:py-[calc(--spacing(3)-1px)] **:[textarea]:max-sm:min-h-23.5 **:[textarea_button]:rounded-[calc(var(--radius-md)-1px)]",
-        className,
-      )}
+      className={cn(styles.inputGroup, selectors.inputGroup, className)}
       data-slot="input-group"
       role="group"
       {...props}
@@ -21,26 +74,19 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-const inputGroupAddonVariants = cva(
-  "[&_svg]:-mx-0.5 flex h-auto cursor-text select-none items-center justify-center gap-2 [&>kbd]:rounded-[calc(var(--radius)-5px)] in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4.5 sm:in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4 not-has-[button]:**:[svg:not([class*='opacity-'])]:opacity-80",
-  {
-    defaultVariants: {
-      align: "inline-start",
-    },
-    variants: {
-      align: {
-        "block-end":
-          "order-last w-full justify-start px-[calc(--spacing(3)-1px)] pb-[calc(--spacing(3)-1px)] [.border-t]:pt-[calc(--spacing(3)-1px)] [[data-size=sm]+&]:px-[calc(--spacing(2.5)-1px)]",
-        "block-start":
-          "order-first w-full justify-start px-[calc(--spacing(3)-1px)] pt-[calc(--spacing(3)-1px)] [.border-b]:pb-[calc(--spacing(3)-1px)] [[data-size=sm]+&]:px-[calc(--spacing(2.5)-1px)]",
-        "inline-end":
-          "has-[>:last-child[data-slot=badge]]:-me-1.5 has-[>button]:-me-2 order-last pe-[calc(--spacing(3)-1px)] has-[>kbd:last-child]:me-[-0.35rem] [[data-size=sm]+&]:pe-[calc(--spacing(2.5)-1px)]",
-        "inline-start":
-          "has-[>:last-child[data-slot=badge]]:-ms-1.5 has-[>button]:-ms-2 order-first ps-[calc(--spacing(3)-1px)] has-[>kbd:last-child]:ms-[-0.35rem] [[data-size=sm]+&]:ps-[calc(--spacing(2.5)-1px)]",
-      },
+const inputGroupAddonVariants = styleVariants([styles.base, selectors.base], {
+  defaultVariants: {
+    align: "inline-start",
+  },
+  variants: {
+    align: {
+      "block-end": [styles.alignBlockEnd, selectors.alignBlockEnd],
+      "block-start": [styles.alignBlockStart, selectors.alignBlockStart],
+      "inline-end": [styles.alignInlineEnd, selectors.alignInlineEnd],
+      "inline-start": [styles.alignInlineStart, selectors.alignInlineStart],
     },
   },
-);
+});
 
 function InputGroupAddon({
   className,
@@ -58,9 +104,7 @@ function InputGroupAddon({
         if (isInteractive) return;
         e.preventDefault();
         const parent = e.currentTarget.parentElement;
-        const input = parent?.querySelector<
-          HTMLInputElement | HTMLTextAreaElement
-        >("input, textarea");
+        const input = parent?.querySelector<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
         if (input && !parent?.querySelector("input:focus, textarea:focus")) {
           input.focus();
         }
@@ -71,15 +115,7 @@ function InputGroupAddon({
 }
 
 function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
-  return (
-    <span
-      className={cn(
-        "[&_svg]:-mx-0.5 line-clamp-1 flex items-center gap-2 text-muted-foreground in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4.5 sm:in-[[data-slot=input-group]:has([data-slot=input-control],[data-slot=textarea-control])]:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none",
-        className,
-      )}
-      {...props}
-    />
-  );
+  return <span className={cn(styles.row, selectors.row, className)} {...props} />;
 }
 
 function InputGroupInput({ className, ...props }: InputProps) {
@@ -90,10 +126,4 @@ function InputGroupTextarea({ className, ...props }: TextareaProps) {
   return <Textarea className={className} unstyled {...props} />;
 }
 
-export {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupText,
-  InputGroupInput,
-  InputGroupTextarea,
-};
+export { InputGroup, InputGroupAddon, InputGroupText, InputGroupInput, InputGroupTextarea };

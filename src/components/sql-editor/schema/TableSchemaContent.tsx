@@ -1,3 +1,7 @@
+import * as stylex from '@stylexjs/stylex'
+import { shared } from '@/components/ui/shared-styles'
+import selectors from './TableSchemaContent.module.css'
+import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { Download, Upload } from 'lucide-react'
 import { TableActionsContext } from '../table-actions'
@@ -10,6 +14,32 @@ import { ScrollArea } from '../../ui/scroll-area'
 import { Tabs, TabsList, TabsTab, TabsPanel } from '../../ui/tabs'
 import { InfoItem, formatBytes, formatRowCount, getKindLabel, ColumnsTable, IndexesTable, ConstraintsTable, TriggersTable, PoliciesTable, GrantsTable } from './shared'
 import { generateObjectSelect } from '@/lib/sql/generate'
+
+const styles = stylex.create({
+  scrollArea: { height: '100%' },
+  content: { padding: '1rem' },
+  row: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' },
+  tableH1: { wordBreak: 'break-all', fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
+  wideField: { gridColumn: { default: 'span 2 / span 2', '@media (width >= 48rem)': 'span 4 / span 4' } },
+  secondaryText: { color: 'var(--color-gray-500)' },
+  entityDiagramH3: {
+    fontSize: '0.875rem',
+    lineHeight: 'var(--line-height-sm)',
+    fontWeight: 600,
+    color: 'var(--foreground)',
+    marginBottom: '0.5rem',
+  },
+  details: {
+    borderWidth: '1px',
+    borderRadius: '0',
+    padding: '1rem',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  fill: { flex: '1 1 0%' },
+  tabsPanel: { paddingTop: '1rem' },
+})
 
 interface TableSchemaContentProps {
   target: DatabaseTarget
@@ -131,10 +161,10 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
   const kind = tableInfo?.kind || 'table'
 
   return (
-    <ScrollArea className="h-full">
-      <div className="p-4 space-y-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-all text-lg font-semibold">{table}</h1>
+    <ScrollArea xstyle={styles.scrollArea}>
+      <div className={cn(styles.content, selectors.content)}>
+        <div {...stylex.props(styles.row)}>
+          <h1 {...stylex.props(styles.tableH1)}>{table}</h1>
           <Badge variant="secondary">{schema}</Badge>
           <Badge variant="muted">{getKindLabel(kind)}</Badge>
           <Button variant="outline" size="xs" onClick={handleNewQuery}>
@@ -154,9 +184,9 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
 
         <section>
           {tableInfoLoading ? (
-            <div className="text-sm text-gray-500">Loading...</div>
+            <div {...stylex.props(styles.hint)}>Loading...</div>
           ) : tableInfo ? (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+            <div {...stylex.props(shared.schemaDetails)}>
               <InfoItem label="Owner" value={tableInfo.owner} />
               <InfoItem label="Rows (est.)" value={formatRowCount(tableInfo.rowCount)} />
               <InfoItem label="Total Size" value={formatBytes(tableInfo.totalSize)} />
@@ -165,8 +195,8 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
               <InfoItem label="Encoding" value={tableInfo.encoding} />
               <InfoItem label="Collation" value={tableInfo.collation} />
               {tableInfo.comment && (
-                <div className="col-span-2 md:col-span-4">
-                  <div className="text-gray-500">Comment</div>
+                <div {...stylex.props(styles.wideField)}>
+                  <div {...stylex.props(styles.secondaryText)}>Comment</div>
                   <div>{tableInfo.comment}</div>
                 </div>
               )}
@@ -176,15 +206,15 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
 
         {erDiagram && erSvg && (
           <section>
-            <h3 className="text-sm font-semibold text-foreground mb-2">Entity Diagram</h3>
+            <h3 {...stylex.props(styles.entityDiagramH3)}>Entity Diagram</h3>
             <div
-              className="border rounded-lg p-4 flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
+              className={cn(styles.details, selectors.details)}
               dangerouslySetInnerHTML={{ __html: erSvg }}
             />
           </section>
         )}
 
-        <Tabs defaultValue="columns" className="flex-1" onValueChange={(value) => handleTabChange(value as TabValue)}>
+        <Tabs defaultValue="columns" xstyle={styles.fill} onValueChange={(value) => handleTabChange(value as TabValue)}>
           <TabsList variant="underline">
             <TabsTab value="columns">Columns</TabsTab>
             <TabsTab value="indexes">Indexes</TabsTab>
@@ -193,22 +223,22 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
             <TabsTab value="policies">Policies</TabsTab>
             <TabsTab value="grants">Grants</TabsTab>
           </TabsList>
-          <TabsPanel value="columns" className="pt-4">
+          <TabsPanel value="columns" xstyle={styles.tabsPanel}>
             <ColumnsTable columns={columns} isLoading={columnsLoading} />
           </TabsPanel>
-          <TabsPanel value="indexes" className="pt-4">
+          <TabsPanel value="indexes" xstyle={styles.tabsPanel}>
             <IndexesTable indexes={indexes} isLoading={indexesLoading} />
           </TabsPanel>
-          <TabsPanel value="constraints" className="pt-4">
+          <TabsPanel value="constraints" xstyle={styles.tabsPanel}>
             <ConstraintsTable constraints={constraints} isLoading={constraintsLoading} />
           </TabsPanel>
-          <TabsPanel value="triggers" className="pt-4">
+          <TabsPanel value="triggers" xstyle={styles.tabsPanel}>
             <TriggersTable triggers={triggers} isLoading={triggersLoading} />
           </TabsPanel>
-          <TabsPanel value="policies" className="pt-4">
+          <TabsPanel value="policies" xstyle={styles.tabsPanel}>
             <PoliciesTable policies={policies} isLoading={policiesLoading} />
           </TabsPanel>
-          <TabsPanel value="grants" className="pt-4">
+          <TabsPanel value="grants" xstyle={styles.tabsPanel}>
             <GrantsTable grants={grants} isLoading={grantsLoading} />
           </TabsPanel>
         </Tabs>

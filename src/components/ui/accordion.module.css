@@ -1,0 +1,10 @@
+.accordionTrigger[data-panel-open] > svg {
+  rotate: 180deg;
+}
+
+.accordionPanel[data-ending-style] {
+  height: 0;
+}
+.accordionPanel[data-starting-style] {
+  height: 0;
+}

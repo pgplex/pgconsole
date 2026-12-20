@@ -1,0 +1,205 @@
+.inputGroup::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.inputGroup:not(:has(:is(input:disabled, textarea:disabled))):not(
+    :has(:is(input:focus-visible, textarea:focus-visible))
+  ):not(:has(:is(input[aria-invalid], textarea[aria-invalid])))::before {
+  content: "";
+  box-shadow: 0 1px color-mix(in oklab, var(--color-black) 4%, transparent);
+}
+.inputGroup:has(:is(input:focus-visible, textarea:focus-visible)):has(
+    :is(input[aria-invalid], textarea[aria-invalid])
+  ) {
+  border-color: color-mix(in oklab, var(--destructive) 64%, transparent);
+  --focus-color: color-mix(in oklab, var(--destructive) 16%, transparent);
+}
+.inputGroup:has(:is(textarea)) {
+  height: auto;
+}
+.inputGroup:has([data-align="block-end"]) {
+  height: auto;
+  flex-direction: column;
+}
+.inputGroup:has([data-align="block-start"]) {
+  height: auto;
+  flex-direction: column;
+}
+.inputGroup:has(:is(input:focus-visible, textarea:focus-visible)) {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--focus-color, currentColor);
+}
+.inputGroup:has(:is(input[aria-invalid], textarea[aria-invalid])) {
+  border-color: color-mix(in oklab, var(--destructive) 36%, transparent);
+}
+.inputGroup:has(:is(input:disabled, textarea:disabled)) {
+  opacity: 0.64;
+}
+.inputGroup:has(
+    :is(
+      input:disabled,
+      textarea:disabled,
+      input:focus-visible,
+      textarea:focus-visible,
+      input[aria-invalid],
+      textarea[aria-invalid]
+    )
+  ):not(:focus-within) {
+  box-shadow: none;
+}
+.inputGroup:is(:global(.dark) *) {
+  background-color: color-mix(in oklab, var(--input) 32%, transparent);
+  background-clip: border-box;
+}
+.inputGroup:is(:global(.dark) *):has(:is(input[aria-invalid], textarea[aria-invalid])) {
+  --focus-color: color-mix(in oklab, var(--destructive) 24%, transparent);
+}
+.inputGroup:is(:global(.dark) *):not(:has(:is(input:disabled, textarea:disabled))):not(
+    :has(:is(input:focus-visible, textarea:focus-visible))
+  ):not(:has(:is(input[aria-invalid], textarea[aria-invalid])))::before {
+  content: "";
+  box-shadow: 0 -1px color-mix(in oklab, var(--color-white) 8%, transparent);
+}
+:is(.inputGroup:has([data-align="inline-start"]) *):is([data-size="sm"] input) {
+  padding-inline-start: 0.375rem;
+}
+:is(.inputGroup:has([data-align="inline-end"]) *):is([data-size="sm"] input) {
+  padding-inline-end: 0.375rem;
+}
+:is(.inputGroup > *):is([data-slot="input-control"], [data-slot="textarea-control"]) {
+  display: contents;
+}
+:is(.inputGroup > *):is([data-slot="input-control"], [data-slot="textarea-control"])::before {
+  content: "";
+  display: none;
+}
+:is(.inputGroup:has(:is([data-align="block-start"], [data-align="block-end"])) *):is(input) {
+  height: auto;
+}
+:is(.inputGroup:has([data-align="inline-start"]) *):is(input) {
+  padding-inline-start: 0.5rem;
+}
+:is(.inputGroup:has([data-align="inline-end"]) *):is(input) {
+  padding-inline-end: 0.5rem;
+}
+:is(.inputGroup:has([data-align="block-end"]) *):is(input) {
+  padding-top: 0.375rem;
+}
+:is(.inputGroup:has([data-align="block-start"]) *):is(input) {
+  padding-bottom: 0.375rem;
+}
+:is(.inputGroup *):is(textarea) {
+  min-height: 5.125rem;
+  resize: none;
+  padding-block: calc(0.75rem - 1px);
+}
+@media (width < 40rem) {
+  :is(.inputGroup *):is(textarea) {
+    min-height: 5.875rem;
+  }
+}
+:is(.inputGroup *):is(textarea button) {
+  border-radius: 0;
+}
+
+.base svg {
+  margin-inline: -0.125rem;
+}
+.base > kbd {
+  border-radius: 0;
+}
+:where(
+  :where(
+      *:is([data-slot="input-group"]:has([data-slot="input-control"], [data-slot="textarea-control"]))
+    )
+    .base
+    svg
+) {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+@media (width >= 40rem) {
+  :where(
+    :where(
+        *:is([data-slot="input-group"]:has([data-slot="input-control"], [data-slot="textarea-control"]))
+      )
+      .base
+      svg
+  ) {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+:where(:is(.base:not(:has(:is(button))) *):is(svg)) {
+  opacity: 0.8;
+}
+
+.alignBlockEnd:is([data-border-top]) {
+  padding-top: calc(0.75rem - 1px);
+}
+[data-size="sm"] + .alignBlockEnd {
+  padding-inline: calc(0.625rem - 1px);
+}
+
+.alignBlockStart:is([data-border-bottom]) {
+  padding-bottom: calc(0.75rem - 1px);
+}
+[data-size="sm"] + .alignBlockStart {
+  padding-inline: calc(0.625rem - 1px);
+}
+
+.alignInlineEnd:has(> :last-child[data-slot="badge"]) {
+  margin-inline-end: -0.375rem;
+}
+.alignInlineEnd:has(> button) {
+  margin-inline-end: -0.5rem;
+}
+.alignInlineEnd:has(> kbd:last-child) {
+  margin-inline-end: -0.35rem;
+}
+[data-size="sm"] + .alignInlineEnd {
+  padding-inline-end: calc(0.625rem - 1px);
+}
+
+.alignInlineStart:has(> :last-child[data-slot="badge"]) {
+  margin-inline-start: -0.375rem;
+}
+.alignInlineStart:has(> button) {
+  margin-inline-start: -0.5rem;
+}
+.alignInlineStart:has(> kbd:last-child) {
+  margin-inline-start: -0.35rem;
+}
+[data-size="sm"] + .alignInlineStart {
+  padding-inline-start: calc(0.625rem - 1px);
+}
+
+.row svg {
+  margin-inline: -0.125rem;
+  pointer-events: none;
+}
+:where(
+  :where(
+      *:is([data-slot="input-group"]:has([data-slot="input-control"], [data-slot="textarea-control"]))
+    )
+    .row
+    svg
+) {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+@media (width >= 40rem) {
+  :where(
+    :where(
+        *:is([data-slot="input-group"]:has([data-slot="input-control"], [data-slot="textarea-control"]))
+      )
+      .row
+      svg
+  ) {
+    width: 1rem;
+    height: 1rem;
+  }
+}

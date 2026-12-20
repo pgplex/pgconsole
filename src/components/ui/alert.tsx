@@ -1,36 +1,84 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import * as stylex from "@stylexjs/stylex";
+import selectors from "./alert.module.css";
+import { cn, type StyleProps } from "@/lib/utils";
+import { styleVariants, type VariantProps } from "@/lib/variants";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
+const styles = stylex.create({
+  base: {
+    position: "relative",
+    display: "grid",
+    width: "100%",
+    alignItems: "flex-start",
+    columnGap: "0.5rem",
+    rowGap: "0.125rem",
+    borderRadius: "0",
+    borderWidth: "1px",
+    paddingInline: "0.875rem",
+    paddingBlock: "0.75rem",
+    color: "var(--card-foreground)",
+    fontSize: "0.875rem",
+    lineHeight: "var(--line-height-sm)",
+  },
+  variantDefault: { backgroundColor: "transparent" },
+  variantError: {
+    borderColor: "color-mix(in oklab, var(--destructive) 32%, transparent)",
+    backgroundColor: "color-mix(in oklab, var(--destructive) 4%, transparent)",
+  },
+  variantInfo: {
+    borderColor: "color-mix(in oklab, var(--info) 32%, transparent)",
+    backgroundColor: "color-mix(in oklab, var(--info) 4%, transparent)",
+  },
+  variantSuccess: {
+    borderColor: "color-mix(in oklab, var(--success) 32%, transparent)",
+    backgroundColor: "color-mix(in oklab, var(--success) 4%, transparent)",
+  },
+  variantWarning: {
+    borderColor: "color-mix(in oklab, var(--warning) 32%, transparent)",
+    backgroundColor: "color-mix(in oklab, var(--warning) 4%, transparent)",
+  },
+  alertTitle: { fontWeight: 500 },
+  alertDescription: {
+    display: "flex",
+    flexDirection: "column",
+    gap: "0.625rem",
+    color: "var(--muted-foreground)",
+  },
+  alertAction: {
+    display: "flex",
+    gap: "0.25rem",
+    gridColumnStart: { default: null, "@media (width < 40rem)": 2 },
+    marginTop: { default: null, "@media (width < 40rem)": "0.5rem" },
+    gridRowStart: { default: null, "@media (width >= 40rem)": 1 },
+    gridRowEnd: { default: null, "@media (width >= 40rem)": "3" },
+    alignSelf: { default: null, "@media (width >= 40rem)": "center" },
+  },
+});
 
-const alertVariants = cva(
-  "relative grid w-full items-start gap-x-2 gap-y-0.5 rounded-xl border px-3.5 py-3 text-card-foreground text-sm has-[>svg]:has-data-[slot=alert-action]:grid-cols-[calc(var(--spacing)*4)_1fr_auto] has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:gap-x-2 [&>svg]:h-lh [&>svg]:w-4",
-  {
-    defaultVariants: {
-      variant: "default",
-    },
-    variants: {
-      variant: {
-        default:
-          "bg-transparent dark:bg-input/32 [&>svg]:text-muted-foreground",
-        error:
-          "border-destructive/32 bg-destructive/4 [&>svg]:text-destructive",
-        info: "border-info/32 bg-info/4 [&>svg]:text-info",
-        success: "border-success/32 bg-success/4 [&>svg]:text-success",
-        warning: "border-warning/32 bg-warning/4 [&>svg]:text-warning",
-      },
+const alertVariants = styleVariants([styles.base, selectors.base], {
+  defaultVariants: {
+    variant: "default",
+  },
+  variants: {
+    variant: {
+      default: [styles.variantDefault, selectors.variantDefault],
+      error: [styles.variantError, selectors.variantError],
+      info: [styles.variantInfo, selectors.variantInfo],
+      success: [styles.variantSuccess, selectors.variantSuccess],
+      warning: [styles.variantWarning, selectors.variantWarning],
     },
   },
-);
+});
 
 function Alert({
+  xstyle,
   className,
   variant,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants> & StyleProps) {
   return (
     <div
-      className={cn(alertVariants({ variant }), className)}
+      className={cn(alertVariants({ variant }), xstyle, className)}
       data-slot="alert"
       role="alert"
       {...props}
@@ -41,23 +89,17 @@ function Alert({
 function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("font-medium [svg~&]:col-start-2", className)}
+      className={cn(styles.alertTitle, selectors.alertTitle, className)}
       data-slot="alert-title"
       {...props}
     />
   );
 }
 
-function AlertDescription({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-2.5 text-muted-foreground [svg~&]:col-start-2",
-        className,
-      )}
+      className={cn(styles.alertDescription, selectors.alertDescription, className)}
       data-slot="alert-description"
       {...props}
     />
@@ -67,10 +109,7 @@ function AlertDescription({
 function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn(
-        "flex gap-1 max-sm:col-start-2 max-sm:mt-2 sm:row-start-1 sm:row-end-3 sm:self-center sm:[[data-slot=alert-description]~&]:col-start-2 sm:[[data-slot=alert-title]~&]:col-start-2 sm:[svg~&]:col-start-2 sm:[svg~[data-slot=alert-description]~&]:col-start-3 sm:[svg~[data-slot=alert-title]~&]:col-start-3",
-        className,
-      )}
+      className={cn(styles.alertAction, selectors.alertAction, className)}
       data-slot="alert-action"
       {...props}
     />
