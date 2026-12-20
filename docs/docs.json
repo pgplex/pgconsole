@@ -70,6 +70,7 @@
         "searchable": true,
         "pages": [
           "blog",
+          "blog/pgconsole-2-0",
           "blog/how-to-attach-metadata-to-postgres-objects",
           "blog/postgres-19-feature-preview-on-conflict-do-select",
           "blog/postgres-query-plan-flips",

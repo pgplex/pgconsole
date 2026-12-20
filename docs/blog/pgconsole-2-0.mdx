@@ -1,0 +1,82 @@
+---
+title: "Introducing pgconsole 2.0"
+description: "pgconsole 2.0 introduces a refreshed design, multi-database support in the SQL editor and MCP server, table imports and exports, and a deployment switcher."
+date: "2026-12-20"
+featured: true
+mode: "center"
+hideFooterPagination: true
+contextual:
+  options: []
+---
+
+import { SiteFooter } from "/snippets/site-footer.jsx";
+
+<span className="pg-date">December 20, 2026</span>
+
+## A refreshed design
+
+The interface now uses Figtree for labels and JetBrains Mono for SQL and query results. Panels have sharper corners, and neutral tabs and toolbars let the blue **Run** button stand out in both light and dark mode.
+
+![The redesigned pgconsole editor with the schema browser, SQL tabs, query results, and AI assistant](/images/features/sql-editor/sql-editor-overview.webp)
+
+The [SQL editor](/docs/features/sql-editor) adapts to narrow windows and split-screen layouts. The header groups the connection and deployment switchers with your permissions. The audit log and account menu now sit at the bottom of the schema sidebar.
+
+## Multiple databases per connection
+
+Configure a Postgres server once and choose which databases to expose in `pgconsole.toml`.
+
+```toml
+[[connections]]
+id = "commerce"
+name = "Commerce"
+host = "db.example.com"
+username = "commerce_reader"
+databases = ["store", "billing"]
+```
+
+- **SQL editor.** [Switch databases](/docs/features/database-switching) in the sidebar. Each database keeps its own tabs, query results, and schema metadata.
+- **MCP server.** Agents can call [`list_databases`](/docs/features/mcp-server#discovery) and pass a database name with each query. If they omit it, pgconsole uses the connection's default database.
+
+Set `databases = ["*"]` to discover databases the Postgres login can connect to. The same [access rules](/docs/features/database-access-control) apply to every database on the connection, including newly discovered ones. Use separate connections when permissions differ.
+
+<Note>
+  **Upgrading from 1.x?** Replace `database = "myapp"` with `databases = ["myapp"]` in every [connection](/docs/configuration/config#connections). Keep the existing database name and connection ID. Version 2.0 won't start with the old field.
+</Note>
+
+## Local SQL files
+
+Drag one or more [`.sql` files into the editor](/docs/features/sql-editor#open-sql-files) or press `⌘O` on macOS or `Ctrl+O` on Windows and Linux. Each file opens in its own tab. Edits stay in the browser and leave the original file unchanged.
+
+## Table imports and exports
+
+Right-click a table in the schema browser to [import or export data](/docs/features/import-export).
+
+- **Import** CSV, Excel, JSON, or JSON Lines into an existing table. Preview the rows and map file columns to table columns. If any row fails, pgconsole rolls back the entire import.
+- **Export** a whole table as CSV, TSV, JSON, Excel, or SQL `INSERT` statements. To download a subset, run a query and export its results.
+
+## Deployment switcher
+
+The [deployment switcher](/docs/features/deployment-switcher) opens another pgconsole instance in a new tab. Each instance keeps its own sign-in and access rules.
+
+![The deployment switcher shows Staging selected and the URL for each deployment](/images/features/deployment-switcher/deployment-switcher.webp)
+
+Only your browser needs HTTPS access to both instances. The staging and production networks can stay isolated from each other.
+
+## Configuration and authentication
+
+- [Split configuration](/docs/configuration/split-configuration) across TOML files with `include`. Review permissions separately from connection settings or share a deployment list across instances.
+- [Dynamic passwords](/docs/features/dynamic-passwords) let pgconsole fetch short-lived database credentials with a server-side command.
+- [OpenID Connect](/docs/authentication/oidc) adds single sign-on for providers that support OIDC discovery.
+- [Postgres TLS settings](/docs/configuration/config#tls-and-startup-checks) now support private certificate authorities and client certificates for mutual TLS.
+
+## Try pgconsole 2.0
+
+Open the [live demo](https://demo.pgconsole.com) or run the latest release locally with sample data.
+
+```bash
+npx @pgplex/pgconsole@latest
+```
+
+Follow the [quickstart](/docs/getting-started/quickstart) to connect your own Postgres server. Set up [authentication](/docs/authentication/overview) and [access rules](/docs/features/database-access-control) before sharing it with your team or an agent.
+
+<SiteFooter backToBlog />

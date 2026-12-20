@@ -240,7 +240,7 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
 .pg-hero {
   position: relative;
   isolation: isolate;
-  padding-block: clamp(3rem, 5vw, 5.5rem) clamp(2.5rem, 4vw, 4rem);
+  padding-block: clamp(2rem, 3vw, 3.5rem) clamp(2.5rem, 4vw, 4rem);
   text-align: center;
 
   &::before {
@@ -271,6 +271,22 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
     max-width: 30em;
     text-wrap: balance;
   }
+}
+
+.pg-release {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  margin-bottom: 1.25rem;
+  padding: .375rem .875rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--link);
+  font-size: .875rem;
+  font-weight: 600;
+
+  &:hover { border-color: var(--accent); }
 }
 
 .pg-hero .pg-commands {
@@ -644,7 +660,7 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
 }
 
 @media (max-width: 580px) {
-  .pg-hero { padding-block: 3.25rem 2.25rem; }
+  .pg-hero { padding-bottom: 2.25rem; }
   .pg-hero::before { mask-image: linear-gradient(black, transparent 18%); }
   .pg-hero > p { margin-top: 1.125rem; }
   .pg-hero .pg-commands { margin-top: 1.5rem; }
