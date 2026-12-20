@@ -82,7 +82,7 @@ const styles = stylex.create({
   activeNumber: {
     borderColor: 'var(--primary)',
     backgroundColor: 'var(--primary)',
-    color: 'var(--color-white)',
+    color: 'var(--primary-foreground)',
   },
   icon14: { width: '0.875rem', height: '0.875rem' },
   scrollRegion: {

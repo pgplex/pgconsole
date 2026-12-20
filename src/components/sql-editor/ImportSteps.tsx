@@ -43,14 +43,14 @@ const styles = stylex.create({
     color: 'var(--muted-foreground)',
   },
   jsonViewer: {
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     maxHeight: '16rem',
     overflow: 'auto',
     borderWidth: '1px',
     backgroundColor: 'color-mix(in oklab, var(--muted) 30%, transparent)',
     padding: '0.75rem',
   },
-  scrollRegion: { borderRadius: 'var(--radius)', overflow: 'auto', borderWidth: '1px' },
+  scrollRegion: { borderRadius: 'var(--radius-panel)', overflow: 'auto', borderWidth: '1px' },
   table: {
     width: '100%',
     textAlign: 'left',
@@ -63,7 +63,7 @@ const styles = stylex.create({
   td: { width: '2.25rem', textAlign: 'right', color: 'var(--muted-foreground)' },
   savedFormulaResultText: { marginLeft: '0.5rem', color: 'var(--muted-foreground)' },
   alertBlock: {
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     marginBlock: '0.75rem',
     display: 'flex',
     gap: '0.5rem',

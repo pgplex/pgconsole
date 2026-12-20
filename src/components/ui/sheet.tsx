@@ -43,7 +43,7 @@ const styles = stylex.create({
     borderInlineStartWidth: "1px",
   },
   sheetPopupInset: {
-    borderRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
+    borderRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
     borderWidth: { default: null, "@media (width >= 40rem)": "1px" },
   },
   closeButton: { position: "absolute", insetInlineEnd: "0.5rem", top: "0.5rem" },

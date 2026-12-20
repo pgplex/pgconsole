@@ -134,7 +134,7 @@ const styles = stylex.create({
     userSelect: 'none',
   },
   insertedRow: { backgroundColor: 'var(--color-green-100)' },
-  deletedRow: { backgroundColor: 'var(--color-red-100)', color: 'var(--color-gray-400)' },
+  deletedRow: { backgroundColor: 'var(--color-red-100)', color: 'var(--muted-foreground)' },
   updatedRow: { backgroundColor: 'var(--color-amber-100)' },
   selectedRow: { backgroundColor: 'var(--color-blue-50)' },
   idlePinnedRow: {
@@ -159,7 +159,7 @@ const styles = stylex.create({
     cursor: 'pointer',
   },
   overriddenValue: { fontWeight: 500 },
-  defaultValue: { color: 'var(--color-gray-400)', fontStyle: 'italic' },
+  defaultValue: { color: 'var(--muted-foreground)', fontStyle: 'italic' },
   emptyValue: { color: 'var(--color-gray-300)', fontStyle: 'italic' },
   expandJSONButton: {
     position: 'absolute',
@@ -226,7 +226,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    borderRadius: 'var(--radius-panel)',
+    borderRadius: 'var(--radius-popup)',
     boxShadow: 'var(--shadow-popup)',
     paddingBlock: '0.25rem',
     minWidth: '140px',
@@ -311,7 +311,7 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-sm)',
     color: 'var(--muted-foreground)',
   },
-  panel: { containerType: 'inline-size', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' },
+  panel: { containerType: 'inline-size', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', position: 'relative' },
   executingContentBlock2: {
     position: 'absolute',
     inset: '0',
@@ -325,69 +325,26 @@ const styles = stylex.create({
     gap: '0.75rem',
   },
   stagedChanges: {
-    position: 'absolute',
-    top: '-0.75rem',
-    left: '50%',
-    translate: '-50% 0',
-    zIndex: 30,
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: '0.5rem',
-    padding: '0.375rem',
-    backgroundColor: 'color-mix(in oklab, var(--color-white) 80%, transparent)',
-    backdropFilter: 'blur(8px)',
-    borderRadius: 'var(--radius)',
-    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-    borderWidth: '1px',
-    borderColor: 'color-mix(in oklab, var(--color-gray-200) 50%, transparent)',
-    fontSize: '0.75rem',
-    lineHeight: 'var(--line-height-xs)',
-  },
-  discardButton2: {
-    paddingInline: '0.5rem',
-    paddingBlock: '0.25rem',
-    color: {
-      default: 'var(--color-gray-600)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-900)' },
-    },
-    backgroundColor: {
-      default: 'var(--color-white)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-100)' },
-    },
-    borderWidth: '1px',
-    borderColor: 'var(--color-gray-300)',
-    borderRadius: 'var(--radius)',
-    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-  },
-  previewChangesButton: {
-    paddingInline: '0.5rem',
-    paddingBlock: '0.25rem',
-    color: 'var(--primary-foreground)',
-    backgroundColor: {
-      default: 'var(--primary)',
-      '@media (hover: hover)': {
-        default: null,
-        ':hover': 'color-mix(in oklab, var(--primary) 80%, transparent)',
-      },
-    },
-    borderRadius: 'var(--radius)',
-    boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '0.375rem',
+    flexShrink: 0,
   },
   statementCountText: {
     paddingInline: '0.375rem',
     paddingBlock: '0.125rem',
-    backgroundColor: 'color-mix(in oklab, var(--primary-foreground) 20%, transparent)',
-    color: 'var(--primary-foreground)',
-    borderRadius: '9999px',
+    backgroundColor: 'var(--color-blue-800)',
+    color: 'var(--action-foreground)',
+    borderRadius: 'var(--radius-sm)',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
     fontWeight: 500,
   },
   toolbar: {
     flexShrink: 0,
+    flexWrap: 'wrap',
+    rowGap: '0.25rem',
     display: 'flex',
     alignItems: 'center',
     borderBottomWidth: '1px',
@@ -396,10 +353,11 @@ const styles = stylex.create({
     paddingBlock: '0.25rem',
   },
   errorText: { color: 'var(--color-red-500)' },
-  flexible: { flex: '1 1 0%', minWidth: '0' },
+  resultTabs: { flex: '1 1 4rem', minWidth: '0' },
   actions: { flexShrink: 0, paddingInline: '0.5rem', display: 'flex', alignItems: 'center' },
   searchInput: { width: 'clamp(8rem, 25cqi, 12rem)', marginRight: '0.5rem' },
-  content: { flex: '1 1 0%', minHeight: '0', position: 'relative' },
+  // Keep the column headers, one row and the footer reachable in short split panes.
+  content: { flex: '1 1 0%', minHeight: '6rem', position: 'relative' },
   centered: {
     height: '100%',
     display: 'flex',
@@ -1774,26 +1732,6 @@ export function QueryResults({
           {executingContent}
         </div>
       )}
-      {/* Staged changes buttons - above tabs */}
-      {hasStagedChanges && !isCommitting && (
-        <div {...stylex.props(styles.stagedChanges)}>
-          <button
-            {...stylex.props(styles.discardButton2)}
-            onClick={handleDiscardAll}
-          >
-            Discard
-          </button>
-          <button
-            {...stylex.props(styles.previewChangesButton)}
-            onClick={() => setPreviewModalOpen(true)}
-          >
-            Preview changes
-            <span {...stylex.props(styles.statementCountText)}>
-              {statementCount}
-            </span>
-          </button>
-        </div>
-      )}
       <div {...stylex.props(styles.toolbar)}>
         <TabBar
           tabs={resultTabs.map((rt) => ({
@@ -1803,8 +1741,17 @@ export function QueryResults({
           }))}
           activeTabId={activeResultTabId}
           onTabSelect={onResultTabChange}
-          xstyle={styles.flexible}
+          xstyle={styles.resultTabs}
         />
+        {hasStagedChanges && !isCommitting && (
+          <div className={cn(styles.stagedChanges, selectors.stagedChanges)}>
+            <Button variant="outline" size="xs" onClick={handleDiscardAll}>Discard</Button>
+            <Button size="xs" onClick={() => setPreviewModalOpen(true)}>
+              Preview changes
+              <span {...stylex.props(styles.statementCountText)}>{statementCount}</span>
+            </Button>
+          </div>
+        )}
         <div {...stylex.props(styles.actions)}>
           <SearchInput
             aria-label="Filter results"

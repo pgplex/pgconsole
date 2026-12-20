@@ -17,7 +17,7 @@ const styles = stylex.create({
   title: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
   dialogDescription: { lineHeight: 1.5, fontSize: '13px' },
   tableSummary: {
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',

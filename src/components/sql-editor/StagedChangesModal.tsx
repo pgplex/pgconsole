@@ -22,7 +22,7 @@ const styles = stylex.create({
   surface: {
     height: '100%',
     backgroundColor: 'var(--color-gray-50)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     overflow: 'hidden',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
@@ -31,7 +31,7 @@ const styles = stylex.create({
     position: 'relative',
     width: '100%',
     maxWidth: '64rem',
-    borderRadius: 'var(--radius-panel)',
+    borderRadius: 'var(--radius-popup)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
     boxShadow: 'var(--shadow-popup)',

@@ -35,7 +35,7 @@ const styles = stylex.create({
     maxWidth: "32rem",
     scale: "calc(1 - 0.1 * var(--nested-dialogs))",
     flexDirection: "column",
-    borderRadius: "var(--radius-panel)",
+    borderRadius: "var(--radius-popup)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",
@@ -48,7 +48,7 @@ const styles = stylex.create({
     willChange: "transform",
   },
   mobilePopup: {
-    borderRadius: { default: "var(--radius-panel)", "@media (width < 40rem)": "var(--radius-panel) var(--radius-panel) 0 0" },
+    borderRadius: { default: "var(--radius-popup)", "@media (width < 40rem)": "var(--radius-popup) var(--radius-popup) 0 0" },
     borderInlineWidth: { default: null, "@media (width < 40rem)": "0" },
     borderTopWidth: { default: null, "@media (width < 40rem)": "1px" },
     borderBottomWidth: { default: null, "@media (width < 40rem)": "0" },
@@ -71,8 +71,8 @@ const styles = stylex.create({
     gap: "0.5rem",
     paddingInline: "1.5rem",
     justifyContent: { default: null, "@media (width >= 40rem)": "flex-end" },
-    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
-    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
+    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
+    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
   },
   dialogPanel: { paddingInline: "1.5rem", paddingBottom: "1.5rem" },
 });

@@ -14,7 +14,7 @@ const styles = stylex.create({
     justifyContent: "center",
     gap: "0.25rem",
     whiteSpace: "nowrap",
-    borderRadius: "999px",
+    borderRadius: "var(--radius-sm)",
     borderWidth: "1px",
     borderColor: "transparent",
     fontWeight: 500,
@@ -43,7 +43,6 @@ const styles = stylex.create({
   sizeSm: {
     height: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
     minWidth: { default: "1.25rem", "@media (width >= 40rem)": "1rem" },
-    borderRadius: "999px",
     paddingInline: "0.375rem",
     fontSize: { default: "0.75rem", "@media (width >= 40rem)": "0.6875rem" },
     lineHeight: "var(--line-height-xs)",

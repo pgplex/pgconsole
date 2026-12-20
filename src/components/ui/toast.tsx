@@ -31,7 +31,7 @@ const styles = stylex.create({
     height: "var(--toast-calc-height)",
     width: "100%",
     userSelect: "none",
-    borderRadius: "var(--radius)",
+    borderRadius: "var(--radius-popup)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",
@@ -105,7 +105,7 @@ const styles = stylex.create({
     boxShadow: "var(--shadow-popup)",
   },
   popup: {
-    borderRadius: "var(--radius-panel)",
+    borderRadius: "var(--radius-popup)",
     boxShadow: "var(--shadow-popup)",
   },
   compactContent: { pointerEvents: "auto", paddingInline: "0.5rem", paddingBlock: "0.25rem" },

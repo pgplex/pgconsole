@@ -24,7 +24,7 @@ const styles = stylex.create({
     },
     maxWidth: { default: null, "@media (width >= 40rem)": "32rem" },
     scale: { default: null, "@media (width >= 40rem)": "calc(1 - 0.1 * var(--nested-dialogs))" },
-    borderRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
+    borderRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
     borderWidth: { default: null, "@media (width >= 40rem)": "1px" },
     position: "relative",
     gridRowStart: 2,
@@ -60,8 +60,8 @@ const styles = stylex.create({
     gap: "0.5rem",
     paddingInline: "1.5rem",
     justifyContent: { default: null, "@media (width >= 40rem)": "flex-end" },
-    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
-    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
+    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
+    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "var(--radius-popup)" },
   },
 });
 

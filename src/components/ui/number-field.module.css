@@ -3,7 +3,7 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 0;
+  border-radius: inherit;
 }
 .numberFieldGroup:not([data-disabled]):not(:focus-within):not([aria-invalid="true"])::before {
   content: "";

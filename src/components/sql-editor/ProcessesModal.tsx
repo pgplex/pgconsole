@@ -26,7 +26,7 @@ const styles = stylex.create({
     position: 'relative',
     width: '100%',
     maxWidth: '64rem',
-    borderRadius: 'var(--radius-panel)',
+    borderRadius: 'var(--radius-popup)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
     boxShadow: 'var(--shadow-popup)',
@@ -97,7 +97,7 @@ const styles = stylex.create({
   popup2: {
     width: '100%',
     maxWidth: '28rem',
-    borderRadius: 'var(--radius-panel)',
+    borderRadius: 'var(--radius-popup)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
     padding: '1.5rem',

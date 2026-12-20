@@ -14,7 +14,7 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "4px",
+    borderRadius: "var(--radius)",
     borderWidth: "1px",
     borderColor: "var(--input)",
     backgroundColor: "var(--background)",
@@ -35,7 +35,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: "4px",
+    borderRadius: "var(--radius)",
     color: "var(--primary-foreground)",
   },
   svg: {

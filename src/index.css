@@ -18,8 +18,10 @@
     0 1px 2px rgb(2 6 23 / 6%),
     0 4px 8px rgb(2 6 23 / 6%),
     0 12px 24px rgb(2 6 23 / 8%);
-  --action: oklch(0.761 0.121 255.8);
-  --action-hover: oklch(0.8 0.1 255.8);
+  --action: var(--color-blue-500);
+  --action-hover: var(--color-blue-600);
+  --action-pressed: var(--color-blue-700);
+  --action-foreground: var(--color-white);
   --fill-active: oklch(0.129 0.053 264.5 / 0.08);
   --backdrop: oklch(0.129 0.053 264.5 / 0.35);
   --color-red-50: oklch(97.1% 0.013 17.38);
@@ -50,15 +52,16 @@
   --color-emerald-400: oklch(76.5% 0.177 163.223);
   --color-emerald-500: oklch(69.6% 0.17 162.48);
   --color-emerald-700: oklch(50.8% 0.118 165.612);
-  --color-blue-50: oklch(97% 0.014 254.604);
-  --color-blue-100: oklch(93.2% 0.032 255.585);
-  --color-blue-300: oklch(80.9% 0.105 251.813);
-  --color-blue-400: oklch(70.7% 0.165 254.624);
-  --color-blue-500: oklch(62.3% 0.214 259.815);
-  --color-blue-600: oklch(54.6% 0.245 262.881);
-  --color-blue-700: oklch(48.8% 0.243 264.376);
-  --color-blue-800: oklch(42.4% 0.199 265.638);
-  --color-blue-900: oklch(37.9% 0.146 265.522);
+  /* 300, 500 and 700 match the three stops in the pgconsole logo. */
+  --color-blue-50: oklch(0.973 0.012 264.629);
+  --color-blue-100: oklch(0.936 0.03 264.629);
+  --color-blue-300: oklch(0.772 0.115 263.774);
+  --color-blue-400: oklch(0.67 0.164 264.629);
+  --color-blue-500: oklch(0.553 0.219 264.629);
+  --color-blue-600: oklch(0.5 0.215 264.629);
+  --color-blue-700: oklch(0.455 0.208 265.544);
+  --color-blue-800: oklch(0.397 0.172 264.629);
+  --color-blue-900: oklch(0.332 0.132 264.629);
   --color-purple-400: oklch(71.4% 0.203 305.504);
   --color-purple-600: oklch(55.8% 0.288 302.321);
   --color-gray-50: oklch(0.977 0.007 264.5);
@@ -69,7 +72,7 @@
   --color-gray-500: oklch(0.47 0.034 264.5);
   --color-gray-600: oklch(0.405 0.036 264.5);
   --color-gray-700: oklch(0.32 0.038 264.5);
-  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-800: oklch(0.278 0.033 264.5);
   --color-gray-900: oklch(0.129 0.053 264.5);
   --color-black: #000;
   --color-white: #fff;
@@ -83,17 +86,18 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --radius-sm: 4px;
-  --radius: 8px;
-  --radius-panel: 12px;
+  --radius-panel: 0px;
+  --radius-sm: 2px;
+  --radius: 4px;
+  --radius-popup: 6px;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.053 264.5);
   --card: oklch(1 0 0);
   --card-foreground: var(--foreground);
   --popover: oklch(1 0 0);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.51 0.165 255.8);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--color-blue-600);
+  --primary-foreground: var(--color-white);
   --secondary: var(--color-gray-100);
   --secondary-foreground: var(--color-gray-700);
   --muted: var(--color-gray-50);
@@ -104,7 +108,7 @@
   --border: oklch(0.129 0.053 264.5 / 0.1);
   --input: var(--color-gray-300);
   --ring: var(--primary);
-  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-1: var(--color-blue-500);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
@@ -112,7 +116,7 @@
   --sidebar: var(--color-gray-50);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary-foreground: var(--primary-foreground);
   --sidebar-accent: var(--fill-active);
   --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border);
@@ -139,31 +143,31 @@ body {
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.55 0.2 258.8);
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: var(--color-blue-300);
+  --primary-foreground: var(--color-gray-900);
   --secondary: var(--color-gray-800);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.25 0.03 258.8);
-  --muted-foreground: oklch(0.65 0.08 258.8);
-  --accent: oklch(0.25 0.04 258.8);
+  --muted: oklch(0.25 0.03 264.5);
+  --muted-foreground: oklch(0.65 0.08 264.5);
+  --accent: oklch(0.25 0.04 264.5);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.55 0.18 258.8);
-  --chart-1: oklch(0.488 0.243 264.376);
+  --ring: var(--color-blue-400);
+  --chart-1: var(--color-blue-400);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.55 0.2 258.8);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.25 0.04 258.8);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.55 0.18 258.8);
+  --sidebar-ring: var(--ring);
   --destructive-foreground: var(--color-red-400);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-400);
@@ -199,6 +203,16 @@ body {
   }
 
   /* CodeMirror Autocomplete */
+  .cm-tooltip-autocomplete,
+  .cm-completionInfo,
+  .cm-signature-help {
+    border-radius: var(--radius-popup);
+  }
+
+  .cm-tooltip-autocomplete > ul {
+    border-radius: inherit;
+  }
+
   .cm-tooltip-autocomplete {
     min-width: 20rem;
     max-width: 32rem;
@@ -321,7 +335,6 @@ body {
     background-color: var(--popover);
     border-width: 1px;
     border-color: var(--border);
-    border-radius: var(--radius);
     box-shadow: var(--shadow-popup);
     font-family: var(--font-mono);
     font-size: 0.75rem;

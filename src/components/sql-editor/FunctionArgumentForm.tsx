@@ -16,7 +16,7 @@ const styles = stylex.create({
     paddingInline: '0.375rem',
     paddingBlock: '0.125rem',
     backgroundColor: 'var(--color-gray-100)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-sm)',
     color: 'var(--color-gray-600)',
   },
   text2: { color: 'var(--color-gray-400)' },

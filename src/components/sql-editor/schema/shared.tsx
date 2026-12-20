@@ -37,7 +37,7 @@ const styles = stylex.create({
   },
   surface: {
     backgroundColor: 'var(--color-gray-50)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     overflow: 'hidden',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',

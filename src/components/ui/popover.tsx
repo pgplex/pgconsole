@@ -22,7 +22,7 @@ const styles = stylex.create({
     height: "var(--popup-height,auto)",
     width: "var(--popup-width,auto)",
     transformOrigin: "var(--transform-origin)",
-    borderRadius: "var(--radius-panel)",
+    borderRadius: "var(--radius-popup)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",
@@ -35,7 +35,7 @@ const styles = stylex.create({
   popoverPopupTooltipStyle: {
     width: "fit-content",
     textWrap: "balance",
-    borderRadius: "var(--radius-panel)",
+    borderRadius: "var(--radius-popup)",
     fontSize: "0.75rem",
     lineHeight: "var(--line-height-xs)",
     boxShadow: "var(--shadow-popup)",

@@ -13,7 +13,7 @@ const styles = stylex.create({
     width: "16rem",
     transformOrigin: "var(--transform-origin)",
     textWrap: "balance",
-    borderRadius: "0",
+    borderRadius: "var(--radius-popup)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",

@@ -35,7 +35,7 @@ const styles = stylex.create({
   underlineIndicator: { zIndex: 10, backgroundColor: "var(--muted-foreground)" },
   pillIndicator: {
     zIndex: "calc(1 * -1)",
-    borderRadius: "var(--radius)",
+    borderRadius: "var(--radius-sm)",
     backgroundColor: "var(--background)",
     boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
   },
@@ -47,7 +47,7 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     whiteSpace: "nowrap",
-    borderRadius: "var(--radius)",
+    borderRadius: "var(--radius-sm)",
     borderWidth: "1px",
     borderColor: "transparent",
     fontWeight: 500,

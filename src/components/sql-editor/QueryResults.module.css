@@ -3,3 +3,10 @@
     opacity: 1;
   }
 }
+
+@container (width < 40rem) {
+  .stagedChanges {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

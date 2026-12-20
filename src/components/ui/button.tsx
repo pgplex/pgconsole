@@ -52,7 +52,6 @@ const styles = stylex.create({
   sizeIconXs: {
     width: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
     height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
-    borderRadius: "var(--radius-sm)",
   },
   sizeLg: {
     height: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" },
@@ -72,13 +71,12 @@ const styles = stylex.create({
   sizeXs: {
     height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
     gap: "0.25rem",
-    borderRadius: "var(--radius-sm)",
     paddingInline: "0.5rem",
     fontSize: { default: "0.875rem", "@media (width >= 40rem)": "0.75rem" },
     lineHeight: { default: "var(--line-height-sm)", "@media (width >= 40rem)": "var(--line-height-xs)" },
   },
   variantDefault: {
-    borderColor: "color-mix(in oklab, var(--color-gray-900) 20%, transparent)",
+    borderColor: "var(--action-pressed)",
     backgroundColor: {
       default: "var(--action)",
       "@media (hover: hover)": {
@@ -86,7 +84,7 @@ const styles = stylex.create({
         ":hover": "var(--action-hover)",
       },
     },
-    color: "var(--color-gray-900)",
+    color: "var(--action-foreground)",
   },
   variantDestructive: {
     borderColor: "var(--destructive)",

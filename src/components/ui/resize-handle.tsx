@@ -8,7 +8,7 @@ const styles = stylex.create({
     flexShrink: 0,
     backgroundColor: {
       default: 'var(--color-gray-200)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--action)' },
+      '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-300)' },
     },
   },
   // Keep the drag target wider than the visible divider.

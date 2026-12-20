@@ -162,7 +162,7 @@ const styles = stylex.create({
   childrenStrong: { fontWeight: 600, color: 'var(--color-gray-900)' },
   pre: {
     backgroundColor: 'var(--color-white)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     padding: '0.375rem',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
@@ -174,7 +174,7 @@ const styles = stylex.create({
   },
   childrenCode: {
     backgroundColor: 'var(--color-white)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-sm)',
     paddingInline: '0.25rem',
     paddingBlock: '0.125rem',
     fontSize: '0.75rem',
@@ -191,7 +191,7 @@ const styles = stylex.create({
     paddingInline: '0.375rem',
     paddingBlock: '0.125rem',
     backgroundColor: 'var(--color-gray-100)',
-    borderRadius: '9999px',
+    borderRadius: 'var(--radius-sm)',
   },
   text3: {
     maxWidth: '85%',
@@ -209,7 +209,7 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-sm)',
     color: 'var(--color-red-600)',
     backgroundColor: 'var(--color-red-50)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     padding: '0.5rem',
   },
   text4: {
@@ -226,7 +226,7 @@ const styles = stylex.create({
   contentBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-700)' },
   surface4: {
     position: 'relative',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     overflow: 'hidden',
@@ -240,7 +240,7 @@ const styles = stylex.create({
     gap: '0.25rem',
     backgroundColor: 'color-mix(in oklab, var(--color-white) 90%, transparent)',
     backdropFilter: 'blur(8px)',
-    borderRadius: 'var(--radius)',
+    borderRadius: 'var(--radius-popup)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     padding: '0.25rem',

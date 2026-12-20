@@ -94,7 +94,6 @@ const styles = stylex.create({
     backgroundColor: 'transparent',
     paddingInline: '0',
     color: 'inherit',
-    opacity: 0.75,
   },
   queryActions: { display: 'flex' },
   formatButton: { borderTopRightRadius: '0', borderBottomRightRadius: '0', borderRightWidth: '0' },

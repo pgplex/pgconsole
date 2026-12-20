@@ -37,15 +37,15 @@
 .diagram :global(.mono) { font-family: var(--font-mono); }
 .diagram polyline { stroke-width: 1.25; }
 .diagram rect[fill="var(--_node-fill)"] {
-  rx: 6px;
-  ry: 6px;
+  rx: var(--radius-panel);
+  ry: var(--radius-panel);
   filter: drop-shadow(0 2px 2px rgb(2 6 23 / 6%));
 }
 
 /* The outer rect and divider already draw the frame around the header. */
 .diagram rect[fill="var(--_group-hdr)"] {
   stroke: none;
-  clip-path: inset(0.5px 0.5px 0 round 5.5px 5.5px 0 0) fill-box;
+  clip-path: inset(0.5px 0.5px 0) fill-box;
 }
 
 .diagram:not(.preview) svg {

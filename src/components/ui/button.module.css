@@ -49,7 +49,7 @@
 }
 
 .variantDefault:is(:active, [data-pressed]) {
-  background-color: var(--action);
+  background-color: var(--action-pressed);
 }
 
 .variantDestructive:is(:active, [data-pressed]) {

@@ -16,7 +16,7 @@ const styles = stylex.create({
     paddingBlock: '0.375rem',
     backgroundColor: 'color-mix(in oklab, var(--color-gray-900) 90%, transparent)',
     color: 'var(--color-white)',
-    borderRadius: 'var(--radius-panel)',
+    borderRadius: 'var(--radius-popup)',
     boxShadow: 'var(--shadow-popup)',
     animation: 'slideIn 200ms ease',
   },
@@ -47,8 +47,9 @@ const styles = stylex.create({
     paddingBlock: '0.125rem',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
-    backgroundColor: 'var(--color-blue-500)',
-    borderRadius: '9999px',
+    backgroundColor: 'var(--action)',
+    color: 'var(--action-foreground)',
+    borderRadius: 'var(--radius-sm)',
   },
 })
 
