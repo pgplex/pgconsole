@@ -83,6 +83,8 @@ message ImportCsvResponse {
   string error = 3;
   bool cancelled = 4;
   bool uncertain = 5;
+  uint32 failed_row = 6; // One-based data row, or zero for errors outside row insertion
+  optional uint32 failed_source = 7; // Zero-based source column, when available
 }
 
 message CancelQueryRequest {

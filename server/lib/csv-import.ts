@@ -18,12 +18,12 @@ export function validImport(req: ImportCsvRequest) {
 // Never expose PostgreSQL detail, context or message text. They can contain
 // CSV values, other rows (e.g. a conflicting key), or trigger output.
 function failure(err: unknown, req: ImportCsvRequest, row: number) {
-  if (err instanceof CsvError) return err.message
+  if (err instanceof CsvError) return { error: err.message, failedRow: 0 }
   const pg = err as { code?: string; column_name?: string; where?: string }
   const param = pg.where?.match(/portal parameter \$(\d+)/)
-  const column = param ? req.mapping[Number(param[1]) - 1]?.column
-    : req.mapping.find(m => m.column === pg.column_name)?.column
-  const location = [row && `Data row ${row}`, column].filter(Boolean).join(' · ')
+  const field = param ? req.mapping[Number(param[1]) - 1]
+    : req.mapping.find(m => m.column === pg.column_name)
+  const location = [row && `Data row ${row}`, field?.column].filter(Boolean).join(' · ')
   const reasons: Record<string, string> = {
     '23505': 'A duplicate key violates a unique constraint.',
     '23502': 'A required value is missing.',
@@ -39,8 +39,8 @@ function failure(err: unknown, req: ImportCsvRequest, row: number) {
   }
   const reason = reasons[pg.code ?? ''] ?? (pg.code?.startsWith('22')
     ? 'The value is invalid for this column type.'
-    : 'Could not import the CSV. Check the destination and column mapping.')
-  return location ? `${location}. ${reason}` : reason
+    : 'Could not import the data. Check the destination and column mapping.')
+  return { error: location ? `${location}. ${reason}` : reason, failedRow: row, failedSource: field?.source }
 }
 
 export async function importCsv(req: ImportCsvRequest, details: ConnectionDetails, actor: string, signal: AbortSignal) {
@@ -52,7 +52,7 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
   let inserted = 0
   let writing = false
   let committing = false
-  let error = ''
+  let failureInfo: { error: string; failedRow: number; failedSource?: number } = { error: '', failedRow: 0 }
   let cancelled = false
   let uncertain = false
   try {
@@ -133,11 +133,12 @@ export async function importCsv(req: ImportCsvRequest, details: ConnectionDetail
       !err.code.startsWith('08') && err.code !== '40003'
     uncertain = committing && !rejected
     cancelled = signal.aborted && !committing
-    error = uncertain ? 'Could not confirm the import. Check the table before retrying.'
-      : cancelled ? 'Import cancelled.'
+    failureInfo = uncertain ? { error: 'Could not confirm the import. Check the table before retrying.', failedRow: 0 }
+      : cancelled ? { error: 'Import cancelled.', failedRow: 0 }
       : failure(err, req, writing && !committing ? inserted + 1 : 0)
   }
+  const { error } = failureInfo
   const rowCount = error ? 0 : inserted
   auditSQL(actor, req.connectionId, details.database, statement, !error, Date.now() - started, uncertain ? undefined : rowCount, error || undefined)
-  return { rowCount, error, cancelled, uncertain }
+  return { rowCount, ...failureInfo, cancelled, uncertain }
 }

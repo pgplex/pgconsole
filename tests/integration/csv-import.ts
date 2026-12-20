@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { PassThrough } from 'node:stream'
 import { setTimeout as delay } from 'node:timers/promises'
 import type { PromiseClient } from '@connectrpc/connect'
 import postgres from 'postgres'
@@ -8,6 +9,9 @@ import type { ImportCsvRequest } from '../../src/gen/query_pb'
 import { listAuditEvents } from '../../server/lib/audit'
 import { createToken } from '../../server/lib/auth'
 import { loadConfigFromString } from '../../server/lib/config'
+import { createExcelWriter } from '../../server/lib/excel-export'
+import { selectedCsv, selectSheets, sourceAddress } from '../../src/lib/excel-import'
+import { readWorkbook } from '../../src/lib/read-workbook'
 
 export async function checkCsvImports(
   query: PromiseClient<typeof QueryService>, dir: string, sql: (input: string) => void, config: (id: string, names: string[]) => string,
@@ -90,12 +94,32 @@ export async function checkCsvImports(
     assert(!JSON.stringify(audit()).includes('private'))
     assert.equal(audit().action, 'sql.execute')
 
+    // Import a split workbook through the same RPC as the browser. A failure
+    // on the second sheet must identify the original cell and undo both sheets.
+    const output = new PassThrough()
+    const chunks: Buffer[] = []
+    output.on('data', part => chunks.push(part))
+    const writer = createExcelWriter([{ name: 'amount', type: 25 }, { name: 'Order', type: 25 }], output, new AbortController().signal, 1)
+    await writer.add([Buffer.from('1'), Buffer.from('101')])
+    await writer.add([Buffer.from('bad-secret'), Buffer.from('102')])
+    await writer.finish()
+    output.end()
+    const book = await readWorkbook(new Uint8Array(Buffer.concat(chunks)))
+    const both = selectSheets(book, 0, true, true)
+    const failedSheet = await run({ csv: selectedCsv(both), rowCount: both.count })
+    assert.equal(failedSheet.rowCount, 0)
+    assert.equal(sourceAddress(both, failedSheet.failedRow, failedSheet.failedSource), 'Data 2!A2')
+    assert.equal((await db`SELECT * FROM "csv.orders" WHERE "Order" = 101`).length, 0)
+    assert(!JSON.stringify(audit()).includes('bad-secret'))
+
     const prefix = Array.from({ length: 40 }, (_, i) => '1,' + (100 + i)).join('\n') + '\n'
     for (const [last, reason] of [
       ['bad-secret,4', /amount.*invalid/], ['2,2', /duplicate/], ['-1,5', /policy/], ['1,', /Order.*required/],
     ] as const) {
       const failed = await run({ csv: prefix + last + '\n1,200', rowCount: 42 })
       assert.equal(failed.rowCount, 0)
+      assert.equal(failed.failedRow, 41)
+      if (last.startsWith('bad')) assert.equal(failed.failedSource, 0)
       assert.match(failed.error, /Data row 41/)
       assert.match(failed.error, reason)
       assert(!JSON.stringify(audit()).includes('bad-secret'))
