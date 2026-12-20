@@ -10,7 +10,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     gap: "1.5rem",
-    borderRadius: "0",
+    borderRadius: "var(--radius-panel)",
     borderWidth: "1px",
     backgroundColor: "var(--card)",
     backgroundClip: "padding-box",

@@ -13,7 +13,7 @@ interface SchemaSelectorProps {
 export function SchemaSelector({ value, onChange, schemas, disabled }: SchemaSelectorProps) {
   return (
     <Select value={value} onValueChange={(v) => v && onChange(v)} disabled={disabled}>
-      <SelectTrigger size="sm" {...stylex.props(styles.selectTrigger)}>
+      <SelectTrigger aria-label="Schema" size="sm" {...stylex.props(styles.selectTrigger)}>
         <SelectValue>{(val: string | null) => val ?? 'Select schema'}</SelectValue>
       </SelectTrigger>
       <SelectPopup>

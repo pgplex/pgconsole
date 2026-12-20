@@ -7,22 +7,12 @@ import { cn } from "@/lib/utils";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 const styles = stylex.create({
-  alertDialogBackdrop: {
-    position: "fixed",
-    inset: "0",
-    zIndex: 50,
-    backgroundColor: "color-mix(in oklab, var(--color-black) 32%, transparent)",
-    backdropFilter: "blur(8px)",
-    transitionProperty: "all",
-    transitionTimingFunction: "cubic-bezier(0, 0, 0.2, 1)",
-    transitionDuration: "200ms",
-  },
   alertDialogViewport: {
     position: "fixed",
     inset: "0",
     zIndex: 50,
     display: "grid",
-    gridTemplateRows: { default: "1fr auto", "@media (width >= 40rem)": "1fr auto 3fr" },
+    gridTemplateRows: { default: "1fr auto", "@media (width >= 40rem)": "1fr auto 1fr" },
     justifyItems: "center",
     paddingTop: "1.5rem",
     padding: { default: null, "@media (width >= 40rem)": "1rem" },
@@ -34,7 +24,7 @@ const styles = stylex.create({
     },
     maxWidth: { default: null, "@media (width >= 40rem)": "32rem" },
     scale: { default: null, "@media (width >= 40rem)": "calc(1 - 0.1 * var(--nested-dialogs))" },
-    borderRadius: { default: null, "@media (width >= 40rem)": "0" },
+    borderRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
     borderWidth: { default: null, "@media (width >= 40rem)": "1px" },
     position: "relative",
     gridRowStart: 2,
@@ -50,9 +40,9 @@ const styles = stylex.create({
       default: "calc(1 - 0.1 * var(--nested-dialogs))",
       "@media (width < 40rem)": "calc(1 - min(var(--nested-dialogs), 1))",
     },
-    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    boxShadow: "var(--shadow-popup)",
     transitionProperty: "scale,opacity,translate",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "200ms",
     willChange: "transform",
   },
@@ -70,8 +60,8 @@ const styles = stylex.create({
     gap: "0.5rem",
     paddingInline: "1.5rem",
     justifyContent: { default: null, "@media (width >= 40rem)": "flex-end" },
-    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "0" },
-    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "0" },
+    borderBottomRightRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
+    borderBottomLeftRadius: { default: null, "@media (width >= 40rem)": "var(--radius-panel)" },
   },
 });
 
@@ -86,7 +76,7 @@ function AlertDialogTrigger(props: AlertDialogPrimitive.Trigger.Props) {
 function AlertDialogBackdrop({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
   return (
     <AlertDialogPrimitive.Backdrop
-      className={cn(styles.alertDialogBackdrop, selectors.alertDialogBackdrop, className)}
+      className={cn(shared.dialogBackdrop, selectors.alertDialogBackdrop, className)}
       data-slot="alert-dialog-backdrop"
       {...props}
     />

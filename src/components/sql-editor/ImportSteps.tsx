@@ -12,6 +12,7 @@ import { Button } from '../ui/button'
 
 const styles = stylex.create({
   selectControl: {
+    borderRadius: 'var(--radius)',
     height: { default: '2.75rem', '@media (width >= 40rem)': '2rem' },
     minWidth: '0',
     maxWidth: '100%',
@@ -42,13 +43,14 @@ const styles = stylex.create({
     color: 'var(--muted-foreground)',
   },
   jsonViewer: {
+    borderRadius: 'var(--radius)',
     maxHeight: '16rem',
     overflow: 'auto',
     borderWidth: '1px',
     backgroundColor: 'color-mix(in oklab, var(--muted) 30%, transparent)',
     padding: '0.75rem',
   },
-  scrollRegion: { overflow: 'auto', borderWidth: '1px' },
+  scrollRegion: { borderRadius: 'var(--radius)', overflow: 'auto', borderWidth: '1px' },
   table: {
     width: '100%',
     textAlign: 'left',
@@ -61,6 +63,7 @@ const styles = stylex.create({
   td: { width: '2.25rem', textAlign: 'right', color: 'var(--muted-foreground)' },
   savedFormulaResultText: { marginLeft: '0.5rem', color: 'var(--primary)' },
   alertBlock: {
+    borderRadius: 'var(--radius)',
     marginBlock: '0.75rem',
     display: 'flex',
     gap: '0.5rem',
@@ -83,6 +86,7 @@ const styles = stylex.create({
   },
   worksheetSelect: { maxWidth: { default: '100%', '@media (width >= 40rem)': '15rem' } },
   dropZone: {
+    borderRadius: 'var(--radius)',
     display: 'flex',
     alignItems: 'center',
     gap: '0.75rem',

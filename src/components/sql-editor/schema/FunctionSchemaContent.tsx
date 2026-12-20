@@ -15,17 +15,15 @@ import { Tooltip, TooltipTrigger, TooltipPopup } from '../../ui/tooltip'
 import { FunctionArgumentList } from '../FunctionArgumentForm'
 import { EditDefinitionModal } from '../EditDefinitionModal'
 import { parseFunctionArguments } from '@/lib/sql/parse-function-args'
-import { InfoItem, getKindLabel, SQLDefinition } from './shared'
+import { InfoItem, SchemaHeader, SQLDefinition } from './shared'
 import { aiClient } from '@/lib/connect-client'
 import type { ObjectType } from '../ObjectTree'
 
 const styles = stylex.create({
-  scrollArea: { height: '100%' },
-  content: { padding: '1rem' },
+  scrollArea: { height: '100%', containerType: 'inline-size' },
+  content: { padding: 'clamp(1rem, 3cqi, 1.5rem)' },
   hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
-  wideField: { padding: '1rem' },
-  row: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' },
-  nameH1: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  wideField: { padding: 'clamp(1rem, 3cqi, 1.5rem)' },
   argumentsH2: {
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
@@ -54,7 +52,7 @@ const styles = stylex.create({
       '@media (hover: hover)': { default: null, ':hover': 'underline' },
     },
   },
-  row4: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' },
+  row4: { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' },
   compactRow: { display: 'flex', alignItems: 'center', gap: '0.25rem' },
   definitionH2: {
     fontSize: '0.875rem',
@@ -148,11 +146,7 @@ export function FunctionSchemaContent({
   return (
     <ScrollArea xstyle={styles.scrollArea}>
       <div className={cn(styles.wideField, selectors.wideField)}>
-        <div {...stylex.props(styles.row)}>
-          <h1 {...stylex.props(styles.nameH1)}>{name}</h1>
-          <Badge variant="secondary">{schema}</Badge>
-          <Badge variant="muted">{getKindLabel(objectType)}</Badge>
-        </div>
+        <SchemaHeader name={name} schema={schema} kind={objectType} />
 
         {functionInfo && (
           <section {...stylex.props(shared.schemaDetails)}>

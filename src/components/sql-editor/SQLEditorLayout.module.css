@@ -1,6 +1,0 @@
-@container (width < 200px) {
-  .sidebarFooter {
-    gap: 0.25rem;
-    padding-inline: 0.25rem;
-  }
-}

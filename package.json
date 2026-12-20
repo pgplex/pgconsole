@@ -58,6 +58,8 @@
     "@connectrpc/connect-web": "^1.7.0",
     "@electric-sql/pglite": "^0.3.15",
     "@electric-sql/pglite-socket": "^0.0.20",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@libpg-query/parser": "~17.7.0",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@pierre/diffs": "^1.0.8",

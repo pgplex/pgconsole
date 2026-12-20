@@ -2,9 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import selectors from './AuditLog.module.css'
 import { cn } from '@/lib/utils'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { buildEditorUrl } from '@/lib/url'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Download, History } from 'lucide-react'
+import { Download, History } from 'lucide-react'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -26,8 +24,8 @@ const styles = stylex.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: '0.75rem',
-    borderRadius: '0',
-    borderStyle: 'dashed',
+    borderRadius: 'var(--radius-panel)',
+    backgroundColor: 'var(--sidebar)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-300)',
     paddingBlock: '4rem',
@@ -39,12 +37,12 @@ const styles = stylex.create({
     display: 'grid',
     gap: '0.75rem',
     gridTemplateColumns: {
-      default: null,
-      '@media (width >= 48rem)': 'minmax(220px,1fr) 160px 140px 140px 140px 140px',
+      default: 'repeat(auto-fit, minmax(min(9rem, 100%), 1fr))',
+      '@media (width >= 68rem)': 'minmax(220px,1fr) 160px 140px 140px 140px 140px',
     },
   },
   showingP: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
-  tableContainer: { borderRadius: '0', borderWidth: '1px', borderColor: 'var(--color-gray-200)' },
+  tableContainer: { overflow: 'hidden', borderRadius: 'var(--radius-panel)', borderWidth: '1px', borderColor: 'var(--color-gray-200)' },
   subtleText: { color: 'var(--color-gray-600)' },
   tableCell: { maxWidth: '36rem' },
   code: {
@@ -72,11 +70,9 @@ const styles = stylex.create({
     color: 'var(--color-gray-900)',
     overflow: 'auto',
   },
-  page: { padding: '2rem' },
-  button: { marginLeft: '-0.5rem', marginBottom: '1rem' },
-  auditLogH1: { fontSize: '1.875rem', lineHeight: 1.2, fontWeight: 700, marginBottom: '2rem' },
-  row2: { marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-  connectionFilter: { maxWidth: '20rem', marginBottom: '2rem' },
+  page: { padding: 'clamp(1rem, 3vw, 2rem)', maxWidth: '90rem', marginInline: 'auto' },
+  auditLogH1: { fontSize: 'var(--text-title)', letterSpacing: '-0.02em', fontWeight: 600 },
+  row2: { flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
 })
 
 interface AuditLogProps {
@@ -263,7 +259,7 @@ function AuditFilterBar({
             onValueChange={(action) => onFiltersChange({ ...filters, action: action ?? 'all' })}
           >
             <SelectTrigger id={actionId}>
-              <SelectValue />
+              <SelectValue>{value => value === 'all' ? 'All actions' : value}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All actions</SelectItem>
@@ -280,7 +276,7 @@ function AuditFilterBar({
             onValueChange={(source) => onFiltersChange({ ...filters, source: source ?? 'all' })}
           >
             <SelectTrigger id={sourceId}>
-              <SelectValue />
+              <SelectValue>{value => value === 'all' ? 'All sources' : value}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All sources</SelectItem>
@@ -297,7 +293,7 @@ function AuditFilterBar({
             onValueChange={(status) => onFiltersChange({ ...filters, status: status ?? 'all' })}
           >
             <SelectTrigger id={statusId}>
-              <SelectValue />
+              <SelectValue>{value => value === 'all' ? 'All statuses' : value}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All statuses</SelectItem>
@@ -464,8 +460,6 @@ function EntriesPanel({
 }
 
 export default function AuditLog({ connectionId }: AuditLogProps) {
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
   const isOwner = useOwner()
   const { data: connections, isLoading, error } = useConnections()
   const { hasAdmin } = useConnectionPermissions(connectionId)
@@ -547,22 +541,9 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
   return (
     <div {...stylex.props(styles.scrollRegion)}>
       <div {...stylex.props(styles.page)}>
-        <Button
-          variant="ghost"
-          onClick={() => navigate(buildEditorUrl({ connectionId, database: searchParams.get('database') ?? undefined }))}
-          xstyle={styles.button}
-        >
-          <ArrowLeft />
-          Back to editor
-        </Button>
-        <h1 {...stylex.props(styles.auditLogH1)}>Audit Log</h1>
-
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as AuditScope)}>
           <div {...stylex.props(styles.row2)}>
-            <TabsList>
-              <TabsTrigger value="connection">Connection</TabsTrigger>
-              {isOwner && <TabsTrigger value="system">System</TabsTrigger>}
-            </TabsList>
+            <h1 {...stylex.props(styles.auditLogH1)}>Audit log</h1>
             <Button
               onClick={() => exportAuditEntries(activeFiltered, activeTab)}
               disabled={activeFiltered.length === 0}
@@ -572,28 +553,13 @@ export default function AuditLog({ connectionId }: AuditLogProps) {
             </Button>
           </div>
 
+          {isOwner && (
+            <TabsList variant="underline" aria-label="Audit scope">
+              <TabsTrigger value="connection">Connection</TabsTrigger>
+              <TabsTrigger value="system">System</TabsTrigger>
+            </TabsList>
+          )}
           <TabsContent value="connection">
-            {/* Connection selector stays outside the admin gate so a user without admin on the
-                current connection can still switch to one where they do have access. */}
-            <div className={cn(styles.connectionFilter, selectors.connectionFilter)}>
-              <Label htmlFor="audit-connection">Connection</Label>
-              <Select
-                value={connectionId}
-                onValueChange={(id) => id && navigate(`/audit-log?connectionId=${encodeURIComponent(id)}`)}
-              >
-                <SelectTrigger id="audit-connection">
-                  <SelectValue placeholder="Select connection" />
-                </SelectTrigger>
-                <SelectContent>
-                  {connections?.map((conn) => (
-                    <SelectItem key={conn.id} value={conn.id}>
-                      {conn.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
             {connectionContent}
           </TabsContent>
 

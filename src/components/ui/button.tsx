@@ -16,15 +16,14 @@ const styles = stylex.create({
     justifyContent: "center",
     gap: "0.5rem",
     whiteSpace: "nowrap",
-    borderRadius: "0",
+    borderRadius: "var(--radius)",
     borderWidth: "1px",
-    fontWeight: 500,
+    fontWeight: 550,
     fontSize: { default: "1rem", "@media (width >= 40rem)": "0.875rem" },
     lineHeight: { default: 1.5, "@media (width >= 40rem)": "var(--line-height-sm)" },
     outlineStyle: "none",
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionProperty: "transform",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
     boxShadow: { default: null, ":focus-visible": "0 0 0 1px var(--background), 0 0 0 3px var(--ring)" },
     pointerEvents: { default: null, ":disabled": "none" },
@@ -53,7 +52,7 @@ const styles = stylex.create({
   sizeIconXs: {
     width: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
     height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
-    borderRadius: "0",
+    borderRadius: "var(--radius-sm)",
   },
   sizeLg: {
     height: { default: "2.5rem", "@media (width >= 40rem)": "2.25rem" },
@@ -73,21 +72,21 @@ const styles = stylex.create({
   sizeXs: {
     height: { default: "1.75rem", "@media (width >= 40rem)": "1.5rem" },
     gap: "0.25rem",
-    borderRadius: "0",
+    borderRadius: "var(--radius-sm)",
     paddingInline: "0.5rem",
     fontSize: { default: "0.875rem", "@media (width >= 40rem)": "0.75rem" },
     lineHeight: { default: "var(--line-height-sm)", "@media (width >= 40rem)": "var(--line-height-xs)" },
   },
   variantDefault: {
-    borderColor: "var(--primary)",
+    borderColor: "transparent",
     backgroundColor: {
-      default: "var(--primary)",
+      default: "var(--action)",
       "@media (hover: hover)": {
         default: null,
-        ":hover": "color-mix(in oklab, var(--primary) 90%, transparent)",
+        ":hover": "var(--action-hover)",
       },
     },
-    color: "var(--primary-foreground)",
+    color: "var(--color-gray-900)",
   },
   variantDestructive: {
     borderColor: "var(--destructive)",
@@ -120,7 +119,11 @@ const styles = stylex.create({
       "@media (hover: hover)": { default: null, ":hover": "underline" },
     },
   },
-  variantOutline: { borderColor: "var(--border)", backgroundColor: "var(--background)" },
+  variantOutline: {
+    borderColor: "var(--input)",
+    backgroundColor: "var(--background)",
+    boxShadow: { default: "0 1px 2px rgb(2 6 23 / 5%)", ":focus-visible": "0 0 0 2px var(--ring)" },
+  },
   variantSecondary: {
     borderColor: "transparent",
     backgroundColor: {

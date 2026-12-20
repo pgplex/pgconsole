@@ -16,16 +16,16 @@ const styles = stylex.create({
     position: 'relative',
     width: '100%',
     maxWidth: '42rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
   },
   row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
   columnNameTitle: { fontSize: '1rem', lineHeight: 1.5, fontWeight: 500 },
   copyToClipboardButton: {
     padding: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: 'var(--color-gray-400)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-600)' },
@@ -46,7 +46,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-gray-50)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     height: '60vh',
     overflow: 'auto',
   },
@@ -68,7 +68,7 @@ const editorTheme = EditorView.theme({
   },
   '.cm-content': {
     padding: '12px',
-    fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+    fontFamily: 'var(--font-mono)',
   },
   '.cm-line': {
     padding: '0',

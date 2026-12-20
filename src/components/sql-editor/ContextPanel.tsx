@@ -3,7 +3,7 @@ import selectors from './ContextPanel.module.css'
 import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
-import { Expand, KeyRound, Table2 } from 'lucide-react'
+import { Expand, KeyRound, Table2, Hash, Type, CalendarClock, Braces, ToggleLeft } from 'lucide-react'
 import { useColumns, useFunctionInfo } from '../../hooks/useQuery'
 import { ScrollArea } from '../ui/scroll-area'
 import { Badge } from '../ui/badge'
@@ -19,8 +19,9 @@ import type { ColumnInfo } from '@/gen/query_pb'
 
 const styles = stylex.create({
   childrenBlock: {
-    height: '2.5rem',
-    paddingInline: '0.75rem',
+    height: '3.25rem',
+    flexShrink: 0,
+    paddingInline: '1rem',
     display: 'flex',
     alignItems: 'center',
     borderBottomWidth: '1px',
@@ -81,7 +82,7 @@ const styles = stylex.create({
   },
   row3: { display: 'flex', alignItems: 'center', gap: '0.375rem', width: '100%' },
   nameButton: {
-    fontWeight: 500,
+    fontWeight: 600,
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
     overflow: 'hidden',
@@ -93,14 +94,14 @@ const styles = stylex.create({
     },
   },
   caption: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
-  section: { paddingBlock: '0.25rem' },
+  section: { padding: '0.5rem' },
   tooltipTrigger: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingInline: '0.5rem',
-    paddingBlock: '0.125rem',
-    borderRadius: '0',
+    paddingBlock: '0.4375rem',
+    borderRadius: 'var(--radius)',
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
     width: '100%',
@@ -116,10 +117,16 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
     display: 'flex',
     alignItems: 'center',
-    gap: '0.25rem',
+    gap: '0.5rem',
   },
-  keyRound: { width: '0.75rem', height: '0.75rem', color: 'var(--color-amber-500)', flexShrink: 0 },
+  columnIcon: { flexShrink: 0, color: 'var(--muted-foreground)' },
+  keyRound: { width: '0.875rem', height: '0.875rem', color: 'var(--color-amber-600)', flexShrink: 0 },
   typeText: {
+    fontFamily: 'var(--font-mono)',
+    maxWidth: '48%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
     color: 'var(--color-gray-500)',
@@ -149,6 +156,15 @@ function LoadingState({ message }: { message: string }) {
 
 function EmptyState({ message }: { message: string }) {
   return <div {...stylex.props(styles.messageBlock)}>{message}</div>
+}
+
+function ColumnIcon({ col }: { col: ColumnInfo }) {
+  if (col.isPrimaryKey) return <KeyRound aria-label="Primary key" {...stylex.props(styles.keyRound)} />
+  const Icon = /json|\[\]/.test(col.type) ? Braces
+    : /^(date|time|interval)/.test(col.type) ? CalendarClock
+    : /^(int|float|numeric|decimal|serial|bigint|smallint)/.test(col.type) ? Hash
+    : col.type.startsWith('bool') ? ToggleLeft : Type
+  return <Icon size={14} aria-hidden="true" {...stylex.props(styles.columnIcon)} />
 }
 
 function ColumnTooltipContent({ col }: { col: ColumnInfo }) {
@@ -298,12 +314,12 @@ export function ContextPanel({ target, selectedObject, onViewSchema }: ContextPa
                     {...stylex.props(styles.tooltipTrigger)}
                   >
                     <span {...stylex.props(styles.label)}>
-                      {col.isPrimaryKey && <KeyRound {...stylex.props(styles.keyRound)} />}
+                      <ColumnIcon col={col} />
                       {col.name}
                     </span>
                     <span {...stylex.props(styles.typeText)}>
                       {col.type}
-                      {!col.nullable && <span {...stylex.props(styles.error)}>*</span>}
+                      {!col.nullable && <span aria-label="Not nullable" {...stylex.props(styles.error)}>*</span>}
                     </span>
                   </TooltipTrigger>
                   <TooltipPopup side="left" sideOffset={8}>

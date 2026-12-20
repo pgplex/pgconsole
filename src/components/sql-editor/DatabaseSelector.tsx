@@ -12,7 +12,7 @@ const styles = stylex.create({
     width: '100%',
     alignItems: 'center',
     gap: '0.5rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     borderWidth: '1px',
     backgroundColor: {
       default: 'var(--background)',

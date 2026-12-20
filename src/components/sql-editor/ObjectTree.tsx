@@ -9,7 +9,6 @@ import { TableActionsContext } from './table-actions'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '../ui/collapsible'
 import { ScrollArea } from '../ui/scroll-area'
 import { ChevronRight as ChevronRightIcon } from 'lucide-react'
-import { Badge } from '../ui/badge'
 import type { SelectedObject } from './SQLEditorLayout'
 
 const styles = stylex.create({
@@ -22,36 +21,34 @@ const styles = stylex.create({
     width: '100%',
     paddingInline: '0.5rem',
     paddingBlock: '0.25rem',
-    fontSize: '0.75rem',
-    lineHeight: 'var(--line-height-xs)',
+    fontSize: 'var(--text-caption)',
+    lineHeight: '1.25rem',
     fontWeight: 600,
     color: {
-      default: 'var(--color-gray-500)',
+      default: 'var(--color-gray-600)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
     },
-    textTransform: 'uppercase',
-    letterSpacing: '0.025em',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     overflow: 'hidden',
   },
   chevronRight: {
     width: '0.75rem',
     height: '0.75rem',
     flexShrink: 0,
-    transitionProperty: 'transform, translate, scale, rotate',
-    transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
+    transitionProperty: 'rotate',
+    transitionTimingFunction: 'var(--ease-out)',
     transitionDuration: '150ms',
   },
   expanded: { rotate: '90deg' },
   icon14Fixed: { width: '0.875rem', height: '0.875rem', flexShrink: 0 },
   truncated: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  lengthBadge: { borderRadius: '9999px', flexShrink: 0, fontSize: '10px', textTransform: 'lowercase' },
+  count: { marginLeft: 'auto', color: 'var(--muted-foreground)', fontSize: '0.75rem', fontWeight: 500, fontVariantNumeric: 'tabular-nums' },
   objects: {
-    marginLeft: '1.25rem',
+    marginLeft: '0.875rem',
     marginTop: '0.125rem',
     borderLeftWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    paddingLeft: '0.25rem',
+    paddingLeft: '0.5rem',
   },
   objectRow: {
     display: 'flex',
@@ -60,23 +57,24 @@ const styles = stylex.create({
     width: '100%',
     paddingInline: '0.5rem',
     paddingBlock: '0.125rem',
-    fontSize: '13px',
+    fontSize: '0.875rem',
+    minHeight: '1.875rem',
     color: 'var(--color-gray-700)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     cursor: 'pointer',
   },
-  selected: { backgroundColor: 'var(--color-blue-100)', color: 'var(--color-blue-900)' },
+  selected: { backgroundColor: 'var(--sidebar-accent)', color: 'var(--foreground)', fontWeight: 550 },
   unselected: {
     backgroundColor: {
       default: null,
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
+      '@media (hover: hover)': { default: null, ':hover': 'var(--accent)' },
     },
   },
-  label: { flex: '1 1 0%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  label: { textAlign: 'left', alignSelf: 'stretch', flex: '1 1 0%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   schemaInfo: {
     opacity: { default: 0, ':focus-visible': 1, '@media (any-pointer: coarse)': 1 },
     padding: '0.125rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: 'var(--color-gray-500)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-700)' },
@@ -94,10 +92,10 @@ const styles = stylex.create({
   menuPositioner: { position: 'fixed', zIndex: 50 },
   surface: {
     minWidth: '8rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--popover)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
     padding: '0.25rem',
   },
   menuItem: {
@@ -108,7 +106,7 @@ const styles = stylex.create({
     userSelect: 'none',
     alignItems: 'center',
     gap: '0.5rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     paddingInline: '0.5rem',
     paddingBlock: '0.25rem',
     fontSize: '0.875rem',
@@ -149,14 +147,15 @@ const styles = stylex.create({
     top: '0',
     marginLeft: '0',
     minWidth: '6rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--popover)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
     padding: '0.25rem',
   },
   backdrop: { position: 'fixed', inset: '0', zIndex: 'calc(10 * -1)' },
   fill: { flex: '1 1 0%' },
+  noMatches: { color: 'var(--muted-foreground)', padding: '1rem', fontSize: '0.875rem', textAlign: 'center' },
   tree: { paddingBlock: '0.25rem', paddingInline: '0.5rem' },
 })
 
@@ -219,7 +218,7 @@ function ObjectSection({ title, icon: Icon, objects, searchQuery, selectedObject
         />
         <Icon {...stylex.props(styles.icon14Fixed)} />
         <span {...stylex.props(styles.truncated)}>{title}</span>
-        <Badge variant="secondary" size="sm" xstyle={styles.lengthBadge}>{filteredObjects.length}</Badge>
+        <span {...stylex.props(styles.count)}>{filteredObjects.length}</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div {...stylex.props(styles.objects)}>
@@ -314,7 +313,9 @@ function ObjectItem({
           setContextMenu({ x: e.clientX, y: Math.max(0, Math.min(e.clientY, window.innerHeight - 180)) })
         }}
       >
-        <span {...stylex.props(styles.label)}>{highlightMatch(objectName, searchQuery)}</span>
+        <button type="button" title={objectName} aria-current={isSelected || undefined} {...stylex.props(styles.label)}>
+          {highlightMatch(objectName, searchQuery)}
+        </button>
         <button
           type="button"
           className={cn(styles.schemaInfo, selectors.schemaInfo)}
@@ -480,9 +481,12 @@ export function ObjectTree(props: ObjectTreeProps) {
   return (
     <ScrollArea xstyle={styles.fill}>
       <div {...stylex.props(styles.tree)}>
+        {searchQuery && ![tables, views, materializedViews, functions, procedures].some(group =>
+          group.some(obj => obj.name.toLowerCase().includes(searchQuery.toLowerCase()))
+        ) && <p role="status" {...stylex.props(styles.noMatches)}>No matching objects</p>}
         <ObjectSection title="Tables" icon={Grid3x3} objects={tables} objectType="table" {...shared} />
         <ObjectSection title="Views" icon={Eye} objects={views} objectType="view" {...shared} />
-        <ObjectSection title="Materialized" icon={Layers} objects={materializedViews} objectType="materialized_view" {...shared} />
+        <ObjectSection title="Materialized views" icon={Layers} objects={materializedViews} objectType="materialized_view" {...shared} />
         <ObjectSection title="Functions" icon={FunctionSquare} objects={functions} objectType="function" {...shared} />
         <ObjectSection title="Procedures" icon={Code} objects={procedures} objectType="procedure" {...shared} />
       </div>

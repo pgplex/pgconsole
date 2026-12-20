@@ -10,7 +10,11 @@
   padding-inline: 0.25rem;
 }
 .underlineList[data-orientation="horizontal"] {
+  justify-content: flex-start;
+  overflow-x: auto;
   padding-block: 0.25rem;
+  box-shadow: inset 0 -1px var(--border);
+  scrollbar-width: thin;
 }
 @media (hover: hover) {
   :is(.underlineList > *)[data-slot="tabs-trigger"]:hover {
@@ -24,7 +28,7 @@
 }
 .underlineIndicator[data-orientation="horizontal"] {
   height: 0.125rem;
-  translate: var(--active-tab-left) 1px;
+  translate: var(--active-tab-left) 0;
 }
 
 .pillIndicator:is(:global(.dark) *) {

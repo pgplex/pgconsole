@@ -18,14 +18,11 @@
   }
 }
 
-@container (width < 360px) {
+@container (width < 480px) {
   .openSQLFileButton {
     width: 2rem;
     padding-inline: 0;
   }
-}
-
-@container (width < 360px) {
   .openLabel {
     display: none;
   }

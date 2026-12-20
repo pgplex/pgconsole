@@ -3,42 +3,28 @@ import { shared } from '@/components/ui/shared-styles'
 import selectors from './TableSchemaContent.module.css'
 import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
-import { Download, Upload } from 'lucide-react'
+import { Dialog, DialogHeader, DialogPopup, DialogTitle, DialogTrigger } from '../../ui/dialog'
+import { Download, Expand, SquareTerminal, Upload } from 'lucide-react'
 import { TableActionsContext } from '../table-actions'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { renderMermaid } from 'beautiful-mermaid'
 import { useColumns, useConstraints, useGrants, useIndexes, usePolicies, useTableInfo, useTriggers } from '../../../hooks/useQuery'
-import { Badge } from '../../ui/badge'
 import { Button } from '../../ui/button'
 import { ScrollArea } from '../../ui/scroll-area'
 import { Tabs, TabsList, TabsTab, TabsPanel } from '../../ui/tabs'
-import { InfoItem, formatBytes, formatRowCount, getKindLabel, ColumnsTable, IndexesTable, ConstraintsTable, TriggersTable, PoliciesTable, GrantsTable } from './shared'
+import { InfoItem, formatBytes, formatRowCount, SchemaHeader, ColumnsTable, IndexesTable, ConstraintsTable, TriggersTable, PoliciesTable, GrantsTable } from './shared'
 import { generateObjectSelect } from '@/lib/sql/generate'
 
 const styles = stylex.create({
-  scrollArea: { height: '100%' },
-  content: { padding: '1rem' },
-  row: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' },
-  tableH1: { wordBreak: 'break-all', fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
+  scrollArea: { height: '100%', containerType: 'inline-size' },
+  content: { padding: 'clamp(1rem, 3cqi, 1.5rem)' },
   hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
-  wideField: { gridColumn: { default: 'span 2 / span 2', '@media (width >= 48rem)': 'span 4 / span 4' } },
+  wideField: { gridColumn: '1 / -1' },
   secondaryText: { color: 'var(--color-gray-500)' },
-  entityDiagramH3: {
-    fontSize: '0.875rem',
-    lineHeight: 'var(--line-height-sm)',
-    fontWeight: 600,
-    color: 'var(--foreground)',
-    marginBottom: '0.5rem',
-  },
-  details: {
-    borderWidth: '1px',
-    borderRadius: '0',
-    padding: '1rem',
-    display: 'flex',
-    justifyContent: 'center',
-  },
-  fill: { flex: '1 1 0%' },
-  tabsPanel: { paddingTop: '1rem' },
+  diagramHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' },
+  diagramTitle: { fontSize: 'var(--text-ui)', fontWeight: 600 },
+  expanded: { maxWidth: '80rem', overflow: 'hidden' },
+  tabsPanel: { paddingTop: '0.25rem' },
 })
 
 interface TableSchemaContentProps {
@@ -149,11 +135,11 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
   useEffect(() => {
     if (!erDiagram) return
     let cancelled = false
-    const style = getComputedStyle(document.documentElement)
-    const fg = style.getPropertyValue('--foreground').trim()
-    const muted = style.getPropertyValue('--muted-foreground').trim()
-    renderMermaid(erDiagram, { transparent: true, fg, muted })
-      .then((svg) => { if (!cancelled) setErSvg(svg) })
+    renderMermaid(erDiagram, { transparent: true })
+      .then((svg) => {
+        // The embedded stylesheet imports remote fonts and targets every SVG on the page.
+        if (!cancelled) setErSvg(svg.replace(/<style>[\s\S]*?<\/style>/, ''))
+      })
       .catch(() => { if (!cancelled) setErSvg(null) })
     return () => { cancelled = true }
   }, [erDiagram])
@@ -163,24 +149,33 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
   return (
     <ScrollArea xstyle={styles.scrollArea}>
       <div className={cn(styles.content, selectors.content)}>
-        <div {...stylex.props(styles.row)}>
-          <h1 {...stylex.props(styles.tableH1)}>{table}</h1>
-          <Badge variant="secondary">{schema}</Badge>
-          <Badge variant="muted">{getKindLabel(kind)}</Badge>
-          <Button variant="outline" size="xs" onClick={handleNewQuery}>
-            New Query
-          </Button>
+        <SchemaHeader name={table} schema={schema} kind={kind}>
           {openImport && (kind === 'table' || kind === 'partitioned_table') && (
-            <Button variant="outline" size="xs" onClick={event => openImport(schema, table, event.currentTarget)}>
-              <Upload /> Import data…
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Import data"
+              title="Import data"
+              onClick={event => openImport(schema, table, event.currentTarget)}
+            >
+              <Upload /> <span className={selectors.actionLabel}>Import data</span>
             </Button>
           )}
           {openExport && (kind === 'table' || kind === 'partitioned_table') && (
-            <Button variant="outline" size="xs" onClick={event => openExport(schema, table, event.currentTarget)}>
-              <Download /> Export data…
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label="Export data"
+              title="Export data"
+              onClick={event => openExport(schema, table, event.currentTarget)}
+            >
+              <Download /> <span className={selectors.actionLabel}>Export data</span>
             </Button>
           )}
-        </div>
+          <Button size="sm" onClick={handleNewQuery}>
+            <SquareTerminal /> New query
+          </Button>
+        </SchemaHeader>
 
         <section>
           {tableInfoLoading ? (
@@ -189,9 +184,9 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
             <div {...stylex.props(shared.schemaDetails)}>
               <InfoItem label="Owner" value={tableInfo.owner} />
               <InfoItem label="Rows (est.)" value={formatRowCount(tableInfo.rowCount)} />
-              <InfoItem label="Total Size" value={formatBytes(tableInfo.totalSize)} />
-              <InfoItem label="Table Size" value={formatBytes(tableInfo.tableSize)} />
-              <InfoItem label="Index Size" value={formatBytes(tableInfo.indexSize)} />
+              <InfoItem label="Total size" value={formatBytes(tableInfo.totalSize)} />
+              <InfoItem label="Table size" value={formatBytes(tableInfo.tableSize)} />
+              <InfoItem label="Index size" value={formatBytes(tableInfo.indexSize)} />
               <InfoItem label="Encoding" value={tableInfo.encoding} />
               <InfoItem label="Collation" value={tableInfo.collation} />
               {tableInfo.comment && (
@@ -206,15 +201,28 @@ export function TableSchemaContent({ target, schema, table, onNewQuery }: TableS
 
         {erDiagram && erSvg && (
           <section>
-            <h3 {...stylex.props(styles.entityDiagramH3)}>Entity Diagram</h3>
+            <div {...stylex.props(styles.diagramHeader)}>
+              <h2 {...stylex.props(styles.diagramTitle)}>Entity diagram</h2>
+              <Dialog>
+                <DialogTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Expand diagram" />}>
+                  <Expand />
+                </DialogTrigger>
+                <DialogPopup xstyle={styles.expanded} bottomStickOnMobile={false}>
+                  <DialogHeader><DialogTitle>{schema}.{table}</DialogTitle></DialogHeader>
+                  <div className={selectors.diagram} dangerouslySetInnerHTML={{ __html: erSvg }} />
+                </DialogPopup>
+              </Dialog>
+            </div>
             <div
-              className={cn(styles.details, selectors.details)}
+              role="img"
+              aria-label={`Relationships for ${schema}.${table}`}
+              className={cn(selectors.diagram, selectors.preview)}
               dangerouslySetInnerHTML={{ __html: erSvg }}
             />
           </section>
         )}
 
-        <Tabs defaultValue="columns" xstyle={styles.fill} onValueChange={(value) => handleTabChange(value as TabValue)}>
+        <Tabs defaultValue="columns" onValueChange={(value) => handleTabChange(value as TabValue)}>
           <TabsList variant="underline">
             <TabsTab value="columns">Columns</TabsTab>
             <TabsTab value="indexes">Indexes</TabsTab>

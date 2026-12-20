@@ -12,7 +12,7 @@ const baseTheme = EditorView.theme({
   },
   '.cm-content': {
     padding: '0',
-    fontFamily: 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace',
+    fontFamily: 'var(--font-mono)',
   },
   '.cm-line': {
     padding: '0',

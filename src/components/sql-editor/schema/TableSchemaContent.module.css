@@ -1,8 +1,49 @@
 :where(.content > :not(:last-child)) {
-  margin-block-end: 1.5rem;
+  margin-block-end: 1.25rem;
 }
 
-.details svg {
-  max-width: 100%;
+.diagram {
+  overflow: auto;
+  background-color: var(--color-gray-50);
+  background-image: radial-gradient(var(--color-gray-300) 0.8px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.preview {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  max-height: 22rem;
+}
+
+/* Keep beautiful-mermaid's palette and selectors local to the diagram. */
+.diagram svg {
+  --_text: var(--foreground);
+  --_text-sec: var(--muted-foreground);
+  --_text-muted: var(--muted-foreground);
+  --_line: var(--color-blue-400);
+  --_arrow: var(--primary);
+  --_node-fill: var(--background);
+  --_node-stroke: var(--color-gray-300);
+  --_group-hdr: var(--secondary);
+  --_key-badge: var(--color-blue-100);
+  --_inner-stroke: var(--border);
+  margin-inline: auto;
+  max-width: none;
   height: auto;
+}
+
+.preview svg { max-width: max(100%, 32rem); }
+.diagram text { font-family: var(--font-sans); }
+.diagram :global(.mono) { font-family: var(--font-mono); }
+.diagram polyline { stroke-width: 1.25; }
+.diagram rect[rx="0"] { rx: 6px; ry: 6px; }
+.diagram rect[fill="var(--_node-fill)"] { filter: drop-shadow(0 2px 2px rgb(2 6 23 / 6%)); }
+
+.diagram:not(.preview) svg {
+  zoom: 1.5;
+}
+
+@container (width < 26rem) {
+  .actionLabel { display: none; }
+  .preview svg { max-width: 100%; }
 }

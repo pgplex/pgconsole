@@ -14,8 +14,8 @@ const styles = stylex.create({
   tab: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.25rem',
-    height: '2rem',
+    gap: '0.5rem',
+    height: '2.625rem',
     paddingInline: '0.75rem',
     borderRightWidth: '1px',
     borderColor: 'var(--color-gray-200)',
@@ -25,8 +25,8 @@ const styles = stylex.create({
     minWidth: '5rem',
   },
   wideTab: { flexShrink: 0, maxWidth: '244px' },
-  compactTab: { maxWidth: '10rem' },
-  activeTab: { backgroundColor: 'var(--color-white)', color: 'var(--color-gray-900)' },
+  compactTab: { flexShrink: 0, maxWidth: '10rem' },
+  activeTab: { boxShadow: 'inset 0 2px var(--action)', fontWeight: 550, backgroundColor: 'var(--color-white)', color: 'var(--color-gray-900)' },
   inactiveTab: {
     color: 'var(--color-gray-600)',
     backgroundColor: {
@@ -35,9 +35,9 @@ const styles = stylex.create({
     },
   },
   icon: { width: '0.875rem', height: '0.875rem', flexShrink: 0, color: 'var(--color-gray-500)' },
-  nameText: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 0%' },
+  nameText: { alignSelf: 'stretch', textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 0%' },
   closeTab: {
-    opacity: { default: 0, ':focus-visible': 1 },
+    opacity: { default: 0, ':focus-visible': 1, '@media (pointer: coarse)': 1 },
     width: '1rem',
     height: '1rem',
     paddingInline: 0,
@@ -46,7 +46,7 @@ const styles = stylex.create({
   openSQLFileButton: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
   icon16: { width: '1rem', height: '1rem' },
   muted: { color: 'var(--muted-foreground)' },
-  newQuery: { flexShrink: 0, marginInline: '0.25rem' },
+  panelToggle: { flexShrink: 0, marginInline: '0.25rem' },
   menuPopup: { whiteSpace: 'nowrap' },
 })
 
@@ -94,12 +94,11 @@ export function EditorTabs({
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const [contextMenu, setContextMenu] = useState<{ tabId: string; x: number; y: number } | null>(null)
 
-  const firstTabId = tabs[0]?.tab.id
   useLayoutEffect(() => {
-    if (scrollContainerRef.current && firstTabId === activeTabId) {
-      scrollContainerRef.current.scrollLeft = 0
-    }
-  }, [activeTabId, firstTabId])
+    const list = scrollContainerRef.current
+    if (!list) return
+    list.querySelector('[data-active-tab]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeTabId, tabs.length])
 
   // Handle horizontal scrolling with mouse wheel
   const handleWheel = useCallback((e: React.WheelEvent) => {
@@ -134,6 +133,8 @@ export function EditorTabs({
               render={
                 <div
                   className={cn(styles.tab, selectors.tab, tab.type === 'query' && /\.sql$/i.test(tab.name) ? styles.wideTab : styles.compactTab, activeTabId === tab.id ? styles.activeTab : styles.inactiveTab)}
+                  data-active-tab={activeTabId === tab.id || undefined}
+                  tabIndex={-1}
                   onClick={() => onTabSelect(tab.id)}
                   onMouseDown={(e) => {
                     if (e.button === 1) {
@@ -151,7 +152,7 @@ export function EditorTabs({
                   ) : (
                     <FileCode {...stylex.props(styles.icon)} />
                   )}
-                  <span {...stylex.props(styles.nameText)}>{tab.name}</span>
+                  <button type="button" aria-current={activeTabId === tab.id || undefined} {...stylex.props(styles.nameText)}>{tab.name}</button>
                   <Button
                     variant="ghost"
                     size="icon-xs"
@@ -183,7 +184,7 @@ export function EditorTabs({
               onClick={onOpenFile}
             >
               <FolderOpen {...stylex.props(styles.icon16)} />
-              <span className={selectors.openLabel}>Open…</span>
+              <span className={selectors.openLabel}>Open SQL</span>
             </Button>
           }
         />
@@ -198,7 +199,9 @@ export function EditorTabs({
               <Button
                 variant={rightPanelOpen ? "secondary" : "ghost"}
                 size="icon-sm"
-                xstyle={styles.newQuery}
+                xstyle={styles.panelToggle}
+                aria-label={rightPanelOpen ? 'Hide panel' : 'Show panel'}
+                aria-expanded={rightPanelOpen}
                 onClick={onRightPanelToggle}
               >
                 <PanelRight {...stylex.props(styles.icon16)} />

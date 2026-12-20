@@ -26,10 +26,10 @@ const styles = stylex.create({
     position: 'relative',
     width: '100%',
     maxWidth: '64rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
     display: 'flex',
     flexDirection: 'column',
     height: '70vh',
@@ -44,12 +44,13 @@ const styles = stylex.create({
   },
   row2: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
   refreshesInText: {
+    display: { default: 'inline', '@media (width < 32rem)': 'none' },
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
     color: 'var(--color-gray-500)',
     fontVariantNumeric: 'tabular-nums',
   },
-  refreshCw: { width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' },
+  refreshCw: { width: '0.875rem', height: '0.875rem' },
   spinning: { animation: 'spin 1s linear infinite' },
   icon16: { width: '1rem', height: '1rem' },
   column: {
@@ -82,8 +83,8 @@ const styles = stylex.create({
     position: 'fixed',
     inset: '0',
     zIndex: 60,
-    backgroundColor: 'color-mix(in oklab, var(--color-black) 32%, transparent)',
-    backdropFilter: 'blur(8px)',
+    backgroundColor: 'var(--backdrop)',
+    backdropFilter: 'blur(2px)',
   },
   viewport2: {
     position: 'fixed',
@@ -96,11 +97,11 @@ const styles = stylex.create({
   popup2: {
     width: '100%',
     maxWidth: '28rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--color-white)',
     padding: '1.5rem',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
   },
   areYouSureYouDescription: {
     marginTop: '0.5rem',
@@ -209,7 +210,7 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
               {/* Header */}
               <div {...stylex.props(shared.modalHeader)}>
                 <DialogPrimitive.Title {...stylex.props(styles.activeProcessesTitle)}>
-                  Active Processes
+                  Active processes
                   {processes && (
                     <span {...stylex.props(styles.hint)}>
                       ({processes.length})
@@ -221,15 +222,17 @@ export function ProcessesModal({ open, onOpenChange, target }: ProcessesModalPro
                   <Button
                     variant="outline"
                     size="sm"
+                    aria-label="Refresh"
                     onClick={() => refetch()}
                     disabled={isRefetching}
                   >
                     <RefreshCw className={cn(styles.refreshCw, isRefetching ? styles.spinning : undefined)} />
-                    Refresh
+                    <span {...stylex.props(styles.refreshesInText)}>Refresh</span>
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
+                    aria-label="Close"
                     onClick={() => onOpenChange(false)}
                   >
                     <X {...stylex.props(styles.icon16)} />

@@ -1,7 +1,6 @@
 @media (width < 40rem) {
   .label:nth-child(n + 4) {
     grid-column: span 3 / span 3;
-    margin-top: -1px;
   }
 }
 .label:has(:checked) {

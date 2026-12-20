@@ -125,3 +125,8 @@
 :where([data-slot="frame"]) .tableCaption {
   margin-block: 1rem;
 }
+
+.tableHeader {
+  background-color: var(--sidebar);
+  color: var(--muted-foreground);
+}

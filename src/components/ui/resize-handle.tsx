@@ -2,30 +2,20 @@ import * as stylex from '@stylexjs/stylex'
 import { cn } from '@/lib/utils'
 
 const styles = stylex.create({
-  handle: { display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  idle: {
+  handle: {
+    position: 'relative',
+    zIndex: 1,
+    flexShrink: 0,
     backgroundColor: {
-      default: 'var(--color-gray-100)',
-      '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-200)' },
-      ':active': 'var(--color-gray-300)',
+      default: 'var(--color-gray-200)',
+      '@media (hover: hover)': { default: null, ':hover': 'var(--action)' },
     },
   },
-  dragging: { backgroundColor: 'var(--color-gray-300)' },
-  horizontal: {
-    height: '0.375rem',
-    borderBlockWidth: '1px',
-    borderColor: 'var(--color-gray-200)',
-    cursor: 'row-resize',
-  },
-  vertical: {
-    width: '0.375rem',
-    borderInlineWidth: '1px',
-    borderColor: 'var(--color-gray-200)',
-    cursor: 'col-resize',
-  },
-  grip: { backgroundColor: 'var(--color-gray-400)', borderRadius: '9999px' },
-  horizontalGrip: { width: '2rem', height: '0.125rem' },
-  verticalGrip: { height: '2rem', width: '0.125rem' },
+  // Keep the drag target wider than the visible divider.
+  target: { position: 'absolute', inset: '-3px' },
+  dragging: { backgroundColor: 'var(--primary)' },
+  horizontal: { height: '1px', cursor: 'row-resize' },
+  vertical: { width: '1px', cursor: 'col-resize' },
 })
 
 interface ResizeHandleProps {
@@ -35,16 +25,12 @@ interface ResizeHandleProps {
 }
 
 export function ResizeHandle({ direction, isDragging, onMouseDown }: ResizeHandleProps) {
-  const isHorizontal = direction === 'horizontal'
-
   return (
     <div
       onMouseDown={onMouseDown}
-      className={cn(styles.handle, styles.idle, isDragging && styles.dragging, isHorizontal ? styles.horizontal : styles.vertical)}
+      className={cn(styles.handle, isDragging && styles.dragging, direction === 'horizontal' ? styles.horizontal : styles.vertical)}
     >
-      <div
-        className={cn(styles.grip, isHorizontal ? styles.horizontalGrip : styles.verticalGrip)}
-      />
+      <div {...stylex.props(styles.target)} />
     </div>
   )
 }

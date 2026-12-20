@@ -5,7 +5,7 @@ import { DatabaseSelector } from './DatabaseSelector'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, SquarePen } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SearchInput } from '../ui/search-input'
 import { SchemaSelector } from './SchemaSelector'
@@ -23,13 +23,12 @@ const styles = stylex.create({
     flexDirection: 'column',
     overflowY: 'auto',
   },
-  sections: { paddingInline: '0.5rem', paddingTop: '0.5rem' },
+  sections: { padding: '0.75rem', paddingBottom: '0.5rem' },
   alertP: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--destructive)' },
   row: { display: 'flex', gap: '0.25rem', alignItems: 'center' },
   fixedSize: { flexShrink: 0 },
 
   spinning: { animation: 'spin 1s linear infinite' },
-  sQLButton: { flexShrink: 0, fontFamily: 'var(--font-mono)', fontWeight: 600 },
   error: {
     flex: '1 1 0%',
     display: 'flex',
@@ -177,20 +176,22 @@ export function ObjectSidebar({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    xstyle={styles.sQLButton}
+                    aria-label="New blank query"
                     onClick={() => onNewQuery()}
                   >
-                    SQL
+                    <SquarePen />
                   </Button>
                 }
               />
               <TooltipContent side="bottom">
-                New Query
+                New query
               </TooltipContent>
             </Tooltip>
           )}
         </div>
         <SearchInput
+          placeholder="Search objects"
+          aria-label="Search objects"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           onClear={() => setSearchQuery('')}

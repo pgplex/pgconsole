@@ -3,7 +3,7 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 0;
+  border-radius: inherit;
 }
 .inputGroup:not(:has(:is(input:disabled, textarea:disabled))):not(
     :has(:is(input:focus-visible, textarea:focus-visible))
@@ -102,14 +102,14 @@
   }
 }
 :is(.inputGroup *):is(textarea button) {
-  border-radius: 0;
+  border-radius: inherit;
 }
 
 .base svg {
   margin-inline: -0.125rem;
 }
 .base > kbd {
-  border-radius: 0;
+  border-radius: inherit;
 }
 :where(
   :where(

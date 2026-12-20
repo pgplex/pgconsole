@@ -3,7 +3,7 @@ import AuthLayout from './AuthLayout';
 export default function SignIn() {
   return (
     <AuthLayout
-      title="Welcome to pgconsole"
+      title="Sign in to your account"
       description=""
     />
   );

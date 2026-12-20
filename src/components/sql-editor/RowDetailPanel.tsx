@@ -15,7 +15,7 @@ import type { ColumnMetadata } from './hooks/useEditorTabs'
 const styles = stylex.create({
   copyToClipboardButton: {
     padding: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: 'var(--color-gray-400)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-600)' },
@@ -34,6 +34,7 @@ const styles = stylex.create({
   textMark: { backgroundColor: 'var(--color-yellow-200)', borderRadius: '0' },
   value: {
     width: '100%',
+    fontFamily: 'var(--font-mono)',
     paddingInline: '0.5rem',
     paddingBlock: '0.375rem',
     fontSize: '0.75rem',
@@ -41,7 +42,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-gray-50)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
   },
   stagedValue: { backgroundColor: 'var(--color-amber-50)', borderColor: 'var(--color-amber-200)' },
   jsonValue: { minHeight: '80px', maxHeight: '16rem', overflow: 'auto' },
@@ -67,7 +68,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
     borderWidth: '1px',
     borderColor: { default: 'var(--color-gray-300)', ':focus': 'var(--color-blue-500)' },
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     outlineStyle: { default: null, ':focus': 'none' },
     boxShadow: { default: null, ':focus': '0 0 0 2px var(--color-blue-500)' },
   },
@@ -85,7 +86,7 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
     borderWidth: '1px',
     borderColor: { default: 'var(--color-gray-300)', ':focus': 'var(--color-blue-500)' },
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     minHeight: '80px',
     maxHeight: '16rem',
     resize: 'vertical',
@@ -102,25 +103,25 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-xs)',
     color: 'var(--color-gray-500)',
   },
-  input: { borderRadius: '0', borderColor: 'var(--color-gray-300)' },
+  input: { borderRadius: 'var(--radius)', borderColor: 'var(--color-gray-300)' },
   panel: {
     position: 'fixed',
     top: '0',
     right: '0',
     height: '100%',
-    width: '24rem',
+    width: 'min(24rem, 100vw)',
     backgroundColor: 'var(--color-white)',
     borderLeftWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
     display: 'flex',
     flexDirection: 'column',
     zIndex: 50,
   },
   header: {
     flexShrink: 0,
-    paddingInline: '0.5rem',
-    paddingBlock: '0.5rem',
+    padding: '0.75rem 1rem',
+    borderBottomWidth: '1px',
     display: 'flex',
     flexDirection: 'column',
     gap: '0.5rem',
@@ -131,14 +132,16 @@ const styles = stylex.create({
   compactRow: { display: 'flex', alignItems: 'center', gap: '0.25rem' },
   button: { padding: '0.25rem', height: 'auto' },
   currentIndexText: {
-    fontSize: '0.75rem',
+    fontWeight: 550,
+    fontVariantNumeric: 'tabular-nums',
+    fontSize: 'var(--text-caption)',
     lineHeight: 'var(--line-height-xs)',
     color: 'var(--color-gray-500)',
     marginLeft: '0.25rem',
   },
   tooltipTrigger: {
     padding: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: null,
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-blue-600)' },
@@ -152,7 +155,7 @@ const styles = stylex.create({
   },
   tooltipTrigger2: {
     padding: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: 'var(--color-red-500)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-red-600)' },
@@ -166,7 +169,7 @@ const styles = stylex.create({
   },
   tooltipTrigger3: {
     padding: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: {
       default: 'var(--color-amber-600)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-amber-700)' },
@@ -176,17 +179,17 @@ const styles = stylex.create({
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-amber-50)' },
     },
   },
-  scrollRegion2: { flex: '1 1 0%', overflow: 'auto', padding: '0.75rem' },
+  scrollRegion2: { flex: '1 1 0%', overflow: 'auto', padding: '1rem' },
   noMatchingColumnsBlock: {
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
-    color: 'var(--color-gray-400)',
+    color: 'var(--muted-foreground)',
     textAlign: 'center',
     paddingBlock: '1rem',
   },
   fieldHeading: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' },
   fieldName: {
-    fontSize: '0.75rem',
+    fontSize: 'var(--text-caption)',
     lineHeight: 'var(--line-height-xs)',
     fontWeight: 500,
     overflow: 'hidden',
@@ -197,16 +200,16 @@ const styles = stylex.create({
   highlighted: { color: 'var(--color-blue-600)' },
   unmodified: { color: 'var(--color-gray-700)' },
   error: { marginLeft: '0.25rem', color: 'var(--color-red-500)' },
-  columnHint: { marginLeft: '0.25rem', color: 'var(--color-gray-400)' },
+  columnHint: { marginLeft: '0.25rem', color: 'var(--muted-foreground)' },
   modifiedMark: { marginLeft: '0.25rem', color: 'var(--color-amber-500)' },
-  colTypeText: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-400)' },
+  colTypeText: { fontFamily: 'var(--font-mono)', fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--muted-foreground)' },
   insertDefault: {
     backgroundColor: 'var(--color-green-50)',
     borderColor: 'var(--color-green-200)',
     fontStyle: 'italic',
     color: 'var(--color-gray-500)',
   },
-  nullBlock: { fontStyle: 'italic', color: 'var(--color-gray-400)' },
+  nullBlock: { fontStyle: 'italic', color: 'var(--muted-foreground)' },
 })
 
 interface RowDetailPanelProps {
@@ -624,7 +627,6 @@ export function RowDetailPanel({
                   variant="ghost"
                   size="sm"
                   onClick={onCancelEdit}
-                  tabIndex={-1}
                 >
                   Cancel
                 </Button>
@@ -633,7 +635,6 @@ export function RowDetailPanel({
                   size="sm"
                   onClick={handleSave}
                   disabled={!hasChanges}
-                  tabIndex={-1}
                 >
                   Save
                 </Button>
@@ -649,7 +650,6 @@ export function RowDetailPanel({
                   onClick={onPrevious}
                   disabled={!hasPrevious}
                   title="Previous row (k or ↑)"
-                  tabIndex={-1}
                 >
                   <ChevronUp />
                 </Button>
@@ -660,24 +660,23 @@ export function RowDetailPanel({
                   onClick={onNext}
                   disabled={!hasNext}
                   title="Next row (j or ↓)"
-                  tabIndex={-1}
                 >
                   <ChevronDown />
                 </Button>
                 <span {...stylex.props(styles.currentIndexText)}>
-                  {currentIndex}/{totalCount}
+                  Row {currentIndex} of {totalCount}
                 </span>
               </div>
               <div {...stylex.props(styles.compactRow)}>
                 {onEdit && (
                   <Tooltip>
                     <TooltipTrigger
+                      aria-label="Edit row"
                       className={cn(styles.tooltipTrigger, selectors.tooltipTrigger)}
                       onClick={stagedType ? undefined : onEdit}
                       disabled={!!stagedType}
-                      tabIndex={-1}
                     >
-                      <Pencil />
+                      <Pencil size={17} />
                     </TooltipTrigger>
                     <TooltipContent>
                       {stagedType ? `Cannot edit row staged for ${stagedType}` : 'Edit row'}
@@ -687,12 +686,12 @@ export function RowDetailPanel({
                 {onDelete && (
                   <Tooltip>
                     <TooltipTrigger
+                      aria-label="Stage row for deletion"
                       className={cn(styles.tooltipTrigger2, selectors.tooltipTrigger2)}
                       onClick={stagedType ? undefined : onDelete}
                       disabled={!!stagedType}
-                      tabIndex={-1}
                     >
-                      <Trash2 />
+                      <Trash2 size={17} />
                     </TooltipTrigger>
                     <TooltipContent>
                       {stagedType ? `Row already staged for ${stagedType}` : 'Stage row for deletion'}
@@ -702,11 +701,11 @@ export function RowDetailPanel({
                 {stagedType && onDiscardStaged && (
                   <Tooltip>
                     <TooltipTrigger
+                      aria-label="Discard staged change"
                       {...stylex.props(styles.tooltipTrigger3)}
                       onClick={onDiscardStaged}
-                      tabIndex={-1}
                     >
-                      <Undo2 />
+                      <Undo2 size={17} />
                     </TooltipTrigger>
                     <TooltipContent>
                       Discard staged change
@@ -717,8 +716,8 @@ export function RowDetailPanel({
                   variant="ghost"
                   size="sm"
                   xstyle={styles.button}
+                  aria-label="Close row details"
                   onClick={onClose}
-                  tabIndex={-1}
                 >
                   <X />
                 </Button>
@@ -728,6 +727,8 @@ export function RowDetailPanel({
         </div>
         {!isEditing && (
           <SearchInput
+            aria-label="Search columns"
+            placeholder="Search columns"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onClear={() => setSearch('')}

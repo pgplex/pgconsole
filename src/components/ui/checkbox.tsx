@@ -25,7 +25,7 @@ const styles = stylex.create({
     },
     outlineStyle: "none",
     transitionProperty: "box-shadow",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
     "--focus-color": "var(--ring)",
   },

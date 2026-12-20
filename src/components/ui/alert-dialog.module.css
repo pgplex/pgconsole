@@ -60,7 +60,7 @@
 @media (width >= 40rem) {
   .alertDialogPopup::before {
     content: "";
-    border-radius: 0;
+    border-radius: inherit;
   }
 }
 .alertDialogPopup:is(:global(.dark) *) {

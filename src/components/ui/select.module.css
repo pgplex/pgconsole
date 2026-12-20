@@ -3,7 +3,7 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 0;
+  border-radius: inherit;
 }
 .selectTrigger:not([data-disabled]):not(:focus-visible):not([aria-invalid="true"]):not(
     [data-pressed]
@@ -103,10 +103,8 @@
   pointer-events: none;
   position: absolute;
   inset: 0;
-  border-radius: 0;
-  box-shadow:
-    0 10px 15px -3px rgb(0 0 0 / 0.1),
-    0 4px 6px -4px rgb(0 0 0 / 0.1);
+  border-radius: inherit;
+  box-shadow: var(--shadow-popup);
 }
 .surface:is(:global(.dark) *):not(:where([data-slot="group"]) *) {
   background-clip: border-box;

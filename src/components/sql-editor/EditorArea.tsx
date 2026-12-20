@@ -3,7 +3,7 @@ import selectors from './EditorArea.module.css'
 import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { ChevronDown, Activity, FolderOpen } from 'lucide-react'
+import { ChevronDown, Activity, FolderOpen, PanelLeft, PanelTop, Play, SquareTerminal } from 'lucide-react'
 import { EditorTabs } from './EditorTabs'
 import { QueryEditor, type QueryEditorHandle, type CursorPosition } from './QueryEditor'
 import { QueryResults } from './QueryResults'
@@ -28,7 +28,7 @@ import { toastManager } from '../ui/toast'
 import { schemaStore } from '@/lib/schema-store'
 
 const styles = stylex.create({
-  layout: { position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' },
+  layout: { containerType: 'inline-size', position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' },
   content: {
     pointerEvents: 'none',
     position: 'absolute',
@@ -55,13 +55,14 @@ const styles = stylex.create({
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    height: '2rem',
+    height: '2.625rem',
     flexShrink: 0,
     borderBottomWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     backgroundColor: 'var(--color-gray-50)',
     overflow: 'hidden',
   },
+  sidebarToggle: { marginInline: '0.375rem', color: 'var(--muted-foreground)' },
   emptyState: {
     flex: '1 1 0%',
     display: 'flex',
@@ -69,8 +70,7 @@ const styles = stylex.create({
     gap: '0.5rem',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'var(--color-gray-50)',
-    color: 'var(--color-gray-500)',
+    color: 'var(--muted-foreground)',
   },
   actions: { display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '0.5rem' },
   pane: { flex: '1 1 0%', minHeight: '0' },
@@ -78,7 +78,7 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: '0.5rem',
-    minHeight: '2.5rem',
+    minHeight: '2.875rem',
     flexShrink: 0,
     overflowX: 'auto',
     paddingInline: '0.5rem',
@@ -88,19 +88,19 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
   },
   kbd: {
+    display: { default: 'inline-flex', '@media (pointer: coarse)': 'none' },
     height: 'auto',
     minWidth: '0',
     backgroundColor: 'transparent',
     paddingInline: '0',
     color: 'inherit',
-    opacity: 0.5,
+    opacity: 0.75,
   },
   queryActions: { display: 'flex' },
   formatButton: { borderTopRightRadius: '0', borderBottomRightRadius: '0', borderRightWidth: '0' },
   button: { borderTopLeftRadius: '0', borderBottomLeftRadius: '0', paddingInline: '0.375rem' },
   chevronDown: { width: '0.875rem', height: '0.875rem', opacity: 0.5 },
-  quickSQLChevronDown: { width: '0.875rem', height: '0.875rem', marginLeft: '0.25rem', opacity: 0.5 },
-  activity: { width: '0.875rem', height: '0.875rem', marginRight: '0.25rem' },
+  activity: { width: '0.875rem', height: '0.875rem' },
   splitPane: { flex: '1 1 0%', display: 'flex', flexDirection: 'column', minHeight: '0' },
   editorPane: { flexShrink: 0, display: 'flex', flexDirection: 'column' },
   editorContainer: { flex: '1 1 0%', minHeight: '0', position: 'relative' },
@@ -117,14 +117,16 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-xs)',
     color: 'var(--color-gray-500)',
   },
-  tooltipTrigger: { cursor: 'default' },
-  lnText: { fontVariantNumeric: 'tabular-nums' },
+  tooltipTrigger: { cursor: 'default', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+  lnText: { flexShrink: 0, marginLeft: '0.5rem', fontVariantNumeric: 'tabular-nums' },
 })
 
 interface EditorAreaProps {
   editorTabs: ReturnType<typeof useEditorTabs>
   target: DatabaseTarget
   selectedSchema: string | null
+  sidebarOpen: boolean
+  onSidebarToggle: () => void
   rightPanelOpen: boolean
   onRightPanelToggle: () => void
   onEditorReady?: (insertAtCursor: (text: string) => void) => void
@@ -134,7 +136,7 @@ interface EditorAreaProps {
   onViewSchema: (schema: string, objectName: string, objectType: ObjectType, args?: string) => void
 }
 
-export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen, onRightPanelToggle, onEditorReady, selectedObject, onGenerateSQL, onExplainWithAI, onViewSchema }: EditorAreaProps) {
+export function EditorArea({ editorTabs, target, selectedSchema, sidebarOpen, onSidebarToggle, rightPanelOpen, onRightPanelToggle, onEditorReady, selectedObject, onGenerateSQL, onExplainWithAI, onViewSchema }: EditorAreaProps) {
   const {
     tabs,
     activeTab,
@@ -619,6 +621,22 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
         </div>
       )}
       <div {...stylex.props(styles.toolbar)}>
+        <Tooltip>
+          <TooltipTrigger render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              xstyle={styles.sidebarToggle}
+              onClick={onSidebarToggle}
+              aria-expanded={sidebarOpen}
+              aria-label={sidebarOpen ? 'Hide objects' : 'Show objects'}
+            >
+              <PanelLeft className={selectors.panelLeft} />
+              <PanelTop className={selectors.panelTop} />
+            </Button>
+          } />
+          <TooltipContent side="bottom">{sidebarOpen ? 'Hide objects' : 'Show objects'}</TooltipContent>
+        </Tooltip>
         <EditorTabs
           tabs={tabs}
           activeTabId={activeTabId}
@@ -634,9 +652,10 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
       </div>
       {!activeTab ? (
         <div {...stylex.props(styles.emptyState)}>
-          <p>No query tabs open</p>
+          <SquareTerminal size={26} />
+          <p>No open tabs</p>
           <div {...stylex.props(styles.actions)}>
-            <Button variant="outline" size="sm" onClick={() => createTab()}>New Query</Button>
+            <Button size="sm" onClick={() => createTab()}>New query</Button>
             <Button variant="outline" size="sm" onClick={chooseFiles}>Open SQL file…</Button>
           </div>
         </div>
@@ -657,12 +676,11 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
         <>
           <div className={cn(styles.queryToolbar, selectors.queryToolbar)} onMouseDown={(e) => e.preventDefault()}>
             <Button
-              variant="outline"
               size="sm"
               onClick={() => handleExecute()}
               disabled={activeTab.isExecuting}
             >
-              Run
+              <Play size={14} fill="currentColor" /> Run
               <Kbd {...stylex.props(styles.kbd)}>
                 {navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'}↵
               </Kbd>
@@ -694,6 +712,7 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
                       variant="outline"
                       size="sm"
                       disabled={activeTab.isExecuting}
+                      aria-label="Formatting options"
                       xstyle={styles.button}
                     >
                       <ChevronDown {...stylex.props(styles.chevronDown)} />
@@ -714,9 +733,10 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
               <Menu>
                 <MenuTrigger
                   render={
-                    <Button variant="outline" size="sm">
-                      Quick SQL
-                      <ChevronDown {...stylex.props(styles.quickSQLChevronDown)} />
+                    <Button variant="outline" size="sm" aria-label="Quick SQL">
+                      <span className={selectors.quickLabel}>Quick SQL</span>
+                      <span className={selectors.shortLabel}>SQL</span>
+                      <ChevronDown {...stylex.props(styles.chevronDown)} />
                     </Button>
                   }
                 />
@@ -749,10 +769,12 @@ export function EditorArea({ editorTabs, target, selectedSchema, rightPanelOpen,
             <Button
               variant="outline"
               size="sm"
+              aria-label="Processes"
+              title="Processes"
               onClick={() => setProcessesOpen(true)}
             >
               <Activity {...stylex.props(styles.activity)} />
-              Processes
+              <span className={selectors.processLabel}>Processes</span>
             </Button>
           </div>
           <div ref={containerRef} {...stylex.props(styles.splitPane)}>

@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
-import selectors from './SQLEditorLayout.module.css'
 import { cn } from '@/lib/utils'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
-import { useState, useCallback, useEffect, useRef, useMemo, type ReactNode } from 'react'
+import { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useMediaQuery } from '@base-ui/react/unstable-use-media-query'
 import { useConnectionPermissions } from '@/hooks/usePermissions'
 import type { TableTarget } from '@/lib/table-export'
@@ -25,9 +24,6 @@ import type { ObjectType } from './ObjectTree'
 import type { SelectedObject } from '@/hooks/useEditorNavigation'
 
 const styles = stylex.create({
-  sidebarWithoutFooter: { minHeight: '10rem' },
-  sidebarWithDatabases: { minHeight: '13rem' },
-  sidebarWithFooter: { minHeight: '11rem' },
   layout: {
     position: 'relative',
     display: 'flex',
@@ -37,25 +33,14 @@ const styles = stylex.create({
     overflow: 'hidden',
   },
   stacked: { flexDirection: 'column' },
-  sidebar: { containerType: 'inline-size', display: 'flex', flexShrink: 0, flexDirection: 'column' },
-  stackedSidebar: { height: '39%', borderBottomWidth: '1px' },
+  sidebar: { backgroundColor: 'var(--sidebar)', containerType: 'inline-size', display: 'flex', flexShrink: 0, flexDirection: 'column' },
+  hidden: { display: 'none' },
+  stackedSidebar: { height: '36%', minHeight: '10rem', borderBottomWidth: '1px' },
   compactSidebar: { maxWidth: '35%' },
-  sidebarFooter: {
-    display: 'flex',
-    height: '3rem',
-    flexShrink: 0,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: '0.5rem',
-    borderTopWidth: '1px',
-    borderColor: 'var(--color-gray-200)',
-    paddingInline: '0.5rem',
-  },
   editor: { isolation: 'isolate', flex: '1 1 0%', minWidth: '0', minHeight: '0' },
 })
 
 interface SQLEditorLayoutProps {
-  sidebarFooter: ReactNode
   target: DatabaseTarget
   databases?: ReturnType<typeof useDatabases>
   editorTabs: ReturnType<typeof useEditorTabs>
@@ -82,7 +67,6 @@ const MIN_SIDEBAR_WIDTH = 160
 const MAX_SIDEBAR_WIDTH = 400
 
 export function SQLEditorLayout({
-  sidebarFooter,
   target,
   databases,
   editorTabs,
@@ -115,6 +99,7 @@ export function SQLEditorLayout({
     }
   }, [target, hasRead, hasWrite, hasExport])
 
+  const [sidebarOpen, setSidebarOpen] = useState(true)
   const [isDraggingPanel, setIsDraggingPanel] = useState(false)
   const [isDraggingSidebar, setIsDraggingSidebar] = useState(false)
 
@@ -422,11 +407,11 @@ export function SQLEditorLayout({
     }
   }
 
-  const mobileSidebarHeight = !sidebarFooter ? styles.sidebarWithoutFooter : databases ? styles.sidebarWithDatabases : styles.sidebarWithFooter
   const workspace = (
     <div ref={containerRef} className={cn(styles.layout, stacked && styles.stacked)}>
       <aside
-        className={cn(styles.sidebar, stacked ? [styles.stackedSidebar, mobileSidebarHeight] : compact && styles.compactSidebar)}
+        aria-label="Database objects"
+        className={cn(styles.sidebar, stacked ? styles.stackedSidebar : compact && styles.compactSidebar, !sidebarOpen && styles.hidden)}
         style={{ width: stacked ? undefined : editorTabs.leftSidebarWidth }}
       >
         <ObjectSidebar
@@ -449,13 +434,8 @@ export function SQLEditorLayout({
           schemasError={schemasError}
           tablesError={tablesError}
         />
-        {sidebarFooter && (
-          <footer className={cn(styles.sidebarFooter, selectors.sidebarFooter)}>
-            {sidebarFooter}
-          </footer>
-        )}
       </aside>
-      {!stacked && (
+      {sidebarOpen && !stacked && (
         <ResizeHandle
           direction="vertical"
           isDragging={isDraggingSidebar}
@@ -467,6 +447,8 @@ export function SQLEditorLayout({
           editorTabs={editorTabs}
           target={target}
           selectedSchema={selectedSchema}
+          sidebarOpen={sidebarOpen}
+          onSidebarToggle={() => setSidebarOpen(open => !open)}
           rightPanelOpen={panelOpen}
           onRightPanelToggle={() => setPanelOpen(!panelOpen)}
           onEditorReady={(insertFn) => { insertAtCursorRef.current = insertFn }}

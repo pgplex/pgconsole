@@ -115,6 +115,7 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
+              autoComplete="username"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -125,13 +126,14 @@ export default function AuthForm({ onSuccess }: AuthFormProps) {
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
+              autoComplete="current-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
           </div>
-          {error && <div {...stylex.props(styles.errorBlock)}>{error}</div>}
+          {error && <div role="alert" {...stylex.props(styles.errorBlock)}>{error}</div>}
           <Button type="submit" xstyle={styles.fullWidth} size="lg" disabled={loading}>
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>

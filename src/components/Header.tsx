@@ -1,58 +1,66 @@
-import * as stylex from '@stylexjs/stylex'
-import { cn } from '@/lib/utils'
-import type { ReactNode } from 'react';
-import { ConnectionSwitcher } from './ConnectionSwitcher';
-import { useConnections } from '@/hooks/useQuery';
-
-const styles = stylex.create({
-  header: {
-    height: '3rem',
-    display: 'flex',
-    alignItems: 'center',
-    paddingInline: '0.75rem',
-    justifyContent: 'space-between',
-  },
-  untinted: {
-    backgroundColor: 'var(--color-gray-100)',
-    borderBottomWidth: '1px',
-    borderColor: 'var(--color-gray-300)',
-  },
-  childrenBlock: { display: 'flex', flexShrink: 0, alignItems: 'center', gap: '0.375rem' },
-})
+import type { ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { CircleHelp } from 'lucide-react'
+import { useConnections } from '@/hooks/useQuery'
+import type { BrandingConfig } from '@/hooks/useSetting'
+import { buildEditorSearchParams } from '@/lib/url'
+import logoFull from '@/assets/logo-light-full.svg'
+import logoIcon from '@/assets/logo-light-icon.svg'
+import { ConnectionSwitcher } from './ConnectionSwitcher'
+import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip'
+import styles from './Header.module.css'
 
 interface HeaderProps {
   selectedConnectionId: string
   database?: string
+  branding?: BrandingConfig
   children?: ReactNode
 }
 
-// ~10% opacity (hex alpha) for a subtle tint wash that keeps dark text legible.
-const TINT_ALPHA = '1A';
-
-// Normalize a hex color to 6 digits without the leading #, so the caller can append an alpha suffix.
-function expandHex(hex: string): string {
-  const h = hex.replace('#', '');
-  return h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
-}
-
-export default function Header({ selectedConnectionId, database, children }: HeaderProps) {
-  const { data: connections } = useConnections();
-
-  // Per-connection environment tint: subtle background wash + full-strength bottom border,
-  // so dark header text stays legible for any user-chosen hue.
-  const tint = connections?.find((c) => c.id === selectedConnectionId)?.color;
-  const tintStyle = tint
-    ? { backgroundColor: `#${expandHex(tint)}${TINT_ALPHA}`, borderBottom: `2px solid ${tint}` }
-    : undefined;
+export default function Header({ selectedConnectionId, database, branding, children }: HeaderProps) {
+  const { data: connections } = useConnections()
+  const tint = connections?.find(c => c.id === selectedConnectionId)?.color
+  const location = useLocation()
+  const search = selectedConnectionId ? `?${buildEditorSearchParams({ connectionId: selectedConnectionId, database })}` : ''
+  const editor = location.pathname === '/' ? location.search : search
+  const brand = (
+    <picture>
+      {!branding?.logo && <source media="(max-width: 480px)" srcSet={logoIcon} />}
+      <img src={branding?.logo || logoFull} alt={branding?.logo ? 'Logo' : 'pgconsole'} />
+    </picture>
+  )
 
   return (
     <header
-      className={cn(styles.header, tint ? undefined : styles.untinted)}
-      style={tintStyle}
+      className={styles.header}
+      style={tint ? {
+        backgroundColor: `color-mix(in srgb, ${tint} 10%, var(--background))`,
+        borderBottom: `2px solid ${tint}`,
+      } : undefined}
     >
-      <ConnectionSwitcher selectedConnectionId={selectedConnectionId} database={database} />
-
-      <div {...stylex.props(styles.childrenBlock)}>{children}</div>
+      {branding?.logo
+        ? <a className={styles.brand} href={branding.logo_link || '/'}>{brand}</a>
+        : <Link className={styles.brand} to={`/${editor}`}>{brand}</Link>}
+      <nav className={styles.nav} aria-label="Main navigation">
+        <NavLink to={`/${editor}`}>SQL editor</NavLink>
+        <NavLink to={`/audit-log${search}`}>Audit log</NavLink>
+      </nav>
+      <div className={styles.connection}>
+        <ConnectionSwitcher selectedConnectionId={selectedConnectionId} database={database} />
+      </div>
+      <div className={styles.actions}>
+        <Tooltip>
+          <TooltipTrigger render={
+            <a href="https://www.pgconsole.com/docs" target="_blank" rel="noopener noreferrer" aria-label="Documentation" className={styles.docs}>
+              <CircleHelp size={19} />
+            </a>
+          } />
+          <TooltipContent side="bottom">
+            Documentation · v{__APP_VERSION__} · Git commit {__GIT_COMMIT__}
+          </TooltipContent>
+        </Tooltip>
+        {children}
+      </div>
     </header>
-  );
+  )
 }

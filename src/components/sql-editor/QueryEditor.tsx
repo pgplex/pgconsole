@@ -33,10 +33,10 @@ const styles = stylex.create({
     position: 'fixed',
     zIndex: 50,
     minWidth: '8rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius-panel)',
     borderWidth: '1px',
     backgroundColor: 'var(--popover)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
     padding: '0.25rem',
   },
   explainWithAIBlock: {
@@ -46,7 +46,7 @@ const styles = stylex.create({
     userSelect: 'none',
     alignItems: 'center',
     gap: '0.5rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     paddingInline: '0.5rem',
     paddingBlock: '0.25rem',
     fontSize: '0.875rem',
@@ -670,13 +670,19 @@ export const QueryEditor = forwardRef<QueryEditorHandle, QueryEditorProps>(funct
           },
           '.cm-scroller': {
             overflow: 'auto',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            fontFamily: 'var(--font-mono)',
+            lineHeight: '1.6',
+          },
+          '.cm-gutters': {
+            backgroundColor: 'var(--sidebar)',
+            color: 'var(--muted-foreground)',
+            borderRight: '1px solid var(--border)',
           },
           '.cm-content': {
-            padding: '8px 0',
+            padding: '12px 0',
           },
           '.cm-line': {
-            padding: '0 8px',
+            padding: '0 12px',
           },
           '.cm-active-statement': {
             backgroundColor: 'rgba(59, 130, 246, 0.065)',

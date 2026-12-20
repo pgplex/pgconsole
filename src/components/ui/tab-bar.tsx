@@ -12,11 +12,11 @@ const styles = stylex.create({
     height: '1.75rem',
     paddingInline: '0.5rem',
     cursor: 'pointer',
-    fontSize: '0.75rem',
+    fontSize: 'var(--text-caption)',
     lineHeight: 'var(--line-height-xs)',
     flexShrink: 0,
   },
-  active: { color: 'var(--color-gray-900)' },
+  active: { fontWeight: 550, color: 'var(--color-gray-900)' },
   inactive: {
     color: {
       default: 'var(--color-gray-500)',
@@ -64,7 +64,9 @@ export function TabBar({ tabs, activeTabId, onTabSelect, xstyle, className }: Ta
       onWheel={handleWheel}
     >
       {tabs.map((tab) => (
-        <div
+        <button
+          type="button"
+          aria-pressed={activeTabId === tab.id}
           key={tab.id}
           className={cn(styles.tab, activeTabId === tab.id ? styles.active : styles.inactive, tab.xstyle)}
           onClick={() => onTabSelect(tab.id)}
@@ -73,7 +75,7 @@ export function TabBar({ tabs, activeTabId, onTabSelect, xstyle, className }: Ta
           {activeTabId === tab.id && (
             <div {...stylex.props(styles.indicator)} />
           )}
-        </div>
+        </button>
       ))}
     </div>
   )

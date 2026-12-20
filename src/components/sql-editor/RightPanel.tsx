@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { ListTree, MessageSquare, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { Chat } from './Chat'
@@ -18,10 +19,10 @@ const styles = stylex.create({
     zIndex: 20,
     maxWidth: '100%',
     backgroundColor: 'var(--color-white)',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    boxShadow: 'var(--shadow-popup)',
   },
   row: {
-    height: '2rem',
+    height: '2.625rem',
     flexShrink: 0,
     paddingInline: '0.5rem',
     display: 'flex',
@@ -30,18 +31,20 @@ const styles = stylex.create({
     borderColor: 'var(--color-gray-200)',
     backgroundColor: 'var(--color-gray-50)',
   },
-  tabs: { display: 'flex', flex: '1 1 0%', justifyContent: 'center', gap: '0.25rem' },
+  tabs: { display: 'flex', flex: '1 1 0%', alignSelf: 'stretch', gap: '0.25rem' },
   button: {
-    paddingInline: '0.75rem',
-    paddingBlock: '0.25rem',
-    fontSize: '0.75rem',
+    display: 'flex',
+    gap: '0.375rem',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingInline: '0.5rem',
+    fontSize: '0.875rem',
     lineHeight: 'var(--line-height-xs)',
     fontWeight: 500,
   },
   active: {
     color: 'var(--foreground)',
-    borderBottomWidth: '2px',
-    borderColor: 'var(--foreground)',
+    boxShadow: 'inset 0 -2px var(--primary)',
   },
   inactive: {
     color: {
@@ -113,13 +116,14 @@ export function RightPanel({
               onClick={() => onActiveTabChange(tab)}
               className={cn(styles.button, activeTab === tab ? styles.active : styles.inactive)}
             >
+              {tab === 'context' ? <ListTree size={15} /> : <MessageSquare size={15} />}
               {tab === 'context' ? 'Context' : 'Chat'}
             </button>
           ))}
         </div>
         {onClose && (
-          <button type="button" {...stylex.props(styles.closeButton)} onClick={onClose}>
-            Close
+          <button type="button" {...stylex.props(styles.closeButton)} aria-label="Close panel" onClick={onClose}>
+            <X size={16} />
           </button>
         )}
       </div>

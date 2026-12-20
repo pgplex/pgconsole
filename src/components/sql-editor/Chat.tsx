@@ -29,16 +29,17 @@ const styles = stylex.create({
     padding: '1.5rem',
     textAlign: 'center',
   },
-  sparkles: { width: '2rem', height: '2rem', color: 'var(--color-gray-300)', marginBottom: '0.75rem' },
-  aIFeaturesNotConfiguredP: {
-    fontSize: '0.875rem',
+  sparkles: { width: '1.75rem', height: '1.75rem', color: 'var(--primary)', marginBottom: '0.75rem' },
+  heading: {
+    fontSize: 'var(--text-ui)',
+    fontWeight: 600,
     lineHeight: 'var(--line-height-sm)',
     color: 'var(--color-gray-600)',
     marginBottom: '0.5rem',
   },
-  text: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)', color: 'var(--color-gray-400)' },
-  addAnAIProviderA: {
-    color: 'var(--color-blue-500)',
+  text: { fontSize: 'var(--text-caption)', lineHeight: 1.5, color: 'var(--muted-foreground)' },
+  providerLink: {
+    color: 'var(--primary)',
     textDecorationLine: {
       default: null,
       '@media (hover: hover)': { default: null, ':hover': 'underline' },
@@ -55,14 +56,14 @@ const styles = stylex.create({
   textarea: {
     width: '100%',
     resize: 'none',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     paddingInline: '0.75rem',
     paddingTop: '0.625rem',
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
-    outlineStyle: { default: null, ':focus': 'none' },
+    outlineColor: 'var(--ring)',
   },
   row: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
   button: {
@@ -78,7 +79,7 @@ const styles = stylex.create({
   },
   icon12: { width: '0.75rem', height: '0.75rem' },
   caption: { fontSize: '0.75rem', lineHeight: 'var(--line-height-xs)' },
-  sheetPopup: { width: '24rem' },
+  sheetPopup: { width: 'min(24rem, 100vw)' },
   selectWhichSchemasToP: {
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
@@ -174,7 +175,7 @@ const styles = stylex.create({
   },
   pre: {
     backgroundColor: 'var(--color-white)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     padding: '0.375rem',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
@@ -186,7 +187,7 @@ const styles = stylex.create({
   },
   childrenCode: {
     backgroundColor: 'var(--color-white)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     paddingInline: '0.25rem',
     paddingBlock: '0.125rem',
     fontSize: '0.75rem',
@@ -207,7 +208,7 @@ const styles = stylex.create({
   },
   text3: {
     maxWidth: '85%',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     backgroundColor: 'color-mix(in oklab, var(--primary) 10%, transparent)',
     borderWidth: '1px',
     borderColor: 'color-mix(in oklab, var(--primary) 20%, transparent)',
@@ -221,12 +222,12 @@ const styles = stylex.create({
     lineHeight: 'var(--line-height-sm)',
     color: 'var(--color-red-600)',
     backgroundColor: 'var(--color-red-50)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     padding: '0.5rem',
   },
   text4: {
     maxWidth: '85%',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     backgroundColor: 'var(--color-gray-50)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
@@ -238,7 +239,7 @@ const styles = stylex.create({
   contentBlock: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-700)' },
   surface4: {
     position: 'relative',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     overflow: 'hidden',
@@ -252,7 +253,7 @@ const styles = stylex.create({
     gap: '0.25rem',
     backgroundColor: 'color-mix(in oklab, var(--color-white) 90%, transparent)',
     backdropFilter: 'blur(8px)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
     padding: '0.25rem',
@@ -628,17 +629,17 @@ export function Chat({ target, onInsertSQL, onRunSQL, selectedSchema, initialPro
     return (
       <div {...stylex.props(styles.column)}>
         <Sparkles {...stylex.props(styles.sparkles)} />
-        <p {...stylex.props(styles.aIFeaturesNotConfiguredP)}>AI features not configured</p>
+        <p {...stylex.props(styles.heading)}>Set up SQL chat</p>
         <p {...stylex.props(styles.text)}>
           <a
             href="https://www.pgconsole.com/docs/configuration/config#ai-providers"
             target="_blank"
             rel="noopener noreferrer"
-            {...stylex.props(styles.addAnAIProviderA)}
+            {...stylex.props(styles.providerLink)}
           >
             Add an AI provider
           </a>
-          {' '}to pgconsole.toml to enable Text-to-SQL generation.
+          {' '}in <code>pgconsole.toml</code> to generate and explain queries.
         </p>
       </div>
     )

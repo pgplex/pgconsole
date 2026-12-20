@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Badge } from '../../ui/badge'
 import { EditorState } from '@codemirror/state'
 import { EditorView, lineNumbers } from '@codemirror/view'
 import { pgHighlight } from '../pg-highlight'
@@ -13,7 +14,14 @@ import {
 } from '../../ui/table'
 
 const styles = stylex.create({
-  secondaryText: { color: 'var(--color-gray-500)' },
+  heading: { display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' },
+  identity: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginRight: 'auto', minWidth: 0 },
+  title: { fontSize: 'var(--text-title)', lineHeight: '1.75rem', letterSpacing: '-0.02em', fontWeight: 650, overflowWrap: 'anywhere' },
+  schema: { fontWeight: 450, color: 'var(--muted-foreground)' },
+  actions: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' },
+  secondaryText: { color: 'var(--muted-foreground)', fontSize: 'var(--text-caption)', marginBottom: '0.25rem' },
+  value: { fontWeight: 550, fontVariantNumeric: 'tabular-nums' },
+  identifier: { fontFamily: 'var(--font-mono)', fontSize: 'var(--text-caption)' },
   hint: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', color: 'var(--color-gray-500)' },
   subtleText: { color: 'var(--color-gray-600)' },
   disabledTrigger: { opacity: 0.5 },
@@ -29,18 +37,39 @@ const styles = stylex.create({
   },
   surface: {
     backgroundColor: 'var(--color-gray-50)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     overflow: 'hidden',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
   },
 })
 
+interface SchemaHeaderProps {
+  name: string
+  schema: string
+  kind: string
+  children?: ReactNode
+}
+
+export function SchemaHeader({ name, schema, kind, children }: SchemaHeaderProps) {
+  return (
+    <div {...stylex.props(styles.heading)}>
+      <div {...stylex.props(styles.identity)}>
+        <h1 {...stylex.props(styles.title)}>
+          <span {...stylex.props(styles.schema)}>{schema}.</span>{name}
+        </h1>
+        <Badge variant="secondary">{getKindLabel(kind)}</Badge>
+      </div>
+      {children && <div {...stylex.props(styles.actions)}>{children}</div>}
+    </div>
+  )
+}
+
 export function InfoItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <div {...stylex.props(styles.secondaryText)}>{label}</div>
-      <div>{value || '-'}</div>
+      <div {...stylex.props(styles.value)}>{value || '—'}</div>
     </div>
   )
 }
@@ -54,6 +83,7 @@ export function formatBytes(bytes: bigint | number): string {
 
 export function formatRowCount(count: bigint | number): string {
   const n = Number(count)
+  if (n < 0) return '—'
   if (n < 1000) return n.toString()
   if (n < 1e6) return (n / 1000).toFixed(1) + 'K'
   if (n < 1e9) return (n / 1e6).toFixed(1) + 'M'
@@ -104,8 +134,8 @@ export function ColumnsTable({ columns, isLoading }: ColumnsTableProps) {
       <TableBody>
         {columns.map((col) => (
           <TableRow key={col.name}>
-            <TableCell>{col.name}</TableCell>
-            <TableCell xstyle={styles.subtleText}>{col.type}</TableCell>
+            <TableCell xstyle={styles.identifier}>{col.name}</TableCell>
+            <TableCell xstyle={[styles.identifier, styles.subtleText]}>{col.type}</TableCell>
             <TableCell>{col.nullable ? 'Yes' : 'No'}</TableCell>
           </TableRow>
         ))}
@@ -355,11 +385,11 @@ export function GrantsTable({ grants, isLoading }: GrantsTableProps) {
 
 export const editorTheme = (isEditing = false) => EditorView.theme({
   '&': { fontSize: '13px' },
-  '.cm-content': { padding: '8px 12px', fontFamily: 'ui-monospace, monospace' },
+  '.cm-content': { padding: '8px 12px' },
   '.cm-line': { padding: '0' },
-  '.cm-scroller': { overflow: 'auto' },
-  '.cm-gutters': { backgroundColor: isEditing ? '#fff' : '#f9fafb', borderRight: '1px solid #e5e7eb' },
-  '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px', color: '#9ca3af' },
+  '.cm-scroller': { overflow: 'auto', fontFamily: 'var(--font-mono)', lineHeight: '1.55' },
+  '.cm-gutters': { backgroundColor: isEditing ? 'var(--background)' : 'var(--sidebar)', borderRight: '1px solid var(--border)' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 8px', color: 'var(--muted-foreground)' },
 })
 
 export function useSqlModuleReady() {

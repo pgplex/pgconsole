@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState, useMemo, useEffect, memo, useRef, useCallback } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { ChevronLeft, ChevronRight, Clipboard, Download, MoreHorizontal, X, Expand, Plus, Pin, ArrowUp, ArrowDown } from 'lucide-react'
+import { Table2, ChevronLeft, ChevronRight, Clipboard, Download, MoreHorizontal, X, Expand, Plus, Pin, ArrowUp, ArrowDown } from 'lucide-react'
 import { Spinner } from '../ui/spinner'
 import { TabBar } from '../ui/tab-bar'
 import { SearchInput } from '../ui/search-input'
@@ -29,7 +29,7 @@ const styles = stylex.create({
   pagination: { display: 'flex', alignItems: 'center', gap: '0.125rem' },
   pageArrow: {
     padding: '0.125rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     color: 'var(--color-gray-400)',
     backgroundColor: {
       default: null,
@@ -44,7 +44,7 @@ const styles = stylex.create({
     minWidth: '20px',
     height: '1.25rem',
     paddingInline: '0.25rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     fontSize: '0.75rem',
     lineHeight: 'var(--line-height-xs)',
     fontWeight: 500,
@@ -98,10 +98,10 @@ const styles = stylex.create({
   columnHeader: {
     width: '100%',
     paddingInline: '0.5rem',
-    paddingBlock: '0.375rem',
-    fontSize: '0.75rem',
-    lineHeight: 'var(--line-height-xs)',
-    fontWeight: 500,
+    height: '32px',
+    fontSize: '13px',
+    lineHeight: '18px',
+    fontWeight: 600,
     color: 'var(--color-gray-700)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -148,7 +148,8 @@ const styles = stylex.create({
     paddingInline: '0.5rem',
     display: 'flex',
     alignItems: 'center',
-    fontSize: '0.75rem',
+    fontFamily: 'var(--font-mono)',
+    fontSize: '13px',
     lineHeight: 'var(--line-height-xs)',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -165,7 +166,7 @@ const styles = stylex.create({
     right: '0.25rem',
     paddingInline: '0.375rem',
     paddingBlock: '0.125rem',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     backgroundColor: {
       default: 'var(--color-white)',
       '@media (hover: hover)': { default: null, ':hover': 'var(--color-gray-50)' },
@@ -225,8 +226,8 @@ const styles = stylex.create({
     backgroundColor: 'var(--color-white)',
     borderWidth: '1px',
     borderColor: 'var(--color-gray-200)',
-    borderRadius: '0',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    borderRadius: 'var(--radius-panel)',
+    boxShadow: 'var(--shadow-popup)',
     paddingBlock: '0.25rem',
     minWidth: '140px',
   },
@@ -300,15 +301,17 @@ const styles = stylex.create({
     gap: '0.75rem',
   },
   emptyResults: {
+    flexDirection: 'column',
+    gap: '0.625rem',
     height: '100%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
-    color: 'var(--color-gray-400)',
+    color: 'var(--muted-foreground)',
   },
-  panel: { height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' },
+  panel: { containerType: 'inline-size', height: '100%', display: 'flex', flexDirection: 'column', position: 'relative' },
   executingContentBlock2: {
     position: 'absolute',
     inset: '0',
@@ -333,7 +336,7 @@ const styles = stylex.create({
     padding: '0.375rem',
     backgroundColor: 'color-mix(in oklab, var(--color-white) 80%, transparent)',
     backdropFilter: 'blur(8px)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
     borderWidth: '1px',
     borderColor: 'color-mix(in oklab, var(--color-gray-200) 50%, transparent)',
@@ -353,7 +356,7 @@ const styles = stylex.create({
     },
     borderWidth: '1px',
     borderColor: 'var(--color-gray-300)',
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
   },
   previewChangesButton: {
@@ -367,7 +370,7 @@ const styles = stylex.create({
         ':hover': 'color-mix(in oklab, var(--primary) 80%, transparent)',
       },
     },
-    borderRadius: '0',
+    borderRadius: 'var(--radius)',
     boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
     display: 'flex',
     alignItems: 'center',
@@ -395,7 +398,7 @@ const styles = stylex.create({
   errorText: { color: 'var(--color-red-500)' },
   flexible: { flex: '1 1 0%', minWidth: '0' },
   actions: { flexShrink: 0, paddingInline: '0.5rem', display: 'flex', alignItems: 'center' },
-  searchInput: { width: '10rem', marginRight: '0.5rem' },
+  searchInput: { width: 'clamp(8rem, 25cqi, 12rem)', marginRight: '0.5rem' },
   content: { flex: '1 1 0%', minHeight: '0', position: 'relative' },
   centered: {
     height: '100%',
@@ -443,13 +446,13 @@ interface QueryResultsProps {
   onRefreshQuery?: (sql: string) => void
 }
 
-const ROW_HEIGHT = 28
+const ROW_HEIGHT = 32
 const ROWS_PER_PAGE = 10000
-const HEADER_ROW_HEIGHT = 29 // sticky header height including border
+const HEADER_ROW_HEIGHT = 33 // sticky header height including border
 
 // Font specifications for text measurement
-const HEADER_FONT = '500 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-const CELL_FONT = '400 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+const HEADER_FONT = '600 13px "Figtree Variable", sans-serif'
+const CELL_FONT = '400 13px "JetBrains Mono Variable", monospace'
 
 // Measure text width using canvas
 let measurementCanvas: HTMLCanvasElement | null = null
@@ -1749,10 +1752,10 @@ export function QueryResults({
   }
 
   if (!isExecuting && resultTabs.length === 0) {
-    const isMac = navigator.platform.includes('Mac')
     return (
       <div {...stylex.props(styles.emptyResults)}>
-        Run a query to see results ({isMac ? '⌘' : 'Ctrl'} + Enter)
+        <Table2 size={24} />
+        <span>Run a query to see results</span>
       </div>
     )
   }
@@ -1801,6 +1804,8 @@ export function QueryResults({
         />
         <div {...stylex.props(styles.actions)}>
           <SearchInput
+            aria-label="Filter results"
+            placeholder="Filter rows"
             value={filterInput}
             onChange={(e) => setFilterInput(e.target.value)}
             onClear={() => setFilterInput('')}

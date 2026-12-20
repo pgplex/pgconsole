@@ -58,7 +58,7 @@ const styles = stylex.create({
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
   },
-  signIn: { display: 'flex', flex: '1 1 0%', alignItems: 'center', justifyContent: 'center' },
+  signIn: { display: 'flex', flex: '1 1 0%', overflowY: 'auto', backgroundColor: 'var(--sidebar)' },
 })
 
 function AppLayout() {
@@ -168,33 +168,20 @@ function AppLayout() {
   }
 
   const editorLoading = loadingConnections || (!!connection && connectionIdFromUrl !== selectedConnectionId) || (multi && databases.isLoading);
-  const hasDeploymentSwitcher = !!deployments?.length;
-  // Reserve the footer placement while the editor loads to avoid a flash in the header.
-  const controlsInSidebar = hasDeploymentSwitcher && isEditorRoute && (editorLoading || validTarget);
-  const controls = (
-    <ConsoleControls
-      user={user}
-      isOwner={isOwner}
-      branding={branding}
-      inSidebar={controlsInSidebar}
-      auditTarget={isEditorRoute && validTarget ? { connectionId: selectedConnectionId, database: multi ? database : undefined } : undefined}
-    />
-  );
-
   return (
     <ToastProvider>
       <div {...stylex.props(styles.shell)}>
-        {!isSignInRoute && demo && <DemoBanner />}
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
         )}
         {!isSignInRoute && (
-          <Header selectedConnectionId={selectedConnectionId} database={isEditorRoute ? database : undefined}>
-            {hasDeploymentSwitcher && <DeploymentSwitcher deployments={deployments} />}
-            {!controlsInSidebar && controls}
+          <Header selectedConnectionId={selectedConnectionId} database={multi ? database : undefined} branding={branding}>
+            {demo && <DemoBanner />}
+            {!!deployments?.length && <DeploymentSwitcher deployments={deployments} />}
+            <ConsoleControls user={user} isOwner={isOwner} />
           </Header>
         )}
-        <div {...stylex.props(styles.workspace)}>
+        <main {...stylex.props(styles.workspace)}>
           <Routes>
             <Route path="/" element={
               editorLoading || !connection ? (
@@ -213,7 +200,6 @@ function AppLayout() {
                 <SQLEditorLayout
                   key={workspace}
                   target={target}
-                  sidebarFooter={controlsInSidebar ? controls : null}
                   databases={multi ? databases : undefined}
                   editorTabs={editorTabs}
                   selectedSchema={navigation.schema}
@@ -240,7 +226,7 @@ function AppLayout() {
             } />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+        </main>
       </div>
     </ToastProvider>
   );

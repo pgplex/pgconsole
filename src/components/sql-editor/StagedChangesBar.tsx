@@ -16,8 +16,8 @@ const styles = stylex.create({
     paddingBlock: '0.375rem',
     backgroundColor: 'color-mix(in oklab, var(--color-gray-900) 90%, transparent)',
     color: 'var(--color-white)',
-    borderRadius: '0',
-    boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)',
+    borderRadius: 'var(--radius-panel)',
+    boxShadow: 'var(--shadow-popup)',
     animation: 'slideIn 200ms ease',
   },
   clearAllStagedChangesButton: {

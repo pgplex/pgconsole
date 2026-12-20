@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import selectors from './ConnectionSwitcher.module.css'
 import { useState, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { ChevronDown, Database, AlertCircle, Loader2, Activity } from 'lucide-react'
 import { Tooltip, TooltipTrigger, TooltipPopup } from './ui/tooltip'
 import { Menu, MenuTrigger, MenuPopup, MenuItem, MenuSeparator } from './ui/menu'
@@ -33,12 +33,13 @@ const styles = stylex.create({
     },
   },
   button: {
+    maxWidth: '100%',
     minWidth: '0',
     flexShrink: 1,
-    gap: '0.25rem',
-    backgroundColor: { default: null, '@media (hover: hover)': { default: null, ':hover': 'transparent' } },
+    gap: '0.5rem',
   },
   column: {
+    flexShrink: 1,
     display: 'flex',
     minWidth: '0',
     flexDirection: 'column',
@@ -62,7 +63,7 @@ const styles = stylex.create({
     whiteSpace: 'nowrap',
     fontSize: '0.875rem',
     lineHeight: 'var(--line-height-sm)',
-    fontWeight: 500,
+    fontWeight: 600,
   },
   alertCircle: { flexShrink: 0, color: 'var(--color-red-500)' },
   small: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)' },
@@ -74,6 +75,7 @@ const styles = stylex.create({
   },
   status: { display: 'flex', gap: '0.25rem', flexShrink: 0 },
   usernameText: {
+    fontFamily: 'var(--font-mono)',
     maxWidth: '100%',
     overflow: 'hidden',
     textOverflow: 'ellipsis',
@@ -90,8 +92,9 @@ const styles = stylex.create({
   muted: { color: 'var(--muted-foreground)' },
   spinning: { animation: 'spin 1s linear infinite' },
   selectedItem: { backgroundColor: 'var(--color-gray-100)' },
-  column3: { display: 'flex', flexDirection: 'column', gap: '0.25rem', flex: '1 1 0%' },
-  row5: { display: 'flex', alignItems: 'center', gap: '0.375rem' },
+  menu: { maxWidth: 'min(32rem, var(--available-width))' },
+  column3: { minWidth: 0, overflowWrap: 'anywhere', whiteSpace: 'normal', display: 'flex', flexDirection: 'column', gap: '0.25rem', flex: '1 1 0%' },
+  row5: { flexWrap: 'wrap', display: 'flex', alignItems: 'center', gap: '0.375rem' },
   nameText2: { fontSize: '0.875rem', lineHeight: 'var(--line-height-sm)', fontWeight: 500 },
   indicator: { marginLeft: 'auto', paddingLeft: '0.5rem', flexShrink: 0 },
   loader2: { animation: 'spin 1s linear infinite', color: 'var(--muted-foreground)' },
@@ -127,6 +130,7 @@ interface ConnectionSwitcherProps {
 
 export function ConnectionSwitcher({ selectedConnectionId, database }: ConnectionSwitcherProps) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const { data: connections, isLoading } = useConnections()
   const { authEnabled } = useSession()
 
@@ -215,6 +219,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
             />
           }
         >
+          <Database size={16} aria-hidden="true" />
           {currentConnection ? (
             <div {...stylex.props(styles.column)}>
               {/* Keep only complete badge groups that fit on the first line. */}
@@ -304,7 +309,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
           </TooltipPopup>
         )}
       </Tooltip>
-      <MenuPopup>
+      <MenuPopup align="end" xstyle={styles.menu}>
         <MenuItem closeOnClick={false} onClick={handlePing} disabled={isPinging}>
           {isPinging ? <Loader2 size={14} {...stylex.props(styles.spinning)} /> : <Activity size={14} />}
           <span>Ping</span>
@@ -315,7 +320,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
           return (
             <MenuItem
               key={conn.id}
-              onClick={() => navigate(`/?connectionId=${encodeURIComponent(conn.id)}`)}
+              onClick={() => navigate(`${pathname}?connectionId=${encodeURIComponent(conn.id)}`)}
               xstyle={selectedConnectionId === conn.id ? styles.selectedItem : undefined}
             >
               <div {...stylex.props(styles.column3)}>

@@ -17,6 +17,7 @@ const styles = stylex.create({
   title: { fontSize: '1.125rem', lineHeight: 'var(--line-height-lg)', fontWeight: 600 },
   dialogDescription: { lineHeight: 1.5, fontSize: '13px' },
   tableSummary: {
+    borderRadius: 'var(--radius)',
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -41,13 +42,14 @@ const styles = stylex.create({
   fieldset: { marginBlock: '1rem', minWidth: '0' },
   formatLegend: { marginBottom: '0.375rem', fontSize: '13px', fontWeight: 600 },
   formats: {
+    gap: '0.25rem',
     display: { default: 'grid', '@media (width >= 40rem)': 'flex' },
     gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
   },
   label: {
     position: 'relative',
     gridColumn: 'span 2 / span 2',
-    marginRight: '-1px',
+    borderRadius: 'var(--radius)',
     display: 'flex',
     flex: { default: '1 1 0%', '@media (width >= 40rem)': { default: null, ':last-child': '1.65' } },
     cursor: 'pointer',

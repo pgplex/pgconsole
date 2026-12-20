@@ -11,8 +11,8 @@ const styles = stylex.create({
     height: "var(--positioner-height)",
     width: "var(--positioner-width)",
     maxWidth: "var(--available-width)",
-    transitionProperty: "top,left,right,bottom,transform",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionProperty: "transform",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
   },
   tooltipPopup: {
@@ -22,16 +22,16 @@ const styles = stylex.create({
     width: "var(--popup-width,auto)",
     transformOrigin: "var(--transform-origin)",
     textWrap: "balance",
-    borderRadius: "0",
+    borderRadius: "var(--radius)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",
     color: "var(--popover-foreground)",
     fontSize: "0.75rem",
     lineHeight: "var(--line-height-xs)",
-    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-    transitionProperty: "width,height,scale,opacity",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    boxShadow: "var(--shadow-popup)",
+    transitionProperty: "scale,opacity",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
   },
   tooltipViewport: {
@@ -51,8 +51,8 @@ const TooltipProvider = TooltipPrimitive.Provider;
 
 const Tooltip = TooltipPrimitive.Root;
 
-function TooltipTrigger({ delay = 0, ...props }: TooltipPrimitive.Trigger.Props) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" delay={delay} {...props} />;
+function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
+  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
 function TooltipPopup({

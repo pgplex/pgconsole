@@ -4,5 +4,5 @@
   padding-inline: 0.5rem !important;
 }
 .button[data-pressed] {
-  background-color: transparent;
+  background-color: var(--fill-active);
 }

@@ -31,12 +31,12 @@ const styles = stylex.create({
     height: "var(--toast-calc-height)",
     width: "100%",
     userSelect: "none",
-    borderRadius: "0",
+    borderRadius: "var(--radius)",
     borderWidth: "1px",
     backgroundColor: "var(--popover)",
     backgroundClip: "padding-box",
     color: "var(--popover-foreground)",
-    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    boxShadow: "var(--shadow-popup)",
     transition: "transform .5s cubic-bezier(.22,1,.36,1),opacity .5s,height .15s",
 
     "--toast-calc-height": "var(--toast-frontmost-height,var(--toast-height))",
@@ -49,7 +49,7 @@ const styles = stylex.create({
     position: "absolute",
     top: "0.5rem",
     right: "0.5rem",
-    borderRadius: "0",
+    borderRadius: "var(--radius)",
     padding: "0.125rem",
     color: {
       default: "var(--muted-foreground)",
@@ -57,7 +57,7 @@ const styles = stylex.create({
     },
     transitionProperty:
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
     backgroundColor: {
       default: null,
@@ -78,7 +78,7 @@ const styles = stylex.create({
     fontSize: "0.875rem",
     lineHeight: "var(--line-height-sm)",
     transitionProperty: "opacity",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "250ms",
   },
   message: { display: "flex", gap: "0.5rem" },
@@ -97,16 +97,16 @@ const styles = stylex.create({
     fontSize: "0.75rem",
     lineHeight: "var(--line-height-xs)",
     transitionProperty: "scale,opacity",
-    transitionTimingFunction: "cubic-bezier(0.4, 0, 0.2, 1)",
+    transitionTimingFunction: "var(--ease-out)",
     transitionDuration: "150ms",
   },
   tooltip: {
-    borderRadius: "0",
-    boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+    borderRadius: "var(--radius)",
+    boxShadow: "var(--shadow-popup)",
   },
   popup: {
-    borderRadius: "0",
-    boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    borderRadius: "var(--radius-panel)",
+    boxShadow: "var(--shadow-popup)",
   },
   compactContent: { pointerEvents: "auto", paddingInline: "0.5rem", paddingBlock: "0.25rem" },
   anchoredContent: {
