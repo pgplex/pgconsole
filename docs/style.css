@@ -503,16 +503,38 @@ body:has(.pg-blog, #navbar.is-center) #navbar a[href="/blog"] { color: var(--lin
 .pg-commands { display: grid; gap: 1rem; }
 
 .pg-footer {
-  display: flex;
+  /* Keep the same outer edges even inside a narrow article column. */
+  margin-inline: calc(50% - min(36rem, 50vw - clamp(1rem, 4vw, 2.5rem)));
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 1.5rem 0;
-  font-size: .875rem;
+  border-top: 1px solid var(--line);
+  font: 450 .875rem/1.5 Figtree, sans-serif;
+  color: var(--body);
   gap: 1rem;
-  span + a { margin-left: auto; }
-  a:hover { text-decoration: underline; }
+
+  nav { display: flex; gap: 1.5rem; }
+  .pg-footer-tools { display: flex; justify-self: end; gap: 1rem; }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    min-height: 2.75rem;
+    font-weight: 550;
+    color: var(--body);
+  }
+  a:hover { color: var(--link); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   button { width: 2.75rem; height: 2.75rem; }
   button:hover { background: var(--tint); }
+
+  @media (max-width: 680px) {
+    grid-template-columns: 1fr auto;
+    gap: .5rem 1rem;
+    padding-block: 1rem;
+    nav { grid-area: 1 / 1 / 2 / -1; justify-content: space-between; gap: .25rem; }
+  }
 }
 
 @media (min-width: 110rem) {
@@ -685,16 +707,23 @@ body:has(#navbar.is-center) #content-area {
     color: var(--body);
   }
 
-  #content .link { color: var(--link); }
+  #content .link:not(.not-prose *) { color: var(--link); }
   #content :is(code, pre) { font-family: var(--mono); }
   #content :not(pre) > code { overflow-wrap: anywhere; }
 
-  .pg-footer {
-    margin-top: 3rem;
-    border-block: 1px solid var(--line);
-    padding-block: .75rem;
+  .pg-back {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 2.75rem;
+    margin-block: 2rem;
+    border: 0;
     color: var(--link);
     font-weight: 600;
+
+    &:hover { text-decoration: underline; }
   }
-  #footer { border: 0; padding-block: 1.5rem 3rem; }
+
+  /* The shared site footer replaces Mintlify's extra article footer. */
+  &:has(.pg-footer) #footer { display: none; }
 }

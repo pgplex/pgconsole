@@ -14,16 +14,29 @@ export const SiteFooter = ({ backToBlog = false }) => {
   }, [])
 
   return (
-    <footer className="not-prose pg-footer">
-      {backToBlog ? (
-        <a href="/blog"><span aria-hidden="true">←</span> All posts</a>
-      ) : (
-        <>
-          <span>© {new Date().getFullYear()} pgconsole</span>
-          <a href="https://github.com/pgplex/pgconsole">GitHub</a>
-        </>
+    <>
+      {backToBlog && (
+        <a className="pg-back" href="/blog"><span aria-hidden="true">←</span> All posts</a>
       )}
-      <div ref={themeSlot} />
-    </footer>
+      <footer className="not-prose pg-footer">
+        <span>© {new Date().getFullYear()} pgconsole</span>
+        <nav aria-label="More pgplex projects">
+          {[
+            { name: 'pgschema', href: 'https://www.pgschema.com' },
+            { name: 'pgtui', href: 'https://github.com/pgplex/pgtui' },
+            { name: 'pgparser', href: 'https://github.com/pgplex/pgparser' },
+          ].map(({ name, href }) => (
+            <a key={name} href={href} target="_blank" rel="noreferrer">
+              <img src={`/images/pgplex/${name}.svg`} alt="" width="24" height="24" />
+              {name}
+            </a>
+          ))}
+        </nav>
+        <div className="pg-footer-tools">
+          <a href="https://github.com/pgplex/pgconsole">GitHub</a>
+          <div ref={themeSlot} />
+        </div>
+      </footer>
+    </>
   )
 }
