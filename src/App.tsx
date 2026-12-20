@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate, useSearchParams, useNavigate, u
 import { AlertCircle } from 'lucide-react';
 import SignIn from './components/SignIn';
 import Header from './components/Header';
+import { ConsoleControls } from './components/ConsoleControls';
+import { DeploymentSwitcher } from './components/DeploymentSwitcher';
 import { useSession } from './lib/auth-client';
 import { SQLEditorLayout } from './components/sql-editor';
 import AuditLog from './pages/AuditLog';
@@ -18,9 +20,9 @@ import { useSetting } from './hooks/useSetting';
 import { DemoBanner } from './components/DemoBanner';
 
 function AppLayout() {
-  const { user, isPending: sessionPending, serverError, authEnabled } = useSession();
-  const { data: connections } = useConnections();
-  const { banner, demo } = useSetting();
+  const { user, isPending: sessionPending, serverError, authEnabled, deployments, isOwner } = useSession();
+  const { data: connections, isLoading: loadingConnections } = useConnections();
+  const { banner, demo, branding } = useSetting();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -47,8 +49,8 @@ function AppLayout() {
   const target = useMemo(() => ({ connectionId: selectedConnectionId, database }), [selectedConnectionId, database]);
   const databases = useDatabases(selectedConnectionId, multi && isEditorRoute);
   const validTarget = !!connection && connectionIdFromUrl === selectedConnectionId &&
-    (multi ? databases.data?.includes(database) : database === connection.database);
-  const navigation = useEditorNavigation(target, isEditorRoute && !!validTarget);
+    (multi ? !!databases.data?.includes(database) : database === connection.database);
+  const navigation = useEditorNavigation(target, isEditorRoute && validTarget);
   const workspace = databaseKey(target);
   const editorTabs = useEditorTabs(workspace, !!connections?.length);
 
@@ -123,6 +125,20 @@ function AppLayout() {
     return <Navigate to="/" replace />;
   }
 
+  const editorLoading = loadingConnections || (!!connection && connectionIdFromUrl !== selectedConnectionId) || (multi && databases.isLoading);
+  const hasDeploymentSwitcher = !!deployments?.length;
+  // Reserve the footer placement while the editor loads to avoid a flash in the header.
+  const controlsInSidebar = hasDeploymentSwitcher && isEditorRoute && (editorLoading || validTarget);
+  const controls = (
+    <ConsoleControls
+      user={user}
+      isOwner={isOwner}
+      branding={branding}
+      inSidebar={controlsInSidebar}
+      auditTarget={isEditorRoute && validTarget ? { connectionId: selectedConnectionId, database: multi ? database : undefined } : undefined}
+    />
+  );
+
   return (
     <ToastProvider>
       <div className="fixed inset-0 flex flex-col overflow-hidden bg-white">
@@ -130,11 +146,16 @@ function AppLayout() {
         {!isSignInRoute && banner?.text && (
           <Banner text={banner.text} link={banner.link} color={banner.color} />
         )}
-        {!isSignInRoute && <Header selectedConnectionId={selectedConnectionId} database={isEditorRoute ? database : undefined} />}
+        {!isSignInRoute && (
+          <Header selectedConnectionId={selectedConnectionId} database={isEditorRoute ? database : undefined}>
+            {hasDeploymentSwitcher && <DeploymentSwitcher deployments={deployments} />}
+            {!controlsInSidebar && controls}
+          </Header>
+        )}
         <div className="flex flex-1 overflow-hidden">
           <Routes>
             <Route path="/" element={
-              !connection || connectionIdFromUrl !== selectedConnectionId || (multi && databases.isLoading) ? (
+              editorLoading || !connection ? (
                 <div className="m-auto text-sm text-muted-foreground">{connections?.length === 0 ? 'No connections' : 'Loading…'}</div>
               ) : !validTarget ? (
                 <div className="m-auto w-80 max-w-full space-y-3 p-4 text-sm">
@@ -150,6 +171,7 @@ function AppLayout() {
                 <SQLEditorLayout
                   key={workspace}
                   target={target}
+                  sidebarFooter={controlsInSidebar ? controls : null}
                   databases={multi ? databases : undefined}
                   editorTabs={editorTabs}
                   selectedSchema={navigation.schema}

@@ -1,10 +1,8 @@
-import { buildEditorSearchParams } from '@/lib/url'
 import { DatabaseSelector } from './DatabaseSelector'
 import type { useDatabases } from '@/hooks/useQuery'
 import type { DatabaseTarget } from '@/lib/database-target'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { RefreshCw, ScrollText } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { SearchInput } from '../ui/search-input'
 import { SchemaSelector } from './SchemaSelector'
@@ -58,7 +56,6 @@ export function ObjectSidebar({
 }: ObjectSidebarProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
 
   // AI schema cache refresh
   const { mutate: refreshSchemaCache } = useRefreshSchemaCache()
@@ -93,7 +90,7 @@ export function ObjectSidebar({
   }
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="min-h-0 flex flex-1 flex-col overflow-y-auto">
       <div className="px-2 pt-2 space-y-2">
         {databases?.data && <DatabaseSelector target={target} databases={databases.data} />}
         {databases?.error && <p role="alert" className="text-xs text-destructive">{databases.error.message}</p>}
@@ -178,40 +175,6 @@ export function ObjectSidebar({
           schema={selectedSchema || ''}
         />
       )}
-      <div className="flex items-center justify-between border-t border-gray-200 px-2 py-1.5">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Audit Log"
-                onClick={() => navigate(`/audit-log?${buildEditorSearchParams(databases ? target : { connectionId: target.connectionId })}`)}
-              >
-                <ScrollText className="h-4 w-4" />
-              </Button>
-            }
-          />
-          <TooltipContent side="top">
-            Audit Log
-          </TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                type="button"
-                className="text-xs text-gray-400 outline-none cursor-default rounded focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                v{__APP_VERSION__}
-              </button>
-            }
-          />
-          <TooltipContent side="top">
-            Git commit {__GIT_COMMIT__}
-          </TooltipContent>
-        </Tooltip>
-      </div>
     </div>
   )
 }

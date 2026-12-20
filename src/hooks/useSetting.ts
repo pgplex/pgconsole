@@ -6,7 +6,7 @@ interface BannerConfig {
   color?: string
 }
 
-interface BrandingConfig {
+export interface BrandingConfig {
   logo?: string
   logo_link?: string
 }
