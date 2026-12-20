@@ -1,29 +1,55 @@
 ---
 title: FAQ
+description: "Common questions about running pgconsole, connecting to Postgres, and managing access for people and agents."
 ---
 
-## Getting Help
+## Is pgconsole free?
 
-- Bugs or feature requests - [GitHub Issues](https://github.com/pgplex/pgconsole/issues)
-- Billing questions - [Email us](mailto:billing@pgconsole.com)
+Yes. All pgconsole features are free to use, including SSO, audit logging, and the MCP server. We publish the code under the [Apache License 2.0](https://github.com/pgplex/pgconsole/blob/main/LICENSE).
 
 ## What PostgreSQL versions are supported?
 
-pgconsole supports all PostgreSQL versions that have not reached [end-of-life](https://www.postgresql.org/support/versioning/).
+pgconsole supports every major version that the PostgreSQL project [still maintains](https://www.postgresql.org/support/versioning/).
+
+## Why do I see Demo Database?
+
+pgconsole starts in demo mode when you run it without a configuration file and leave `PGCONSOLE_CONFIG` unset. The sample data resets on restart.
+
+To [connect your own database](/docs/getting-started/quickstart#step-1-add-a-database-connection), pass `--config pgconsole.toml` to the CLI or mount the file at `/etc/pgconsole.toml` in Docker.
+
+## Do I need a separate connection for each database?
+
+No. Databases on the same Postgres server can share a connection. Set `databases = ["store", "inventory"]` to make both available in the [SQL editor](/docs/features/database-switching) and through [MCP](/docs/features/mcp-server#discovery). Use separate connections when credentials or permissions differ.
+
+Use `databases = ["*"]` to discover databases the Postgres login can connect to. The connection's access rules also apply to newly discovered databases.
+
+## Why can everyone access every connection?
+
+Check that you've enabled [authentication](/docs/authentication/overview) with `[auth]` and defined at least one [access rule](/docs/features/database-access-control) with `[[iam]]`. If either is missing, users and standalone agents have full access to all connections. Without `[auth]`, the editor also allows guests.
+
+If access is still broader than expected, check group memberships and wildcard rules. Permissions from all matching rules add together.
+
+## Do I need an AI provider to use MCP?
+
+No. Your coding agent connects to the [MCP server](/docs/features/mcp-server) using its own token. You can [limit the agent to reads](/docs/getting-started/quickstart#add-a-user-and-a-coding-agent) even if you have broader permissions.
+
+Configure an AI provider only if you want the [AI assistant](/docs/features/ai-assistant) inside the editor. Depending on the action, the provider may receive SQL, schema details, chat messages, or error messages. [Review what gets sent](/docs/features/ai-assistant#schema-context).
 
 ## Does pgconsole phone home? Is it air-gapped?
 
-pgconsole is self-hosted. For an isolated network, use local authentication and databases reachable within that network. Check these optional dependencies before blocking outbound traffic.
+pgconsole doesn't send usage telemetry. You can run it on an isolated network with local accounts and a Postgres server reachable from that network.
+
+If you enable optional integrations, check what they need to reach.
 
 - [SSO](/docs/authentication/overview) requires access to your identity provider.
-- [AI features](/docs/features/ai-assistant#schema-context) send requests to the configured provider. You can use an internal OpenAI-compatible endpoint.
+- The AI assistant needs a model endpoint. You can use an [internal OpenAI-compatible endpoint](/docs/configuration/config#ai-providers).
 - [Password helpers](/docs/features/dynamic-passwords) may contact a cloud provider or secret manager.
-- Browsers fetch any [custom logo](/docs/features/white-labeling) from its configured URL.
+- Browsers load your [custom logo](/docs/features/white-labeling) from its configured URL.
 
-## License
+## How do I keep audit logs across restarts?
 
-pgconsole is licensed under the [Apache License 2.0](https://github.com/pgplex/pgconsole/blob/main/LICENSE) and is free to use, with all features included.
+Collect the JSON events pgconsole writes to standard output. The [audit log](/docs/features/audit-log) in the browser uses an in-memory copy that clears when pgconsole restarts.
 
-## Certifications
+## Where can I report a bug or request a feature?
 
-SOC 2 Type II.
+[Open a GitHub issue](https://github.com/pgplex/pgconsole/issues). For a bug, include your pgconsole and Postgres versions, how you run pgconsole, and steps to reproduce the problem. Remove credentials, tokens, and sensitive data from logs and screenshots before posting.
