@@ -342,7 +342,10 @@ If connecting to a database on your host machine from Docker Desktop, use `host.
 | `password` | Static database password. Omit when using `password_command`. | | |
 | `password_command` | [Executable and arguments](#dynamic-database-passwords) that return a password | | |
 | `password_cache_ttl` | Maximum reuse time for a command result, such as `"10m"`. Requires `password_command`. | | `"0s"` |
-| `ssl_mode` | `disable`, `prefer`, `require`, or `verify-full` | | `prefer` |
+| `ssl_mode` | [TLS mode](#tls-and-startup-checks) for the PostgreSQL connection | | `prefer` without files, `verify-full` with files |
+| `ssl_ca` | Path to a PEM file containing one or more trusted CA certificates | | Node.js trust store |
+| `ssl_cert` | Path to the PEM client certificate, followed by any intermediate certificates | With `ssl_key` | |
+| `ssl_key` | Path to the matching unencrypted PEM private key | With `ssl_cert` | |
 | `labels` | Array of label IDs | | `[]` |
 | `color` | Hex color (e.g. `#dc2626`) that tints the header to flag the environment (e.g. red for production) | | |
 | `lock_timeout` | [`lock_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-LOCK-TIMEOUT), e.g. `"5s"` | | System default |
@@ -367,9 +370,32 @@ statement_timeout = "30s"
 
 ### TLS and startup checks
 
-Use `ssl_mode = "verify-full"` to verify the server certificate. For a private CA, set [`NODE_EXTRA_CA_CERTS`](https://nodejs.org/api/cli.html#node_extra_ca_certsfile) to a PEM file before starting pgconsole. The parser accepts `ssl_ca`, `ssl_cert`, and `ssl_key` but the database client does not use these paths.
+These settings protect the connection from the pgconsole server to PostgreSQL. Configure [browser HTTPS](/docs/configuration/external-access) separately.
 
-The default `prefer` mode can fall back to plaintext. Both `prefer` and `require` skip certificate verification. Use `disable` to turn TLS off.
+Use `ssl_mode = "verify-full"` to verify the server certificate and check that it matches the hostname or IP address in `host`. If PostgreSQL uses a private certificate authority (CA), set `ssl_ca` to its PEM bundle. The bundle [replaces the default trusted CAs](https://nodejs.org/api/tls.html#tlscreatesecurecontextoptions) for this connection only.
+
+For mutual TLS (mTLS), provide both `ssl_cert` and `ssl_key`. Omit those two lines if PostgreSQL only requires a password. You can omit `ssl_ca` when Node.js already trusts the server certificate.
+
+```toml pgconsole.toml
+[[connections]]
+id = "reporting"
+name = "Reporting"
+host = "db.example.com"
+databases = ["sales"]
+username = "report_reader"
+ssl_mode = "verify-full"
+ssl_ca = "certs/ca.pem"
+ssl_cert = "certs/client.crt"
+ssl_key = "certs/client.key"
+```
+
+**With any TLS file configured**, pgconsole enforces `verify-full` even if you omit `ssl_mode` or specify `prefer` or `require`. Setting `disable` with a TLS file stops startup.
+
+**Without TLS files**, `prefer` is the default and can fall back to plaintext. `require` requires encryption. Both modes skip certificate verification. Use `disable` to turn TLS off.
+
+Use absolute paths or paths relative to the main `pgconsole.toml` directory, including for connections in [included files](/docs/configuration/split-configuration). With inline `PGCONSOLE_CONFIG`, relative paths start at the server's working directory. In containers, mount the files read-only at paths the pgconsole process can read. Restrict access to the private key.
+
+pgconsole reads and validates the files at startup, even for lazy connections. Restart pgconsole after replacing a file.
 
 At startup, pgconsole tests the default database of every connection unless it has `lazy = true`. A failed test stops startup. Other databases on the same connection can still fail when you select them.
 
@@ -381,7 +407,7 @@ Use `password_command` to sign in with a short-lived token or a password from a 
 Only trusted operators should have write access to the configuration. A command runs with the pgconsole server's permissions. Install the helper in the server environment or container and grant it access to the correct identity. Keep secrets out of arguments and use TLS with server verification for remote databases.
 </Warning>
 
-For [AWS RDS IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html), use the same endpoint, port and username in the command and the connection. Configure the runtime to trust your RDS certificate authority.
+For [AWS RDS IAM](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/UsingWithRDS.IAMDBAuth.html), use the same endpoint, port and username in the command and the connection. If needed, set `ssl_ca` to the path of your RDS CA bundle.
 
 ```toml pgconsole.toml
 [[connections]]

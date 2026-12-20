@@ -162,7 +162,11 @@ labels = ["staging"]
 # password_command = ["gcloud", "sql", "generate-login-token", "--application-default-credential"]
 # password_cache_ttl = "50m"  # Optional, defaults to "0s". Keep below remaining token lifetime.
 # ssl_mode = "verify-full"
-# For a private CA, set NODE_EXTRA_CA_CERTS to a PEM file before startup.
+# TLS files enable verify-full. Paths are relative to the main config or absolute.
+# ssl_ca = "certs/ca.pem"       # Optional private CA bundle for this connection
+# For mutual TLS, supply both the client certificate and its unencrypted PEM key.
+# ssl_cert = "certs/client.crt"
+# ssl_key = "certs/client.key"
 # labels = ["prod", "critical"]
 # lock_timeout = "5s"        # Optional - abort if lock not acquired within duration
 # statement_timeout = "30s"  # Optional - abort queries exceeding duration

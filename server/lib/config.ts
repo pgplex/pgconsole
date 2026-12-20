@@ -1,4 +1,5 @@
 import { parseInlineConfig, readConfigFile, type ConfigSources, type RawConfig } from './config-files'
+import { parseDatabaseTls, type DatabaseTls } from './database-tls'
 import type { Vendor } from '../ai/vendors'
 import { parsePasswordCommand, type PasswordCommand } from './password-command'
 
@@ -8,7 +9,7 @@ export interface LabelConfig {
   color: string
 }
 
-export interface ConnectionConfig {
+export interface ConnectionConfig extends DatabaseTls {
   id: string
   name: string
   host: string
@@ -18,10 +19,6 @@ export interface ConnectionConfig {
   username: string
   password?: string
   password_command?: PasswordCommand
-  ssl_mode?: SslMode
-  ssl_ca?: string
-  ssl_cert?: string
-  ssl_key?: string
   color?: string
   labels?: string[]
   lock_timeout?: string
@@ -128,8 +125,6 @@ interface Config {
   iam: IAMRule[]
 }
 
-const validSslModes = ['disable', 'prefer', 'require', 'verify-full'] as const
-type SslMode = typeof validSslModes[number]
 const VALID_PERMISSIONS: Permission[] = ['read', 'write', 'ddl', 'admin', 'explain', 'execute', 'export']
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // Reserved [[iam]] member prefixes. Group members are bare emails, so any of these is a mistake.
@@ -177,19 +172,19 @@ function validateHttpUrl(value: string, field: string): URL {
 }
 
 export async function loadConfig(configPath: string): Promise<void> {
-  const { parsed, sources } = readConfigFile(configPath)
-  applyConfig(parsed, sources)
+  const { parsed, sources, dir } = readConfigFile(configPath)
+  applyConfig(parsed, dir, sources)
 }
 
 export async function loadConfigFromString(content: string): Promise<void> {
-  applyConfig(parseInlineConfig(content))
+  applyConfig(parseInlineConfig(content), process.cwd())
 }
 
 // Keep diagnostics local to this load. Only publish the validated configuration.
-function applyConfig(parsed: RawConfig, sources?: ConfigSources) {
+function applyConfig(parsed: RawConfig, configDir: string, sources?: ConfigSources) {
   let location: string | undefined
   try {
-    loadedConfig = validateConfig(parsed, key => location = sources?.get(key))
+    loadedConfig = validateConfig(parsed, configDir, key => location = sources?.get(key))
     demoMode = false
   } catch (error) {
     if (location && error instanceof Error) throw new Error(location + ': ' + error.message)
@@ -197,7 +192,7 @@ function applyConfig(parsed: RawConfig, sources?: ConfigSources) {
   }
 }
 
-function validateConfig(parsed: RawConfig, at: (key: object | string) => string | undefined): Config {
+function validateConfig(parsed: RawConfig, configDir: string, at: (key: object | string) => string | undefined): Config {
   function unique(seen: Map<string, string | undefined>, key: string, source: string | undefined, message: string) {
     const first = seen.get(key)
     if (seen.has(key)) throw new Error(first ? message + ' (first defined in ' + first + ')' : message)
@@ -504,12 +499,6 @@ function validateConfig(parsed: RawConfig, at: (key: object | string) => string 
     // Check unique ID
     unique(seenIds, c.id, source, `Duplicate connection id: ${c.id}`)
 
-    // Validate ssl_mode if provided
-    const sslMode = (c.ssl_mode as SslMode) || 'prefer'
-    if (!validSslModes.includes(sslMode)) {
-      throw new Error(`Connection ${c.id} has invalid ssl_mode: ${sslMode}`)
-    }
-
     // Validate color if provided
     let color: string | undefined = undefined
     if (c.color !== undefined) {
@@ -549,10 +538,7 @@ function validateConfig(parsed: RawConfig, at: (key: object | string) => string 
       username: c.username,
       password: typeof c.password === 'string' ? c.password : undefined,
       password_command: parsePasswordCommand(c.id, c),
-      ssl_mode: sslMode,
-      ssl_ca: typeof c.ssl_ca === 'string' ? c.ssl_ca : undefined,
-      ssl_cert: typeof c.ssl_cert === 'string' ? c.ssl_cert : undefined,
-      ssl_key: typeof c.ssl_key === 'string' ? c.ssl_key : undefined,
+      ...parseDatabaseTls(c.id, c, configDir),
       color,
       labels: connectionLabels.length > 0 ? connectionLabels : undefined,
       lock_timeout: typeof c.lock_timeout === 'string' ? c.lock_timeout : undefined,
