@@ -142,6 +142,7 @@ message ColumnInfo {
   string comment = 6;         // Column comment/description
   bool automatic = 7;         // Generated expression or identity column
   string display_type = 8;    // PostgreSQL type including modifiers, e.g. numeric(10,2)
+  string domain_base_type = 9; // Underlying type of a domain, empty for other types
 }
 
 message GetTableInfoRequest {

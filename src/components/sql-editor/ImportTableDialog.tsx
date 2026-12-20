@@ -7,6 +7,7 @@ import { queryClient } from '@/lib/connect-client'
 import { createId } from '@/lib/create-id'
 import { csvRecords, detectDelimiter, maxCsvBytes, previewCsv, rowCount, type Mapping } from '@/lib/csv-import'
 import { selectedCsv, selectSheets, sourceAddress, type Workbook } from '@/lib/excel-import'
+import { jsonAddress, mapJson, type JsonData, type JsonMapping } from '@/lib/json-import'
 import type { TableTarget } from '@/lib/table-export'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
@@ -17,6 +18,27 @@ interface Props {
   target: TableTarget
   trigger: HTMLElement
   onClose: () => void
+}
+
+type JsonFile = { name: string; text: string; json: JsonData }
+type ImportFile = JsonFile | { name: string; text: string; detected: string } | { name: string; book: Workbook }
+
+function jsonWorker() {
+  return new Worker(new URL('../../lib/json-import.worker.ts', import.meta.url), { type: 'module' })
+}
+
+// Convert only when the mapping is known. Never submit the result of an older mapping.
+function useJsonUpload(file?: JsonFile, plan?: JsonMapping) {
+  const [result, setResult] = useState<{ plan: JsonMapping; csv?: string; error?: string }>()
+  useEffect(() => {
+    if (!file || !plan || plan.issue || !plan.fields.length) return
+    const task = jsonWorker()
+    task.onmessage = e => { setResult({ plan, ...e.data }); task.terminate() }
+    task.onerror = () => { setResult({ plan, error: 'Could not prepare the JSON data.' }); task.terminate() }
+    task.postMessage({ text: file.text, lines: !!file.json.lines, fields: plan.fields })
+    return () => task.terminate()
+  }, [file, plan])
+  return result?.plan === plan ? result : undefined
 }
 
 type Step = 'File' | 'Map columns' | 'Review'
@@ -30,7 +52,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
   const connection = connections?.find(c => c.id === target.connectionId)
   const { data: columns = [], isError, isLoading, refetch } = useColumns(target, target.schema, target.table)
   const [step, setStep] = useState<Step>('File')
-  const [file, setFile] = useState<{ name: string; text: string; detected: string } | { name: string; book: Workbook }>()
+  const [file, setFile] = useState<ImportFile>()
   const [sheet, setSheet] = useState(0)
   const [combine, setCombine] = useState(false)
   const worker = useRef<Worker | null>(null)
@@ -84,27 +106,30 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
     try {
       const bytes = new Uint8Array(await next.arrayBuffer())
       if (reader.current !== id) return
-      if (excel) {
-        const task = new Worker(new URL('../../lib/workbook.worker.ts', import.meta.url), { type: 'module' })
+      const json = /\.(json|jsonl|ndjson)$/i.test(next.name)
+      const text = excel ? '' : new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      if (excel || json) {
+        const task = excel
+          ? new Worker(new URL('../../lib/workbook.worker.ts', import.meta.url), { type: 'module' })
+          : jsonWorker()
         worker.current = task
-        const finish = (book?: Workbook, error?: string) => {
+        const finish = (data?: { workbook?: Workbook; json?: JsonData; error?: string }) => {
           task.terminate()
           if (reader.current !== id) return
           worker.current = null
           setReading(false)
-          if (!book) {
-            setFileError(error || 'Could not read this Excel workbook.')
-            return
-          }
-          setSheet(Math.max(0, book.sheets.findIndex(s => s.rowNumbers.length > 0)))
-          setFile({ name: next.name, book })
+          if (data?.workbook) {
+            setSheet(Math.max(0, data.workbook.sheets.findIndex(s => s.rowNumbers.length > 0)))
+            setFile({ name: next.name, book: data.workbook })
+          } else if (data?.json) setFile({ name: next.name, text, json: data.json })
+          else setFileError(data?.error || 'Could not read this file.')
         }
-        task.onmessage = e => finish(e.data.workbook, e.data.error)
+        task.onmessage = e => finish(e.data)
         task.onerror = () => finish()
-        task.postMessage(bytes, [bytes.buffer])
+        if (excel) task.postMessage(bytes, [bytes.buffer])
+        else task.postMessage({ text, lines: /\.(jsonl|ndjson)$/i.test(next.name) })
         return
       }
-      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
       const detected = detectDelimiter(text)
       setDelimiter(detected)
       setFile({ name: next.name, text, detected })
@@ -117,6 +142,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
 
   const { preview, hasHeader, parseError, selection } = useMemo(() => {
     if (!file) return {}
+    if ('json' in file) return { preview: file.json.preview }
     if ('book' in file) {
       const first = file.book.sheets[sheet].sample[0]
       const hasHeader = header ?? columns.some(c => first?.includes(c.name))
@@ -133,33 +159,41 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
     }
   }, [file, delimiter, header, columns, sheet, combine])
 
-  const mapping: Mapping = new Map()
-  const missing: string[] = []
-  for (const c of columns) {
-    if (c.automatic) continue
-    const source = (custom ?? preview?.matches)?.get(c.name)
-    if (source !== undefined) mapping.set(c.name, source)
-    else if (!c.nullable && !c.defaultValue) missing.push(c.name)
-  }
+  const { mapping, missing } = useMemo(() => {
+    const mapping: Mapping = new Map()
+    const missing: string[] = []
+    for (const c of columns) {
+      if (c.automatic) continue
+      const source = (custom ?? preview?.matches)?.get(c.name)
+      if (source !== undefined) mapping.set(c.name, source)
+      else if (!c.nullable && !c.defaultValue) missing.push(c.name)
+    }
+    return { mapping, missing }
+  }, [columns, custom, preview])
+  const jsonFile = file && 'json' in file ? file : undefined
+  const json = jsonFile?.json
+  const plan = useMemo(() => json && mapJson(json, columns, mapping), [json, columns, mapping])
+  const upload = useJsonUpload(jsonFile, step === 'Review' ? plan : undefined)
   const used = new Set(mapping.values())
   const skipped = preview?.names.filter((_, i) => !used.has(i)) ?? []
   const blocked = selection?.issues.find(issue => used.has(issue.column))
-  const ready = preview && !parseError && !blocked && !isError && mapping.size > 0 && !missing.length
+  const ready = preview && !parseError && !blocked && !plan?.issue && !isError && mapping.size > 0 && !missing.length
   const count = selection?.count ?? preview?.count ?? 0
 
   async function submit() {
     if (!file || !preview || !ready || active.current) return
+    const csv = selection ? selectedCsv(selection) : 'detected' in file ? file.text : upload?.csv
+    if (!csv) return
     const queryId = createId()
     active.current = queryId
     setMessage('')
     setOutcome('uploading')
     try {
       const stream = queryClient.importCsv({
-        ...target, queryId, rowCount: count,
-        ...('book' in file
-          ? { csv: selectedCsv(selection!), header: false, delimiter: ',' }
-          : { csv: file.text, header: hasHeader, delimiter }),
-        mapping: [...mapping].map(([column, source]) => ({ column, source })),
+        ...target, queryId, rowCount: count, csv,
+        header: 'detected' in file && hasHeader, delimiter: 'detected' in file ? delimiter : ',',
+        mapping: plan ? plan.fields.map(({ column }, source) => ({ column, source }))
+          : [...mapping].map(([column, source]) => ({ column, source })),
       })
       for await (const result of stream) {
         if (result.started) {
@@ -167,8 +201,17 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
           continue
         }
         if (result.error) {
-          const address = selection && sourceAddress(selection, result.failedRow, result.failedSource)
-          setMessage(address ? `${address} — ${result.error}` : result.error)
+          const { failedRow, failedSource } = result
+          const address = json ? jsonAddress(json, failedRow, failedSource === undefined ? undefined : plan?.fields[failedSource]?.key)
+            : selection && sourceAddress(selection, failedRow, failedSource)
+          // JSON Lines can include blank lines. Show only the physical file location.
+          const prefix = 'Data row ' + failedRow
+          if (json && address && result.error.startsWith(prefix)) {
+            const detail = result.error.slice(prefix.length)
+            setMessage(address + detail.replace(/^ · /, ' → '))
+          } else {
+            setMessage(address ? address + ' — ' + result.error : result.error)
+          }
           setOutcome(result.uncertain ? 'uncertain' : result.cancelled ? 'cancelled' : 'failed')
         } else {
           setMessage(rowCount(result.rowCount) + ' imported')
@@ -255,12 +298,14 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
           ) : (
             <>
               {step === 'File' && <FileStep file={file?.name} onFile={chooseFile} preview={preview} error={fileError || parseError}
-                selection={selection} combine={combine} setCombine={setCombine}
+                json={json} selection={selection} combine={combine} setCombine={setCombine}
                 onSheet={index => { setSheet(index); setHeader(undefined); setCustom(undefined); setCombine(false) }}
                 detected={file && 'detected' in file ? file.detected : ''} delimiter={delimiter} setDelimiter={d => { setDelimiter(d); setCustom(undefined) }}
                 header={header ?? hasHeader ?? false} setHeader={checked => { setHeader(checked); setCustom(undefined); setCombine(false) }} />}
-              {step === 'Map columns' && preview && <MappingStep {...{ columns, preview, mapping, skipped, missing, selection, blocked }} onChange={setCustom} />}
-              {step === 'Review' && preview && file && <ReviewStep file={file.name} {...{ columns, preview, mapping, skipped, selection }} />}
+              {step === 'Map columns' && preview && <MappingStep {...{ columns, preview, mapping, skipped, missing, selection, blocked, json, plan }} onChange={setCustom} />}
+              {step === 'Review' && preview && file && <ReviewStep file={file.name} {...{ columns, preview, mapping, skipped, selection, json, plan }} />}
+              {step === 'Review' && json && !upload && ready && <p role="status">Preparing rows…</p>}
+              {upload?.error && <p role="alert" className="mt-3 text-destructive">{upload.error}</p>}
               {reading && <p role="status">Reading file… <Button variant="link" onClick={() => chooseFile()}>Cancel reading</Button></p>}
               {isError && <p role="alert">Could not load the columns. <Button variant="link" onClick={() => refetch()}>Retry</Button></p>}
               {!isLoading && !isError && !columns.some(c => !c.automatic) && <p role="alert">This table has no writable columns.</p>}
@@ -278,7 +323,7 @@ export function ImportTableDialog({ target, trigger, onClose }: Props) {
             <Button disabled={!preview || !!parseError || isError || !columns.some(c => !c.automatic)} onClick={() => setStep('Map columns')}>Map columns <ArrowRight /></Button>
           )}
           {!outcome && step === 'Map columns' && <Button disabled={!ready} onClick={() => setStep('Review')}>Review <ArrowRight /></Button>}
-          {!outcome && step === 'Review' && preview && <Button disabled={!ready} onClick={submit}><Upload />Import {rowCount(count)}</Button>}
+          {!outcome && step === 'Review' && preview && <Button disabled={!ready || (!!json && !upload?.csv)} onClick={submit}><Upload />Import {rowCount(count)}</Button>}
           {busy && <Button variant="outline" disabled={outcome !== 'running'} onClick={cancel}>Cancel import</Button>}
           {(outcome === 'failed' || outcome === 'cancelled') && (
             <>

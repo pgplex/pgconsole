@@ -100,6 +100,18 @@ pgconsole reads saved formula results without running formulas. Recalculate and 
 
 The workbook stays in your browser. Only the selected sheets' data is uploaded after confirmation. Both the workbook and the selected data converted to CSV must fit within 10 MiB each. The reader also limits expanded XML to 128 MiB, visible worksheets to 256, total nonempty rows to 2.1 million, and columns to 1,600 per sheet.
 
+### Import JSON
+
+Choose **Import data…** on an existing table and select a UTF-8 file. A `.json` file can contain an array of objects, a single object, or one object per line. For `.jsonl` and `.ndjson`, use one object per line. Blank lines are skipped.
+
+1. **File** — Switch between **Table** and **JSON** to inspect the first five rows. pgconsole scans the entire file for top-level keys, including keys that first appear after the preview. Duplicate keys in one object are rejected.
+2. **Map columns** — Matching names are selected automatically. Each nested object or array stays in one column. Map it to `json`, `jsonb`, or text. Numeric values retain their original precision during conversion. PostgreSQL applies the destination type's precision and scale.
+3. **Review** — Check the mapped values, skipped keys, and defaults. Click **Import** to insert all rows in a single transaction. If a row fails, pgconsole rolls back the import and reports the array row or original line number when available.
+
+A missing key and an explicit `null` both become SQL NULL in a mapped column, even if that column has a default. An empty string stays empty. Leave the column unmapped to use its default for every row. PostgreSQL supplies identity and generated values.
+
+The browser uploads only mapped values after confirmation. Both the source file and the converted data must fit within 10 MiB each. Files can contain up to 1,600 distinct top-level keys and 100 levels of nesting.
+
 ### Data Export
 
 To download a whole table, right-click it in the schema browser and choose **Export data…**. You can also open the table's schema tab and choose **Export data…** beside **New Query**. Check the database and table, choose CSV, TSV, JSON, Excel, or SQL INSERT, and click **Export**. Use your browser's downloads list to track or cancel the transfer.

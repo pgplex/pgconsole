@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
-import { FileSpreadsheet, FileUp, RefreshCw, Sheet, TriangleAlert } from 'lucide-react'
+import { Braces, FileJson, Table2, FileSpreadsheet, FileUp, RefreshCw, Sheet, TriangleAlert } from 'lucide-react'
 import type { ColumnInfo } from '@/gen/query_pb'
 import { delimiters, maxCsvBytes, rowCount, type CsvPreview, type CsvRow, type Mapping } from '@/lib/csv-import'
 import { columnLetter, sheetPreview, type SheetSelection, type Worksheet } from '@/lib/excel-import'
+import { jsonValue, type JsonData, type JsonMapping } from '@/lib/json-import'
+import { JsonViewer } from './JsonViewer'
 import { cn } from '@/lib/utils'
 import { Button } from '../ui/button'
 
@@ -14,7 +16,18 @@ function Value({ value, issue }: { value: string | null; issue?: boolean }) {
   return <em className="text-muted-foreground">{value === null ? 'NULL' : '""'}</em>
 }
 
-function Preview({ names, rows, count, sheet, header, sources }: {
+function SourceValue({ json, row, source, value, issue }: {
+  json?: JsonData; row: number; source: number; value: string | null; issue?: boolean
+}) {
+  if (json && value === null) {
+    return json.sample[row].has(json.keys[source]) ? <em className="text-muted-foreground">null</em>
+      : <em className="text-amber-800">Missing</em>
+  }
+  return <Value value={value} issue={issue} />
+}
+
+function Preview({ names, rows, count, sheet, header, sources, json }: {
+  json?: JsonData
   names: string[]
   rows: CsvRow[]
   count: number
@@ -22,38 +35,54 @@ function Preview({ names, rows, count, sheet, header, sources }: {
   header?: boolean
   sources?: number[]
 }) {
+  const [raw, setRaw] = useState(false)
+  const toggle = json && !sources
   const source = (j: number) => sources?.[j] ?? j
-  const line = (i: number) => sheet ? sheet.rowNumbers[i + (header ? 1 : 0)] : i + 1
+  const line = (i: number) => sheet ? sheet.rowNumbers[i + (header ? 1 : 0)] : json?.lines?.[i] ?? i + 1
   return (
     <>
-      <div className="mb-2 flex items-center justify-between">
-        <strong>Preview{sheet && <span className="font-normal text-muted-foreground"> · {sheet.name}</span>}</strong>
-        <span className="text-xs text-muted-foreground">{count > rows.length && 'First 5 of '}{rowCount(count)}</span>
-      </div>
-      <div className="overflow-auto border" tabIndex={0}>
-        <table className="w-full text-left text-xs whitespace-nowrap [&_th]:bg-muted/50 [&_th]:font-medium [&_th]:text-muted-foreground [&_tr+tr]:border-t [&_tr>*]:max-w-56 [&_tr>*]:truncate [&_tr>*]:px-2.5 [&_tr>*]:py-2 [&_tr>*+*]:border-l">
-          <thead className="border-b"><tr><th>#</th>{names.map((name, i) => <th key={i}>
-            {sheet && <span className="mr-2 text-[11px] text-muted-foreground">{columnLetter(source(i))}</span>}{name}
-          </th>)}</tr></thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}>
-                <td className="w-9 text-right text-muted-foreground">{line(i)}</td>
-                {row.map((value, j) => {
-                  const issue = sheet?.sampleErrors.has(columnLetter(source(j)) + line(i))
-                  const formula = sheet?.sampleFormulas.has(columnLetter(source(j)) + line(i))
-                  return (
-                    <td key={j}>
-                      <Value value={value} issue={issue} />
-                      {formula && !issue && <span className="ml-2 text-primary" title="Saved formula result">ƒx</span>}
-                    </td>
-                  )
-                })}
-              </tr>
+      <div className={cn('mb-2 flex flex-wrap items-center gap-2', toggle && 'mt-4')}>
+        <strong className={toggle ? 'max-sm:hidden' : undefined}>Preview{sheet && <span className="font-normal text-muted-foreground"> · {sheet.name}</span>}</strong>
+        {toggle && (
+          <div role="group" aria-label="Preview format" className="flex">
+            {['Table', 'JSON'].map((label, i) => (
+              <Button key={label} size="sm" variant="outline" aria-pressed={raw === !!i} onClick={() => setRaw(!!i)}
+                className="text-xs aria-pressed:border-primary aria-pressed:bg-blue-50 aria-pressed:text-primary max-sm:h-11">
+                {i ? <Braces /> : <Table2 />} {label}
+              </Button>
             ))}
-          </tbody>
-        </table>
+          </div>
+        )}
+        <span className="ml-auto text-xs text-muted-foreground">{count > rows.length && 'First 5 of '}{rowCount(count)}</span>
       </div>
+      {toggle && raw ? (
+        <JsonViewer value={json.source} className="max-h-64 overflow-auto border bg-muted/30 p-3" />
+      ) : (
+        <div className="overflow-auto border" tabIndex={0}>
+          <table className="w-full text-left text-xs whitespace-nowrap [&_th]:bg-muted/50 [&_th]:font-medium [&_th]:text-muted-foreground [&_tr+tr]:border-t [&_tr>*]:max-w-56 [&_tr>*]:truncate [&_tr>*]:px-2.5 [&_tr>*]:py-2 [&_tr>*+*]:border-l">
+            <thead className="border-b"><tr><th>{json?.lines ? 'Line' : '#'}</th>{names.map((name, i) => <th key={i}>
+              {sheet && <span className="mr-2 text-[11px] text-muted-foreground">{columnLetter(source(i))}</span>}{name}
+            </th>)}</tr></thead>
+            <tbody>
+              {rows.map((row, i) => (
+                <tr key={i}>
+                  <td className="w-9 text-right text-muted-foreground">{line(i)}</td>
+                  {row.map((value, j) => {
+                    const issue = sheet?.sampleErrors.has(columnLetter(source(j)) + line(i))
+                    const formula = sheet?.sampleFormulas.has(columnLetter(source(j)) + line(i))
+                    return (
+                      <td key={j}>
+                        <SourceValue json={toggle ? json : undefined} row={i} source={j} value={value} issue={issue} />
+                        {formula && !issue && <span className="ml-2 text-primary" title="Saved formula result">ƒx</span>}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   )
 }
@@ -88,7 +117,8 @@ function SheetPicker({ selection, onSheet }: { selection: SheetSelection; onShee
 }
 
 export function FileStep({ file, onFile, preview, error, detected, delimiter, setDelimiter, header, setHeader,
-  selection, combine, setCombine, onSheet }: {
+  selection, combine, setCombine, onSheet, json }: {
+  json?: JsonData
   selection?: SheetSelection
   combine: boolean
   setCombine: (checked: boolean) => void
@@ -105,10 +135,11 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
 }) {
   const input = useRef<HTMLInputElement>(null)
   const { book, matching = [] } = selection ?? {}
+  const Icon = json ? FileJson : FileSpreadsheet
   const [drag, setDrag] = useState(false)
   return (
     <>
-      <input type="file" hidden ref={input} accept=".csv,.tsv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => {
+      <input type="file" hidden ref={input} accept=".csv,.tsv,.xlsx,.json,.jsonl,.ndjson,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={e => {
         const file = e.target.files?.[0]
         if (file) onFile(file)
         e.target.value = ''
@@ -125,10 +156,14 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
       >
         {file ? (
           <>
-            <FileSpreadsheet className={cn('size-6 shrink-0 max-sm:hidden', book ? 'text-green-700' : 'text-primary')} />
+            <Icon className={cn('size-6 shrink-0 max-sm:hidden', book ? 'text-green-700' : 'text-primary')} />
             <div className="min-w-0">
               <strong className="break-all">{file}</strong>
-              {book ? (
+              {json ? (
+                <p className="text-xs text-muted-foreground">
+                  {json.kind} · {rowCount(json.preview.count)} · {json.keys.length} {json.keys.length === 1 ? 'key' : 'keys'}
+                </p>
+              ) : book ? (
                 <p className="text-xs text-muted-foreground">
                   Excel · {book.sheets.length} visible worksheet{book.sheets.length !== 1 && 's'}
                   {!!book.hidden && ` · ${book.hidden} hidden`}
@@ -140,13 +175,13 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
         ) : (
           <>
             <FileUp className="size-7 text-primary" />
-            <strong>Drop a CSV or Excel file here</strong>
+            <strong>Drop a CSV, Excel or JSON file here</strong>
             <Button variant="outline" onClick={() => input.current?.click()}>Choose file…</Button>
-            <span className="text-xs text-muted-foreground">.csv or .xlsx · Up to {maxCsvBytes / 1024 / 1024} MiB</span>
+            <span className="text-center text-xs text-muted-foreground">.csv, .xlsx, .json, .jsonl or .ndjson · Up to {maxCsvBytes / 1024 / 1024} MiB</span>
           </>
         )}
       </div>
-      {file && (
+      {file && !json && (
         <div className="my-4 flex flex-wrap items-center justify-between gap-2">
           {selection ? <SheetPicker selection={selection} onSheet={onSheet} /> : (
             <label className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
@@ -175,10 +210,11 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
       {error && <p className="mt-3 text-destructive" role="alert">{error}</p>}
       {preview && !error && (
         <>
-          <Preview {...preview} sheet={selection?.main} header={header} />
+          <Preview {...preview} json={json} sheet={selection?.main} header={header} />
           {selection?.issues.length ? <CellWarning issue={selection.issues[0]} /> : (
             <p className="mt-3 text-xs text-muted-foreground">
-              {selection ? 'Blank cells become NULL. Empty rows are skipped.' : 'Unquoted empty fields become NULL. Quoted empty fields ("") stay empty strings.'}
+              {json ? 'Missing keys and null become SQL NULL. Empty strings stay empty. Each nested object or array maps to one column.'
+                : selection ? 'Blank cells become NULL. Empty rows are skipped.' : 'Unquoted empty fields become NULL. Quoted empty fields ("") stay empty strings.'}
               {selection?.selected.some(s => s.hasFormulas) && ' Formulas use saved results and are never run.'}
             </p>
           )}
@@ -189,11 +225,26 @@ export function FileStep({ file, onFile, preview, error, detected, delimiter, se
 }
 
 interface MappingProps {
+  json?: JsonData
+  plan?: JsonMapping
   selection?: SheetSelection
   columns: ColumnInfo[]
   preview: CsvPreview
   mapping: Mapping
   skipped: string[]
+}
+
+function NullCounts({ plan }: { plan?: JsonMapping }) {
+  if (!plan?.counts.length) return null
+  return (
+    <div className="mt-3 space-y-1 text-xs text-muted-foreground">
+      {plan.counts.map(({ column, missing, nulls }) => (
+        <p key={column}>{column} · {[
+          missing && missing.toLocaleString() + ' missing', nulls && nulls.toLocaleString() + ' null',
+        ].filter(Boolean).join(', ')} → SQL NULL</p>
+      ))}
+    </div>
+  )
 }
 
 function fallback(column: ColumnInfo) {
@@ -202,13 +253,14 @@ function fallback(column: ColumnInfo) {
   return column.nullable ? 'Use NULL' : 'Choose column…'
 }
 
-export function MappingStep({ columns, preview, mapping, skipped, missing, onChange, selection, blocked }: MappingProps & {
+export function MappingStep({ columns, preview, mapping, skipped, missing, onChange, selection, blocked, json, plan }: MappingProps & {
   blocked?: Issue
   missing: string[]
   onChange: (mapping?: Mapping) => void
 }) {
   const used = new Set(mapping.values())
-  const grid = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-cols-[1fr_1.25fr_1fr] gap-x-3 gap-y-1 items-center px-2 sm:px-3 py-2'
+  const noun = json ? 'keys' : 'columns'
+  const grid = 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] gap-x-3 gap-y-1 items-center px-2 sm:px-3 py-2'
   return (
     <>
       <div className="flex items-center justify-between">
@@ -219,12 +271,18 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
       </div>
       <div role="status" className="mt-1 mb-3 space-y-1 text-xs">
         {missing.length > 0 && <p className="text-amber-800">Map {missing.join(', ')} to continue.</p>}
-        <p className="text-muted-foreground">* Required · {skipped.length ? 'Unused columns — ' + skipped.join(', ') : 'All source columns are mapped.'}</p>
+        <p className="text-muted-foreground">* Required · {skipped.length ? 'Unused ' + noun + ' — ' + skipped.join(', ') : 'All source ' + noun + ' are mapped.'}</p>
       </div>
       {blocked && <CellWarning issue={blocked} />}
+      {plan?.issue && (
+        <div className="my-3 flex gap-2 bg-amber-50 p-3 text-xs text-amber-900" role="alert">
+          <TriangleAlert className="size-4 shrink-0" />
+          <div><strong>{plan.issue.message}</strong><p>{plan.issue.help}</p></div>
+        </div>
+      )}
       <div className="divide-y border">
         <div className={cn(grid, 'bg-muted/50 text-xs text-muted-foreground')}>
-          <span>Table column</span><span>{selection ? 'Worksheet' : 'CSV'} column</span><span className="max-sm:hidden">First value</span>
+          <span>Table column</span><span>{json ? 'JSON key' : selection ? 'Worksheet column' : 'CSV column'}</span><span className="max-sm:hidden">First value</span>
         </div>
         {columns.map(column => {
           const { name, automatic, nullable, defaultValue } = column
@@ -233,7 +291,7 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
             columnLetter(source) + selection.main.rowNumbers[Number(selection.header)],
           )
           const required = !automatic && !nullable && !defaultValue
-          const needed = (required && source === undefined) || (blocked && blocked.column === source)
+          const needed = (required && source === undefined) || (blocked && blocked.column === source) || (plan?.issue && plan.issue.source === source)
           return (
             <div className={cn(grid, needed && 'bg-amber-50')} key={name}>
               <div>
@@ -253,22 +311,26 @@ export function MappingStep({ columns, preview, mapping, skipped, missing, onCha
                 </select>
               )}
               <div className={cn('truncate text-xs max-sm:col-start-2', source === undefined && 'max-sm:hidden')}>
-                {source === undefined ? '—' : <><span className="sm:hidden">Sample · </span><Value value={preview.rows[0][source]} issue={firstError} /></>}
+                {source === undefined ? '—' : <><span className="sm:hidden">Sample · </span><SourceValue json={json} row={0} source={source} value={preview.rows[0][source]} issue={firstError} /></>}
               </div>
             </div>
           )
         })}
       </div>
+      <NullCounts plan={plan} />
     </>
   )
 }
 
-export function ReviewStep({ file, columns, preview, mapping, skipped, selection }: MappingProps & { file: string }) {
+export function ReviewStep({ file, columns, preview, mapping, skipped, selection, json, plan }: MappingProps & { file: string }) {
   const [index, setIndex] = useState(0)
   const sheet = selection?.selected[index] ?? selection?.main
   const shown = selection && sheet ? sheetPreview(sheet, selection.header) : preview
   const mapped = columns.filter(c => mapping.has(c.name)).map(c => c.name)
   const sources = mapped.map(name => mapping.get(name)!)
+  const rows = json && plan
+    ? json.sample.map(record => plan.fields.map(f => jsonValue(record.get(f.key), f.json)))
+    : shown.rows.map(row => sources.map(j => row[j]))
   const omitted = columns.filter(c => !mapping.has(c.name))
   return (
     <>
@@ -284,8 +346,9 @@ export function ReviewStep({ file, columns, preview, mapping, skipped, selection
           ))}
         </div>
       )}
-      <Preview names={mapped} rows={shown.rows.map(row => sources.map(j => row[j]))} count={shown.count}
+      <Preview names={mapped} json={json} rows={rows} count={shown.count}
         sources={sources} sheet={sheet} header={selection?.header} />
+      <NullCounts plan={plan} />
       {!!omitted.length && (
         <dl className="mt-4 grid grid-cols-[1fr_2fr] gap-2 bg-muted/50 p-3 text-xs">
           {omitted.map(c => (
@@ -298,7 +361,7 @@ export function ReviewStep({ file, columns, preview, mapping, skipped, selection
       {selection?.selected.some(s => s.hasFormulas) && (
         <p className="mt-3 text-xs text-muted-foreground">Saved formula results may be out of date. Recalculate and save in Excel to refresh them.</p>
       )}
-      {!!skipped.length && <p className="mt-3 text-xs text-amber-800">Skipped columns — {skipped.join(', ')}</p>}
+      {!!skipped.length && <p className="mt-3 text-xs text-amber-800">Skipped {json ? 'keys' : 'columns'} — {skipped.join(', ')}</p>}
     </>
   )
 }

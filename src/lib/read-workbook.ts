@@ -1,6 +1,6 @@
 import { Uint8ArrayReader, ZipReader, type FileEntry } from '@zip.js/zip.js/lib/zip-core-native.js'
 import { SaxesParser } from 'saxes'
-import { maxCsvBytes, type CsvRow } from './csv-import'
+import { csvField, maxCsvBytes, type CsvRow } from './csv-import'
 import { columnLetter, type ExcelIssue, type Workbook, type Worksheet } from './excel-import'
 
 type Attributes = Record<string, string>
@@ -50,11 +50,6 @@ function dateValue(raw: string, format: DateFormat, epoch1904: boolean) {
   if (format === 'time' && days === 0) return iso.slice(11)
   if (format === 'date' && iso.endsWith('T00:00:00')) return iso.slice(0, 10)
   return iso.replace('T', ' ')
-}
-
-function field(value: string | null) {
-  if (value === null) return ''
-  return !value || /[",\n\r]/.test(value) ? '"' + value.replaceAll('"', '""') + '"' : value
 }
 
 interface Context {
@@ -165,7 +160,7 @@ function worksheet(name: string, ctx: Context) {
       check(ctx.charsLeft >= 0, 'Too much worksheet data. Split the workbook into smaller files.')
       numbers.push(line)
       widths.push(row.length)
-      lines.push(row.map(field).join(','))
+      lines.push(row.map(csvField).join(','))
       if (sample.length < 6) sample.push(row)
     },
   }

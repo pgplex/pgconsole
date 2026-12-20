@@ -11,6 +11,7 @@ import { createToken } from '../../server/lib/auth'
 import { loadConfigFromString } from '../../server/lib/config'
 import { createExcelWriter } from '../../server/lib/excel-export'
 import { selectedCsv, selectSheets, sourceAddress } from '../../src/lib/excel-import'
+import { jsonAddress, jsonCsv, mapJson, readJson } from '../../src/lib/json-import'
 import { readWorkbook } from '../../src/lib/read-workbook'
 
 export async function checkCsvImports(
@@ -30,10 +31,13 @@ export async function checkCsvImports(
       DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.email = 'unknown@example.com')
       EXECUTE FUNCTION uncertain_commit();
     GRANT INSERT (email) ON contacts TO app;
+    CREATE DOMAIN payload AS jsonb;
+    CREATE DOMAIN payload_alias AS payload;
     CREATE TABLE "csv.orders" (
       id bigint GENERATED ALWAYS AS IDENTITY, "Order" bigint UNIQUE NOT NULL,
       amount numeric NOT NULL, note text, state text NOT NULL DEFAULT 'paid',
-      tax numeric GENERATED ALWAYS AS (amount * 0.1) STORED, meta jsonb, tags text[], flag boolean
+      tax numeric GENERATED ALWAYS AS (amount * 0.1) STORED, meta jsonb, tags text[], flag boolean,
+      body payload_alias, summary note_default
     );
     ALTER TABLE "csv.orders" ENABLE ROW LEVEL SECURITY;
     CREATE POLICY positive ON "csv.orders" FOR INSERT TO app WITH CHECK (amount > 0);
@@ -43,6 +47,9 @@ export async function checkCsvImports(
   const target = { connectionId: 'pair', database: 'b', schema: 'public', table: 'csv.orders' }
   const { columns } = await query.getColumns(target)
   assert.equal(columns.find(c => c.name === 'Order')?.displayType, 'bigint')
+  const body = columns.find(c => c.name === 'body')
+  assert.equal(body?.type, 'payload_alias')
+  assert.equal(body?.domainBaseType, 'jsonb')
   assert.deepEqual(columns.filter(c => c.automatic).map(c => c.name), ['id', 'tax'])
   const mapping = [{ column: 'Order', source: 1 }, { column: 'amount', source: 0 }]
   const defaults = { ...target, queryId: 'import', mapping, delimiter: ',', csv: '9,7', rowCount: 1 }
@@ -136,6 +143,31 @@ export async function checkCsvImports(
     await assert.rejects(run({ database: 'hidden' }), /not allowed/)
     await assert.rejects(run({ mapping: [...mapping, mapping[0]] }), /Invalid CSV/)
     assert.equal((await db`SELECT * FROM "csv.orders"`).length, 3)
+
+    // Convert the same keys as the wizard, including a renamed key and a skipped field.
+    const batch = '{"number":501,"amount":9007199254740993.123,"meta":{"tags":[1,2]},"skip":"private","body":"42","summary":[1,2]}\n\n' +
+      '{"number":502,"amount":"bad-secret","meta":"hello","body":{"ok":true}}'
+    const json = readJson(batch, true)
+    const keys = new Map(json.preview.matches)
+    keys.set('Order', keys.get('number')!)
+    const { fields, issue } = mapJson(json, columns, keys)
+    assert.equal(issue, undefined)
+    const jsonMapping = fields.map(({ column }, source) => ({ column, source }))
+    const fromJson = (text: string) => run({ csv: jsonCsv(text, true, fields), mapping: jsonMapping, rowCount: 2 })
+    const rejected = await fromJson(batch)
+    assert.equal(rejected.rowCount, 0)
+    assert.equal(jsonAddress(json, rejected.failedRow, fields[rejected.failedSource!].key), 'Line 3 · "amount"')
+    assert.equal((await db`SELECT * FROM "csv.orders" WHERE "Order" = 501`).length, 0)
+    assert(!JSON.stringify(audit()).includes('bad-secret'))
+    assert.equal((await fromJson(batch.replace('"bad-secret"', '20'))).rowCount, 2)
+    const saved = await db`SELECT amount, state, meta, body::text AS body, summary FROM "csv.orders" WHERE "Order" IN (501, 502) ORDER BY "Order"`
+    assert.equal(saved[0].amount, '9007199254740993.123')
+    assert.equal(saved[0].state, 'paid')
+    assert.deepEqual(saved[0].meta, { tags: [1, 2] })
+    assert.equal(saved[1].meta, 'hello')
+    assert.equal(saved[0].body, '"42"')
+    assert.equal(saved[0].summary, '[1,2]')
+    assert.deepEqual(JSON.parse(saved[1].body), { ok: true })
 
     // Wait for a lock on the second INSERT, cancel through the user's RPC,
     // and verify that the first INSERT rolls back too.
