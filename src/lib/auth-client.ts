@@ -8,7 +8,14 @@ export interface User {
   avatar?: string
 }
 
+export interface Deployment {
+  name: string
+  url: string
+  color?: string
+}
+
 interface SessionState {
+  deployments?: Deployment[]
   user: User | null
   isPending: boolean
   serverError: boolean
@@ -38,6 +45,7 @@ export function useSession() {
             serverError: false,
             authEnabled: data.authEnabled ?? false,
             isOwner: data.isOwner ?? false,
+            deployments: data.deployments,
           })
         } catch {
           // Server responded but not with JSON - still not a "server down" error

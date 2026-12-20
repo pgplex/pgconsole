@@ -7,6 +7,7 @@ type Table = Record<string, unknown>
 export interface RawConfig {
   general?: Table
   branding?: Table
+  deployments?: Table[]
   auth?: Table & { providers?: Table[] }
   ai?: Table & { providers?: Table[] }
   labels?: Table[]
@@ -22,7 +23,7 @@ export interface RawConfig {
 export type ConfigSources = Map<string | object, string>
 
 const sections = new Set(['general', 'general.banner', 'general.audit', 'branding', 'auth', 'ai'])
-const lists = new Set(['labels', 'groups', 'users', 'connections', 'agents', 'iam', 'auth.providers', 'ai.providers'])
+const lists = new Set(['deployments', 'labels', 'groups', 'users', 'connections', 'agents', 'iam', 'auth.providers', 'ai.providers'])
 
 function table(value: unknown): value is Table {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && !(value instanceof Date)

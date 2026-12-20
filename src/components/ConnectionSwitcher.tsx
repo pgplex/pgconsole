@@ -89,7 +89,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <Database size={14} />
         <span>No connections</span>
-        <span className="text-xs">
+        <span className="hidden text-xs md:inline">
           (Check{' '}
           <a
             href="https://www.pgconsole.com/docs/features/database-access-control#permission-levels"
@@ -115,29 +115,32 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="!h-auto !py-1 !px-2 gap-1 hover:bg-transparent data-pressed:bg-transparent"
+                  className="!h-auto min-w-0 shrink !py-1 !px-2 gap-1 hover:bg-transparent data-pressed:bg-transparent"
                 />
               }
             />
           }
         >
           {currentConnection ? (
-            <div className="flex flex-col items-start text-left gap-0.5">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-medium whitespace-nowrap">{currentConnection.name}</span>
-                {isConnectionDown && (
-                  <Tooltip>
-                    <TooltipTrigger render={<AlertCircle className="text-red-500" size={14} />} />
-                    <TooltipPopup>
-                      <div className="text-sm">
-                        Connection unavailable
-                        {healthCheck?.error && (
-                          <div className="text-xs text-gray-400 mt-1">{healthCheck.error}</div>
-                        )}
-                      </div>
-                    </TooltipPopup>
-                  </Tooltip>
-                )}
+            <div className="flex min-w-0 flex-col items-start text-left gap-0.5">
+              {/* Keep only complete badge groups that fit on the first line. */}
+              <div className="flex max-h-5 max-w-full flex-wrap items-center gap-1.5 overflow-hidden">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-medium">{currentConnection.name}</span>
+                  {isConnectionDown && (
+                    <Tooltip>
+                      <TooltipTrigger render={<AlertCircle className="shrink-0 text-red-500" size={14} />} />
+                      <TooltipPopup>
+                        <div className="text-sm">
+                          Connection unavailable
+                          {healthCheck?.error && (
+                            <div className="text-xs text-gray-400 mt-1">{healthCheck.error}</div>
+                          )}
+                        </div>
+                      </TooltipPopup>
+                    </Tooltip>
+                  )}
+                </div>
                 {currentConnection.labels && currentConnection.labels.length > 0 && (
                   <div className="flex gap-1 shrink-0">
                     {currentConnection.labels.map((label) => (
@@ -162,7 +165,7 @@ export function ConnectionSwitcher({ selectedConnectionId, database }: Connectio
                   </div>
                 )}
               </div>
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+              <span className="max-w-full truncate text-xs text-muted-foreground">
                 {currentConnection.username}@{currentConnection.host}:{currentConnection.port}/{database ?? currentConnection.database}
               </span>
             </div>

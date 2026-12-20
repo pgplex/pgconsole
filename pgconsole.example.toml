@@ -37,6 +37,22 @@
 # logo_link = "https://internal.example.com"   # Optional - where the logo links to (default: /)
 
 # =============================================================================
+# Deployment switcher (optional)
+# =============================================================================
+# Use the same list on each deployment. Each URL must be a unique HTTP(S)
+# origin. The dot defaults to gray when color is omitted.
+#
+# [[deployments]]
+# name = "Staging"
+# url = "https://staging.acme.dev"
+# color = "#f59e0b"
+#
+# [[deployments]]
+# name = "Production"
+# url = "https://prod.acme.dev"
+# color = "#ef4444"
+
+# =============================================================================
 # AI providers for Text-to-SQL (optional)
 # =============================================================================
 # Supported vendors: openai, anthropic, google, openai-compatible

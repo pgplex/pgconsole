@@ -57,7 +57,7 @@ username = "reporting"
 Run `pgconsole --config pgconsole.toml`. pgconsole reads the root file first, then each listed file in order. It checks references after combining all files, so the rule in `access.toml` can refer to `prod` defined later.
 
 - Only the root file can declare `include`. List each file once using a relative path inside the root file's directory or its subdirectories. This also applies to symlink targets. Globs and URLs are unsupported.
-- Connections, labels, users, groups, agents, IAM rules and providers append in order. Keep each entry complete. To add another database to `prod`, edit its `databases` list. Repeating the connection ID fails.
+- Deployments, connections, labels, users, groups, agents, IAM rules and providers append in order. Keep each entry complete. To add another database to `prod`, edit its `databases` list. Repeating the connection ID fails.
 - Files can set different keys in the same section, such as `[general]`. Defining a setting twice fails, even if the values match.
 - Set `owner = true` explicitly. Otherwise, the first user in the combined list becomes the owner.
 - Restart pgconsole after edits. Missing, unreadable, empty or invalid files stop startup.
@@ -256,6 +256,34 @@ When `logo_link` is omitted, the logo links to `/`.
 logo = "https://example.com/your-logo.svg"
 logo_link = "https://internal.example.com"
 ```
+
+## Deployments
+
+If you run separate pgconsole deployments for staging and production, add the same list to each deployment. You can also [include a shared file](#split-configuration-files) with `include = ["deployments.toml"]` at the top of each root file.
+
+```toml deployments.toml
+[[deployments]]
+name = "Staging"
+url = "https://staging.acme.dev"
+color = "#f59e0b"
+
+[[deployments]]
+name = "Production"
+url = "https://prod.acme.dev"
+color = "#ef4444"
+```
+
+| Field | Description | Required |
+|-------|-------------|----------|
+| `name` | Unique display name | Yes |
+| `url` | Unique HTTP or HTTPS origin, including any non-default port. Omit credentials, paths, queries and fragments. | Yes |
+| `color` | Dot color in `#RGB` or `#RRGGBB` format. Defaults to gray. | |
+
+The switcher appears in the top right when at least one deployment is configured. It matches the browser's origin to the list and marks the current deployment with a check. If no entry matches, the header shows the browser's host with a gray dot. The dot is independent of the connection's header tint.
+
+Selecting a deployment opens its home page in a new tab, leaving the current editor open. Your browser must be able to reach the destination. Each deployment handles its own sign-in and permissions. pgconsole sends no queries or editor state to the destination.
+
+Everyone who can use this console can see the configured deployment names and URLs, in the order listed. If authentication is enabled, users must sign in to see the list.
 
 ## Labels
 

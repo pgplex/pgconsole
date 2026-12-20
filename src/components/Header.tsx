@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
 import { ConnectionSwitcher } from './ConnectionSwitcher';
+import { DeploymentSwitcher } from './DeploymentSwitcher';
 import { Menu, MenuTrigger, MenuPopup, MenuItem } from './ui/menu';
 import { useSession, signOut } from '@/lib/auth-client';
 import { useOwner } from '@/hooks/useOwner';
@@ -8,6 +9,7 @@ import { useSetting } from '@/hooks/useSetting';
 import { useConnections } from '@/hooks/useQuery';
 import UserAvatar from './UserAvatar';
 import logoFull from '@/assets/logo-light-full.svg';
+import logoIcon from '@/assets/logo-light-icon.svg';
 
 interface HeaderProps {
   selectedConnectionId: string
@@ -25,7 +27,7 @@ function expandHex(hex: string): string {
 
 export default function Header({ selectedConnectionId, database }: HeaderProps) {
   const navigate = useNavigate();
-  const { user, authEnabled } = useSession();
+  const { user, authEnabled, deployments } = useSession();
   const isOwner = useOwner();
   const { branding } = useSetting();
   const { data: connections } = useConnections();
@@ -52,13 +54,14 @@ export default function Header({ selectedConnectionId, database }: HeaderProps) 
     >
       <ConnectionSwitcher selectedConnectionId={selectedConnectionId} database={database} />
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {!!deployments?.length && <DeploymentSwitcher deployments={deployments} />}
         {branding?.logo ? (
           <a
             href={branding.logo_link || '/'}
             className="flex items-center justify-center hover:opacity-80"
           >
-            <img src={branding.logo} alt="Logo" className="h-7.5" />
+            <img src={branding.logo} alt="Logo" className="h-7.5 max-w-[20vw] object-contain max-sm:max-w-10" />
           </a>
         ) : (
           <button
@@ -66,7 +69,10 @@ export default function Header({ selectedConnectionId, database }: HeaderProps) 
             className="flex items-center justify-center hover:opacity-80"
             aria-label="Documentation"
           >
-            <img src={logoFull} alt="pgconsole docs" className="h-7.5" />
+            <picture>
+              <source media="(max-width: 639px)" srcSet={logoIcon} />
+              <img src={logoFull} alt="pgconsole docs" className="h-7.5" />
+            </picture>
           </button>
         )}
 

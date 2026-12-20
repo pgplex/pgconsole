@@ -88,6 +88,12 @@ export interface BrandingConfig {
   logo_link?: string
 }
 
+export interface DeploymentConfig {
+  name: string
+  url: string
+  color?: string
+}
+
 export interface AuditConfig {
   retentionDays?: number
 }
@@ -110,6 +116,7 @@ interface Config {
   external_url?: string
   banner?: BannerConfig
   branding?: BrandingConfig
+  deployments?: DeploymentConfig[]
   audit?: AuditConfig
   users: UserConfig[]
   groups: GroupConfig[]
@@ -156,7 +163,7 @@ function isValidHexColor(color: string): boolean {
 }
 
 // Validate that `value` is a parseable http(s) URL. `field` prefixes the error message.
-function validateHttpUrl(value: string, field: string): void {
+function validateHttpUrl(value: string, field: string): URL {
   let parsed: URL
   try {
     parsed = new URL(value)
@@ -166,6 +173,7 @@ function validateHttpUrl(value: string, field: string): void {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(`${field} must use http or https`)
   }
+  return parsed
 }
 
 export async function loadConfig(configPath: string): Promise<void> {
@@ -308,6 +316,31 @@ function validateConfig(parsed: RawConfig, at: (key: object | string) => string 
       branding = brandingConfig
     }
   }
+
+  // Match the browser's location.origin, including non-default ports.
+  if (parsed.deployments !== undefined && !Array.isArray(parsed.deployments)) {
+    throw new Error('Expected an array of tables [[deployments]]')
+  }
+  const seenDeploymentOrigins = new Map<string, string | undefined>()
+  const seenDeploymentNames = new Map<string, string | undefined>()
+  const deployments = parsed.deployments?.map((entry, i) => {
+    const source = at(entry)
+    const field = source ? 'Deployment' : `Deployment ${i + 1}`
+    if (typeof entry.name !== 'string' || !entry.name.trim()) {
+      throw new Error(`${field} requires a non-empty name`)
+    }
+    const name = entry.name.trim()
+    if (typeof entry.url !== 'string' || !/^https?:\/\/[^\s/@?#\\]+\/?$/i.test(entry.url.trim())) {
+      throw new Error(`${field} url must be an HTTP or HTTPS origin, such as https://prod.example.com`)
+    }
+    const { origin } = validateHttpUrl(entry.url.trim(), `${field} url`)
+    if (entry.color !== undefined && (typeof entry.color !== 'string' || !isValidHexColor(entry.color.trim()))) {
+      throw new Error(`${field} color must be a hex color like #fff or #ffffff`)
+    }
+    unique(seenDeploymentNames, name, source, `Duplicate deployment name: ${name}`)
+    unique(seenDeploymentOrigins, origin, source, `Duplicate deployment origin: ${origin}`)
+    return { name, url: origin, color: entry.color?.trim() }
+  })
 
   // Parse and validate labels
   const labels: LabelConfig[] = []
@@ -801,7 +834,7 @@ function validateConfig(parsed: RawConfig, at: (key: object | string) => string 
     iam.push({ connection, permissions, members })
   }
 
-  return { external_url, banner, branding, audit, users, groups, labels, connections, auth, ai, agents, iam }
+  return { external_url, banner, branding, deployments, audit, users, groups, labels, connections, auth, ai, agents, iam }
 }
 
 export function getLabels(): LabelConfig[] {
@@ -862,6 +895,10 @@ export function getBanner(): BannerConfig | undefined {
 
 export function getBranding(): BrandingConfig | undefined {
   return loadedConfig.branding
+}
+
+export function getDeployments(): DeploymentConfig[] | undefined {
+  return loadedConfig.deployments
 }
 
 export function getAuditRetentionDays(): number | undefined {
