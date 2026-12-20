@@ -22,19 +22,27 @@ flowchart TD
 ## Fast
 
 - Full PostgreSQL parser powers realtime autocomplete, syntax highlighting, and error detection
+- [Open local SQL files](/docs/features/sql-editor#open-sql-files) in separate tabs with drag and drop, `⌘O`, or `Ctrl+O`
 - Query, edit results, stage changes, and apply — all in one view
+- [Import & Export](/docs/features/import-export) lets you load files into existing tables and download whole tables or query results
 - AI assistant generates SQL, explains queries, fixes errors, and assesses change risk
+
+## Switch databases and deployments
+
+- [Switch databases](/docs/features/database-switching) within one connection and keep separate tabs and results for each. List names in `databases` or use `databases = ["*"]` for discovery. Choose the starting database with `default_database`.
+- [Switch deployments](/docs/features/deployment-switcher) from the header. Give each `[[deployments]]` entry a `name`, `url`, and optional `color` to tell staging and production apart.
 
 ## Secure
 
-- Self-hosted and air-gapped ready — no outbound traffic except to your databases and optional AI provider
+- Self-host pgconsole on an air-gapped network with local authentication and database credentials
 - Server-side connections — database credentials never reach individual users. No firewall exceptions, no bastion hosts
+- [Fetch database passwords or tokens](/docs/features/dynamic-passwords) with `password_command` and optionally cache them per connection with `password_cache_ttl`
 - Fine-grained IAM controls who can read, write, or administer each connection
 - Every query and login is recorded in the audit log
 
 ## Work with Git
 
-- Everything is in `pgconsole.toml` — connections, users, groups, access rules, AI providers
+- Keep connections, users, groups, access rules, and AI providers in `pgconsole.toml` or [split them across files](/docs/configuration/split-configuration) with `include`
 - No database, no migrations, no admin UI settings that drift between environments
 - Review access control changes in PRs the same way you review code
 
@@ -59,6 +67,8 @@ flowchart TD
 - Configure once in your deployment and it's ready for your customers
 
 ## Next steps
+
+[Browse all features](/docs/features) and find their configuration keys.
 
 <Card title="Quickstart" icon="rocket" href="/docs/getting-started/quickstart">
   Run your first query in minutes

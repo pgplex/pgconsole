@@ -1,0 +1,26 @@
+---
+title: Features
+sidebarTitle: Overview
+---
+
+## Work with data
+
+- [SQL Editor](/docs/features/sql-editor) — write and run PostgreSQL queries, inspect schemas, and preview edits before applying them.
+- [Local SQL files](/docs/features/sql-editor#open-sql-files) — open one or more `.sql` files as editable tabs without running them.
+- [Import & Export](/docs/features/import-export) — load CSV, Excel, JSON, or JSON Lines into existing tables. Download a whole table or [export query results](/docs/features/import-export#export-query-results).
+
+## Connect and configure
+
+| Feature | What you can do | Keys in `pgconsole.toml` |
+| --- | --- | --- |
+| [Database Switching](/docs/features/database-switching) | Switch databases on one PostgreSQL server and keep separate workspaces. | `databases`, `default_database` |
+| [Deployment Switcher](/docs/features/deployment-switcher) | Open another pgconsole instance, such as staging or production, in a new tab. | `[[deployments]]`, `name`, `url`, `color` |
+| [Dynamic Passwords](/docs/features/dynamic-passwords) | Fetch credentials on the server and optionally cache them per connection. | `password_command`, `password_cache_ttl` |
+
+## Work with your team and agents
+
+- [Database Access Control](/docs/features/database-access-control) — grant permissions to users, groups, and agents per connection.
+- [AI Assistant](/docs/features/ai-assistant) — generate, explain, fix, and rewrite SQL using your database schema.
+- [MCP Server](/docs/features/mcp-server) — give AI agents access to approved databases and operations.
+- [Audit Log](/docs/features/audit-log) — review queries and sign-ins.
+- [White Labeling](/docs/features/white-labeling) — customize the console with your own branding.

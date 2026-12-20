@@ -59,8 +59,11 @@ A full-featured SQL workspace for writing, running, editing, and inspecting Post
 - **Error detection** — red underlines with hover tooltips
 - **Code folding** — collapse `SELECT`, `WITH`, and other blocks
 - **Function signature help** — parameter hints as you type
+- **[Local SQL files](https://www.pgconsole.com/docs/features/sql-editor#open-sql-files)** — drop `.sql` files into the editor or press `⌘O` / `Ctrl+O` to open each file in a new tab
 - **Result grid & inline editing** — virtual-scrolling query results with staged edits, generated SQL previews, and optional AI risk assessment before execution
 - **Schema browser** — inspect tables, views, materialized views, functions, and procedures with metadata, indexes, constraints, triggers, and grants
+- **Table imports** — preview [CSV](https://www.pgconsole.com/docs/features/import-export#import-csv), [Excel](https://www.pgconsole.com/docs/features/import-export#import-excel), or [JSON (including JSON Lines)](https://www.pgconsole.com/docs/features/import-export#import-json) files and map columns before inserting rows into an existing table
+- **[Table exports](https://www.pgconsole.com/docs/features/import-export#export-a-table)** — download a whole table as CSV, TSV, JSON, Excel, or SQL `INSERT` statements
 
 <table><tr><td>
   <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-autocomplete.webp" alt="Autocomplete" />
@@ -147,11 +150,15 @@ Every query and login is recorded as structured JSON to stdout. Filter and forwa
 }
 ```
 
-### Single-File Configuration
+### Connections and Deployments
 
-**Upgrading from the single-database format?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. To enable switching, list multiple names or use `databases = ["*"]` for automatic discovery. All databases on a connection share the same IAM rules. See the [connection settings](docs/docs/configuration/config.mdx#connections).
+You can define connections, users, groups, access rules, and AI providers in one `pgconsole.toml` file or use `include` to [split the configuration across files](https://www.pgconsole.com/docs/configuration/split-configuration).
 
-Keep connections, users, groups, access rules and AI providers in `pgconsole.toml` or [split the configuration across files](https://www.pgconsole.com/docs/configuration/config#split-configuration-files). No database required.
+- **[Database switching](https://www.pgconsole.com/docs/features/database-switching)** — list databases in `databases` or use `databases = ["*"]` for discovery. Set `default_database` to choose which opens first. Each database keeps its own tabs and results.
+- **[Dynamic passwords](https://www.pgconsole.com/docs/features/dynamic-passwords)** — use `password_command` to fetch a password or short-lived token on the server. Set `password_cache_ttl` to reuse it per connection.
+- **[Deployment switcher](https://www.pgconsole.com/docs/features/deployment-switcher)** — give each `[[deployments]]` entry a `name`, `url`, and optional `color` to distinguish environments. Open another deployment in a new tab without losing your place.
+
+**Upgrading to v2?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. All databases on a connection share the same IAM rules.
 
 ```toml
 [[connections]]

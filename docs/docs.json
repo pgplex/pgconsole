@@ -24,7 +24,12 @@
       {
         "group": "Features",
         "pages": [
+          "docs/features",
           "docs/features/sql-editor",
+          "docs/features/import-export",
+          "docs/features/database-switching",
+          "docs/features/deployment-switcher",
+          "docs/features/dynamic-passwords",
           "docs/features/database-access-control",
           "docs/features/ai-assistant",
           "docs/features/mcp-server",
@@ -53,7 +58,8 @@
         "pages": [
           "docs/configuration/server-flags",
           "docs/configuration/external-access",
-          "docs/configuration/config"
+          "docs/configuration/config",
+          "docs/configuration/split-configuration"
         ]
       },
       {

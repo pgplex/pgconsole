@@ -1,0 +1,38 @@
+---
+title: Database Switching
+---
+
+Use one connection to work across several databases on the same PostgreSQL server. Choose a database above the schema selector in the SQL editor sidebar. Each database keeps its own tabs, query results, and schema metadata.
+
+## Choose which databases to show
+
+In this example, the editor opens `store` first. Select `billing` to work there, then switch back to `store` to resume your queries.
+
+```toml pgconsole.toml
+[[connections]]
+id = "reporting"
+name = "Reporting"
+host = "db.example.com"
+username = "report_reader"
+databases = ["store", "billing"]
+default_database = "store"
+```
+
+With one name in `databases`, the editor opens it directly and hides the picker. With several names, the first is the default unless you set `default_database`.
+
+## Discover databases automatically
+
+Replace the last two lines above to list databases that accept connections and grant the configured PostgreSQL login `CONNECT`.
+
+```toml
+databases = ["*"]
+default_database = "store"
+```
+
+Choose **Refresh** beside the schema selector after access changes. Discovery starts from `postgres` unless you specify another accessible database with `default_database`.
+
+<Warning>
+All databases on a connection share its [access rules](/docs/features/database-access-control). With discovery enabled, those rules also apply to newly accessible databases. Use separate connections when permissions differ.
+</Warning>
+
+See the [connection reference](/docs/configuration/config#connections) for the v2 migration from `database` to `databases`. To switch between separate pgconsole instances, use the [deployment switcher](/docs/features/deployment-switcher).

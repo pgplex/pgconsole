@@ -1,0 +1,120 @@
+---
+title: Import & Export
+description: Import files into existing PostgreSQL tables, download a whole table, or export the results of a query.
+---
+
+Use the schema browser for whole tables and the results grid for a specific query. To download only certain rows or columns, select them in SQL and export the query results.
+
+## Formats and permissions
+
+| Task | Supported formats | Connection permissions |
+| --- | --- | --- |
+| [Import rows](#import-rows) | [CSV](#import-csv), [Excel](#import-excel), [JSON and JSON Lines](#import-json) | `write` |
+| [Export a table](#export-a-table) | CSV, TSV, JSON, [Excel](#excel), [SQL INSERT](#sql-insert) | `read` and `export` |
+| [Export query results](#export-query-results) | CSV, TSV, JSON, Markdown | `export` |
+
+The permissions above apply when [access control](/docs/features/database-access-control#permission-levels) is enabled. Running a query requires its own permissions. PostgreSQL also enforces the configured login's privileges, constraints, and row policies.
+
+## Import rows
+
+Right-click an existing table in the schema browser and choose **Import data…**. You can also choose **Import data…** on the table's schema tab.
+
+1. **File** — Drop a file or click **Choose file…**. Check the preview of up to five rows. The file stays in your browser until you confirm the import.
+2. **Map columns** — Check the automatic matches and map each required column marked with an asterisk. Unmapped columns use their defaults or SQL NULL. PostgreSQL supplies identity and generated columns.
+3. **Review** — Check the connection, database, table, row count, and skipped fields. The preview uses destination column names. Click **Back** to revise the mapping.
+4. Click **Import** to insert the rows. Run your query again to see the committed data.
+
+<Note>
+The wizard only inserts new rows. A duplicate key or any other failed row rolls back the [entire import](#transactions-and-cancellation), including all selected worksheets.
+</Note>
+
+### Import CSV
+
+Choose a UTF-8 file. Check the detected delimiter (comma, semicolon, tab, or pipe) and whether the first row contains column names. pgconsole matches unique headers to identically named table columns. Without headers, select fields by position.
+
+An unquoted empty field becomes SQL NULL. A quoted empty field (`""`) stays an empty string. Error messages count data records starting at 1 after the optional header, even when a field contains line breaks.
+
+### Import Excel
+
+Choose an unencrypted `.xlsx` workbook. Save older `.xls` files and macro-enabled workbooks as `.xlsx` first.
+
+- **Choose sheets.** pgconsole selects the first visible worksheet with data. Check **First row is a header**. The preview shows the original column letters and row numbers. Hidden worksheets and empty rows are skipped.
+- **Combine sheets.** Check **Also import** to include other visible worksheets with identical, unique, nonempty headers in the same order. This is useful when an [Excel export](#excel) spans several sheets. One mapping applies to all selected sheets.
+- **Check values.** Blank cells become SQL NULL. Numbers use their stored values. Dates and times keep their local values without time zone conversion.
+- **Review each sheet.** Select a sheet to check its preview and row count. When PostgreSQL identifies a failing source column, the error includes the original cell address, such as `February!C4`.
+
+pgconsole reads saved formula results without running formulas. Recalculate and save the workbook in Excel to refresh stale values. If a mapped cell contains an Excel error or a formula without a saved result, correct the workbook or leave that column unmapped.
+
+The workbook stays in your browser. Only the selected sheets' data is uploaded after confirmation.
+
+### Import JSON
+
+Choose a UTF-8 file. A `.json` file can contain an array of objects, a single object, or one object per line. For `.jsonl` and `.ndjson`, use one object per line. Blank lines are skipped.
+
+Switch between **Table** and **JSON** to inspect the first five rows. pgconsole scans the entire file for top-level keys, including keys that first appear after the preview. Duplicate keys in one object are rejected.
+
+- A nested object or array stays in one column. Map it to `json`, `jsonb`, or text.
+- A missing key and an explicit `null` both become SQL NULL in a mapped column, even if the column has a default. To use the default for every row, leave the column unmapped. An empty string stays empty.
+- Numeric values retain their original precision during conversion. PostgreSQL applies the destination type's precision and scale.
+
+Only mapped values are uploaded after confirmation. If a row fails, pgconsole reports the array row or original line number when available.
+
+## Export a table
+
+Right-click a table in the schema browser and choose **Export data…**, or use the same action beside **New Query** on the table's schema tab. Check the database and table, select a format, and click the export button. Track or cancel the transfer in your browser's downloads list.
+
+The download includes all committed rows and columns visible to the configured PostgreSQL login, including rows in partitions. Grid filters, query limits, and staged edits have no effect. The displayed row count is a PostgreSQL estimate.
+
+### CSV and TSV
+
+Both formats include column headers. SQL NULL produces an unquoted empty field, and an empty string produces `""`. To protect spreadsheet users, pgconsole prefixes formula-like text with an apostrophe.
+
+### JSON
+
+The file contains an array of objects, one per row. PostgreSQL writes numbers at their original precision. Some JSON readers round large numbers.
+
+### Excel
+
+Click **Export Excel** to download an `.xlsx` workbook. Each sheet has a frozen header row with filters. After 1,048,575 data rows, pgconsole starts a new sheet and repeats the headers.
+
+Excel recognizes booleans, dates in its supported range, and numbers with up to 15 significant digits. pgconsole writes timestamps and higher-precision numbers as text to preserve their values. Text that looks like a formula stays literal. SQL NULL leaves the cell blank.
+
+If a value exceeds [Excel's 32,767-character cell limit](https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3), pgconsole stops the export to avoid truncating it. Discard any partial file and choose CSV or JSON.
+
+### SQL INSERT
+
+Choose **SQL INSERT** and click **Export SQL** to download a UTF-8 file such as `store.public.orders.sql`. The destination table must already exist with the same schema and table name and compatible columns. Running the script requires `write` permission in pgconsole.
+
+The script preserves serial and identity values and lets PostgreSQL recompute generated columns. It leaves existing rows and sequences unchanged. A duplicate key raises an error. Check the destination sequences before adding new rows.
+
+Each statement inserts up to 100 rows. Large values can produce smaller batches. An empty table produces a file containing only comments.
+
+For files up to 1 MiB, [switch to the destination database](/docs/features/database-switching), [open the SQL file](/docs/features/sql-editor#open-sql-files), and review it. **Select the entire script** before clicking **Run**. Running only the current statement loads one batch. See [transaction behavior](#transactions-and-cancellation) before loading multiple batches.
+
+## Export query results
+
+Run your query in the [SQL Editor](/docs/features/sql-editor) and select the result tab you want. In the grid toolbar, choose **Export results** to download CSV, TSV, JSON, or Markdown. Choose **Copy as Markdown table** to copy the data to the clipboard.
+
+Both actions skip rows with staged inserts, updates, or deletes. The grid's text filter only changes what you see. To restrict the exported rows, use a `WHERE` clause and run the query again.
+
+## File sizes and time limits
+
+| Operation | Limits |
+| --- | --- |
+| CSV import | 10 MiB per file and 1,600 columns |
+| Excel import | 10 MiB each for the workbook and the selected data converted to CSV. Up to 128 MiB of expanded XML, 256 visible worksheets, 2.1 million nonempty rows, and 1,600 columns per sheet. |
+| JSON and JSON Lines import | 10 MiB each for the source file and converted data. Up to 1,600 distinct top-level keys and 100 levels of nesting. |
+| Open SQL files in the editor | 1 MiB total per selection |
+| Whole-table export | Five minutes to start and one hour total, including startup |
+
+If a table download times out before it starts, click **Retry**. If it stops during transfer, the browser reports an interrupted download. Discard the partial file before retrying.
+
+## Transactions and cancellation
+
+**File imports** run in a single transaction. Use **Cancel import** during insertion and wait for the result. After a failure or confirmed cancellation, choose **Edit mapping** to keep the file or **Change file** to load a corrected copy. If the connection drops and pgconsole cannot confirm the outcome, check the destination table before retrying.
+
+**SQL INSERT scripts** run one statement at a time in the editor. If one batch fails, other batches can still commit. For an all-or-nothing restore or a file over 1 MiB, run the script with `psql` in a single transaction and stop on error.
+
+```sh
+psql -X -v ON_ERROR_STOP=1 --single-transaction --dbname=destination --file=store.public.orders.sql
+```

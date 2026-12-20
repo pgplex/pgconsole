@@ -1,0 +1,45 @@
+---
+title: Split Configuration
+---
+
+Use `include` to share settings across deployments or review connection and access changes in separate files. Start pgconsole with `--config` so it can resolve files relative to the root configuration.
+
+## Share a deployment list
+
+Put `include` before the first table header in each root file. Keep each environment's connections in its own root file and distribute the same `pgconsole.d/deployments.toml` to both.
+
+```toml pgconsole.toml
+include = ["pgconsole.d/deployments.toml"]
+
+[[connections]]
+id = "staging"
+name = "Staging"
+host = "staging-db.example.com"
+username = "report_reader"
+databases = ["store"]
+```
+
+```toml pgconsole.d/deployments.toml
+[[deployments]]
+name = "Staging"
+url = "https://staging.example.com"
+
+[[deployments]]
+name = "Production"
+url = "https://prod.example.com"
+```
+
+Run `pgconsole --config pgconsole.toml`. The [deployment switcher](/docs/features/deployment-switcher) shows both environments. Restart pgconsole after editing either file.
+
+## How files combine
+
+- pgconsole reads the root file first, then each listed file in order. Only the root file can declare `include`.
+- Use relative paths inside the root file's directory or its subdirectories. List each file once.
+- Keep each connection in one file. Repeating a connection ID or defining the same setting twice stops startup.
+- If you pass the configuration through `PGCONSOLE_CONFIG`, supply the complete TOML without `include`.
+
+<Warning>
+Upgrade every instance before moving access rules into included files. Older versions may ignore `include`. With no IAM rules, users have full access.
+</Warning>
+
+See the [configuration reference](/docs/configuration/config#split-configuration-files) for an example with separate access rules and Docker mounts.
