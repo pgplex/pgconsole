@@ -13,7 +13,7 @@ flowchart LR
     Browser --> pgconsole["pgconsole :9876"]
 ```
 
-No additional configuration is needed.
+For local use, open `http://localhost:9876`. Before sharing the server, configure [authentication](/docs/authentication/overview) and [access rules](/docs/features/database-access-control). Use HTTPS for remote sign-in. The Docker image sets `NODE_ENV=production`, so browsers require a secure connection for session cookies outside localhost.
 
 ## Behind a Reverse Proxy
 
@@ -31,15 +31,21 @@ flowchart LR
 
 ### Nginx
 
+Replace the certificate paths with your own. This example assumes Nginx receives traffic directly from the client. It sets the client IP used in sign-in logs and allows room for [file imports](/docs/features/import-export#file-sizes-and-time-limits).
+
 ```nginx
 server {
+    listen 443 ssl;
     server_name pgconsole.example.com;
+    ssl_certificate /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    client_max_body_size 16m;
 
     location / {
         proxy_pass http://localhost:9876;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
@@ -107,10 +113,6 @@ spec:
         mode: Terminate
         certificateRefs:
           - name: pgconsole-tls
-    - name: http-redirect
-      protocol: HTTP
-      port: 80
-      hostname: pgconsole.example.com
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -129,7 +131,7 @@ spec:
 
 ## OAuth Callback
 
-When SSO is configured, `external_url` is used to construct the OAuth callback URL. The OAuth provider redirects users back to `external_url` after authentication.
+Register `<external_url>/api/auth/<type>/callback` with each identity provider. For example, Google redirects to `https://pgconsole.example.com/api/auth/google/callback`. The supported types are `google`, `keycloak`, `okta`, and `oidc`.
 
 ```mermaid
 flowchart LR

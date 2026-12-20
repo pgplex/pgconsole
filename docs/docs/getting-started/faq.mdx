@@ -13,10 +13,12 @@ pgconsole supports all PostgreSQL versions that have not reached [end-of-life](h
 
 ## Does pgconsole phone home? Is it air-gapped?
 
-No. pgconsole is fully self-hosted and makes no outbound network requests except:
+pgconsole is self-hosted. For an isolated network, use local authentication and databases reachable within that network. Check these optional dependencies before blocking outbound traffic.
 
-- Database connections you configure
-- [AI provider](/docs/features/ai-assistant) APIs, if you enable AI features
+- [SSO](/docs/authentication/overview) requires access to your identity provider.
+- [AI features](/docs/features/ai-assistant#schema-context) send requests to the configured provider. You can use an internal OpenAI-compatible endpoint.
+- [Password helpers](/docs/features/dynamic-passwords) may contact a cloud provider or secret manager.
+- Browsers fetch any [custom logo](/docs/features/white-labeling) from its configured URL.
 
 ## License
 

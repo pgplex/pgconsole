@@ -4,7 +4,7 @@ title: MCP Server
 
 pgconsole exposes a remote [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server so external AI agents — Claude Code, Cursor, VS Code Copilot, Windsurf, and others — can work with the Postgres connections pgconsole manages.
 
-Unlike handing an agent a raw connection string, every MCP request is **governed**: it runs as a defined [agent](/docs/configuration/config#agents) principal, is gated by [Access Control (IAM)](/docs/features/database-access-control), is checked per statement, and is recorded in the [Audit Log](/docs/features/audit-log).
+Give each agent its own bearer token. Database credentials stay on the server. The [audit log](/docs/features/audit-log) records SQL execution with the tool name and agent ID. Discovery calls and requests rejected before execution do not generate SQL audit events.
 
 ## Endpoint
 
@@ -24,12 +24,16 @@ Requests without a valid token are rejected with `401`.
 
 ## Identity
 
-Each token belongs to an `[[agents]]` entry — a non-human principal that is **not** a user (no UI login). There are two kinds:
+<Warning>
+Enable [authentication](/docs/authentication/overview) and add at least one [IAM rule](/docs/features/database-access-control). If either is missing, standalone agents have full access to every connection. Delegated agents still have any explicit caps you set.
+</Warning>
 
-If no `[[iam]]` rules are defined, IAM is off and agents have full access to all connections; define at least one rule to enforce least privilege.
+Each token belongs to an `[[agents]]` entry and cannot be used to sign in to the web app.
 
 - **Pure agent** — a standalone service account (e.g. a CI bot). When IAM is active, authorized by IAM rules whose `members` include `agent:<id>`. Audited as `agent:<id>`.
 - **Delegated agent** — acts `on_behalf_of` a user, **inheriting that user's permissions** narrowed by optional `permissions`/`connections` caps. It can never exceed the user and loses access automatically when the user does. Audited as the user, tagged with the agent.
+
+Add these entries to a configuration with `[auth]`, a user named `alice@example.com`, and connections named `staging` and `prod`. Generate a different token for each agent with `openssl rand -hex 32`.
 
 ```toml pgconsole.toml
 # Pure agent
@@ -42,7 +46,13 @@ connection = "staging"
 permissions = ["read", "ddl"]
 members = ["agent:migration-bot"]
 
-# Delegated agent — bounded by alice, read-only on prod
+# A delegated agent needs a grant for the user it represents.
+[[iam]]
+connection = "prod"
+permissions = ["read", "explain"]
+members = ["user:alice@example.com"]
+
+# Alice can read and explain. Her agent can only read.
 [[agents]]
 id = "alice-claude"
 token = "pgc_mcp_yyyyyyyyyyyyyyyy"
@@ -68,7 +78,7 @@ The advertised tool list is **filtered per agent** — an agent only sees the to
 
 ### Discovery
 
-Available whenever the agent can access at least one connection.
+Every valid agent token can call `list_connections`, even if the result is empty. The other discovery tools appear once the agent has access to a connection.
 
 | Tool | Description |
 |------|-------------|
@@ -83,27 +93,23 @@ The `database` returned by `list_connections` is the default. If `multiDatabase`
 
 ### Execution
 
-One tool per IAM permission. Each appears only if the agent holds that permission on at least one connection.
+Four execution tools map to IAM permissions. Each appears only if the agent holds its permission on at least one connection. `admin`, `execute`, and `export` do not unlock separate tools.
 
 | Tool | Permission | Accepts |
 |------|------------|---------|
 | `explain_query` | `explain` | A single `SELECT` to plan (options: `analyze`, `buffers`, `format`) |
-| `query` | `read` | Read-only statements (`SELECT`, `SHOW`, …). Results are capped at 1000 rows (override down with `maxRows`) |
+| `query` | `read` | Statements classified as `read`, such as `SELECT` and `SHOW`. Use `maxRows` to lower the 1,000-row response limit. |
 | `write_data` | `write` | `INSERT` / `UPDATE` / `DELETE` / `COPY` |
 | `run_ddl` | `ddl` | `CREATE` / `ALTER` / `DROP` / `GRANT` / `REVOKE` / … |
 
 ## Enforcement
 
-Every execution tool runs the submitted SQL through pgconsole's parser-based permission detection before touching the database:
+For `query`, `write_data`, and `run_ddl`, pgconsole checks the submitted SQL before execution.
 
-1. The SQL is parsed; each statement's required permission must match the tool's permission. A `DROP` sent to `query`, or a mixed-class batch, is rejected — there is no smuggling a privileged statement through a lower-privileged tool.
+1. The SQL is parsed; each statement's required permission must match the tool's permission. For example, `query` rejects a batch containing both `SELECT` and `DROP`.
 2. The full set of permissions the SQL requires (including ones implied by function calls, e.g. `pg_terminate_backend` requires `admin`) must be a subset of the agent's grants.
 3. The query is executed and recorded in the audit log, tagged with `source: "mcp"`, the tool name, and the agent.
 
-`explain_query` only accepts a single `SELECT` (Postgres `EXPLAIN` rejects other statement kinds); with `analyze` (which actually executes the statement) it additionally requires every permission running the statement would require.
+`explain_query` accepts one `SELECT` without the `EXPLAIN` prefix. Setting `analyze` runs the statement, so the agent also needs all permissions required to execute it.
 
-`query` caps its result at 1000 rows so a broad `SELECT` can't flood an agent's context. When capped, the response sets `truncated: true` and reports the full `rowCount` alongside the returned rows — narrow with `LIMIT`/`WHERE`, or pass a smaller `maxRows`. This cap applies to the MCP route only; the web UI is uncapped (it needs the full result set for CSV export and inline editing).
-
-<Note>
-Least privilege: a pure agent gets only what its `agent:` IAM rules grant; a delegated agent can never exceed the user it acts for, and is further narrowed by its `permissions`/`connections` caps. Give each agent the narrowest grant it needs.
-</Note>
+`query`, `write_data`, and `run_ddl` return at most 1,000 rows. When truncated, the response includes `truncated: true` and the full `rowCount`. Only `query` accepts a smaller `maxRows`. This limit applies after execution. Use `WHERE` or `LIMIT` to reduce the rows PostgreSQL returns.

@@ -47,7 +47,7 @@ To verify, open the issuer URL with `/.well-known/openid-configuration` appended
 
 ### 4. Configure pgconsole
 
-Add the OIDC provider to your `pgconsole.toml`:
+Merge these settings into your `pgconsole.toml`. Replace `production` with an existing [connection ID](/docs/configuration/config#connections). Generate a unique JWT secret and use the exact email addresses returned by your provider.
 
 ```toml pgconsole.toml
 [general]
@@ -89,7 +89,7 @@ members = ["user:carol@example.com", "group:dev-team"]
 
 See [OAuth Providers](/docs/configuration/config#oauth-providers) in the configuration reference for all provider fields.
 
-pgconsole authenticates to the token endpoint with HTTP Basic (`client_secret_basic`) when your provider advertises it, and falls back to form-body credentials (`client_secret_post`) otherwise. If your client is registered for a specific method, set `token_auth_method` explicitly:
+pgconsole authenticates to the token endpoint with HTTP Basic (`client_secret_basic`) if the provider advertises it or omits `token_endpoint_auth_methods_supported`. If the advertised list excludes HTTP Basic, pgconsole sends form-body credentials (`client_secret_post`). If your client is registered for a specific method, set `token_auth_method` on the existing provider entry. For example, replace the `[[auth.providers]]` block above with the following.
 
 ```toml pgconsole.toml
 [[auth.providers]]

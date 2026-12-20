@@ -21,6 +21,10 @@ By targeting PostgreSQL alone, we optimize every layer of the experience: native
 
 ## GitOps Native
 
+<Note>
+The examples below show configuration fragments. For a working configuration with users, groups, and a JWT secret, see the [complete example](/docs/configuration/config#complete-example).
+</Note>
+
 Everything lives in `pgconsole.toml`. Connections, users, groups, access rules — all in one file. No database migrations, no admin panels. Review access changes in pull requests the same way you review code.
 
 ```toml
@@ -75,7 +79,7 @@ Every query is logged with the user, connection, timestamp, and full SQL. No mor
 
 ## Open Source
 
-Connecting to your database is sensitive — so the entire codebase is public and available for inspection. pgconsole doesn't phone home. The only outbound connections are to your databases and, optionally, your configured AI provider.
+Connecting to your database is sensitive — so the entire codebase is public and available for inspection. pgconsole doesn't phone home. See the [network requirements](/docs/getting-started/faq#does-pgconsole-phone-home-is-it-air-gapped) for database connections, SSO, and optional integrations.
 
 ## Get Started
 

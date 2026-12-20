@@ -5,7 +5,7 @@ title: SQL Editor
 pgconsole's SQL editor is a workspace for writing queries, browsing schemas, and working with results. What sets it apart:
 
 - **Understands your SQL** — syntax highlighting, autocomplete, formatting, error detection, and function signature help are all backed by a PostgreSQL parser, not regex.
-- **Guardrails** — [database access control](/docs/features/database-access-control) and [audit logs](/docs/features/audit-log) ensure every query is authorized and recorded.
+- **Access and auditing** — enable [access rules](/docs/features/database-access-control) to restrict SQL operations and review execution in the [audit log](/docs/features/audit-log).
 - **AI assistant** — generate, explain, fix, and rewrite SQL with an [AI assistant](/docs/features/ai-assistant) that understands your schema context.
 
 ![SQL Editor overview](/images/features/sql-editor/sql-editor-overview.webp)
@@ -29,6 +29,7 @@ The editor parses your SQL in real-time to provide:
 - **Formatting** — pretty-print or collapse to one line
   ![SQL formatting](/images/features/sql-editor/sql-editor-format.webp)
 - **Error detection** — red underlines with hover tooltips; optionally **Fix with AI**
+- **Function signatures** — see parameter hints while typing a function call
 - **Code folding** — collapse `SELECT`, `WITH`, and other blocks
 
 ### Quick SQL Generation
@@ -72,7 +73,7 @@ With `write` permission, you can modify data directly in the grid. All changes a
 
 Staged changes are color-coded: green for new rows (INSERT), amber for modified rows (UPDATE), red with strikethrough for deleted rows (DELETE).
 
-When changes are pending, a floating bar lets you **Preview** the generated SQL or **Discard** all changes. The preview modal shows syntax-highlighted INSERT/UPDATE/DELETE statements and optionally an AI-powered risk assessment before you **Execute All**.
+When changes are pending, select **Preview changes** to inspect the generated SQL or **Discard** to clear all changes. The preview modal shows syntax-highlighted INSERT/UPDATE/DELETE statements and optionally an AI-powered risk assessment before you **Execute All**.
 
 ![Staged changes preview](/images/features/sql-editor/sql-editor-staged-changes.webp)
 
@@ -94,6 +95,6 @@ Schema tabs provide detailed inspection of database objects.
 
 ## Active Sessions
 
-The Processes button in the toolbar opens a modal showing active database connections. The list auto-refreshes periodically. With `admin` permission, a **Terminate** button appears on each row with a confirmation countdown.
+Select **Processes** in the toolbar to see active connections. The list refreshes every five seconds. The countdown shows the time until the next refresh. With `admin` permission, select the × beside a process, check its process ID, and confirm with **Terminate**. This ends the session and any running query.
 
 ![Active processes](/images/features/sql-editor/sql-editor-processes.webp)

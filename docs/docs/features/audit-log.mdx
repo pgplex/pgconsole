@@ -11,7 +11,7 @@ In the SQL editor, select your avatar and choose **Audit Log**. If authenticatio
 The `/audit-log` page has two tabs:
 
 - **Connection** — SQL execution and data export entries for the selected connection, newest first. Requires `admin` permission on that connection.
-- **System** — instance-level events that aren't tied to a connection (`auth.login` / `auth.logout`), including the auth provider and source IP. Only visible to an instance **owner**, since these events span all users.
+- **System** — instance-level events that aren't tied to a connection (`auth.login` / `auth.logout`), with the provider and IP on login events. Only visible to an instance **owner**, since these events span all users.
 
 Entries are stored in memory only. They are lost when the server restarts. By default, pgconsole retains entries indefinitely while the process is running, so memory usage grows with audit volume. For high-traffic deployments, set `retention_days` to prune older entries:
 
@@ -22,6 +22,8 @@ retention_days = 30
 
 See the [configuration reference](/docs/configuration/config#audit-log) for details.
 
+A request for audit entries returns up to 1,000 events, regardless of the retention period.
+
 ## Events
 
 | Event | Description |
@@ -30,6 +32,8 @@ See the [configuration reference](/docs/configuration/config#audit-log) for deta
 | `auth.logout` | User logout |
 | `sql.execute` | SQL query execution |
 | `data.export` | Data exported (e.g., CSV download) |
+
+The log covers SQL execution attempts, including database errors. Requests rejected before execution, such as failed permission checks, do not create `sql.execute` events. Some sign-in failures, including early OAuth redirects, also produce no event.
 
 ## Log Format
 
@@ -51,7 +55,7 @@ All audit events are JSON objects with a common structure:
 | `type` | Always `"audit"` |
 | `ts` | ISO 8601 timestamp |
 | `action` | Event type |
-| `actor` | Username or email |
+| `actor` | User email, `guest` when sign-in is disabled, or `agent:<id>` for a standalone agent. Some sign-in failures use `unknown`. |
 
 ### auth.login
 
@@ -128,6 +132,8 @@ Each CSV, Excel, or JSON import records one parameterized INSERT statement with 
 
 ### data.export
 
+For query results, the browser requests an audit event after initiating the download. This event has no completion status. Clipboard copies do not generate a `data.export` event.
+
 For whole-table downloads the server records one event per authorized attempt. A successful event means the server finished streaming the file. The browser controls where the file is saved. If the download is interrupted, `row_count` records the partial number of rows streamed.
 
 ```json
@@ -164,9 +170,9 @@ Audit logs are written to stdout alongside other server output. Filter by `"type
 ```bash
 # Filter and write to file
 # --line-buffered: flush output after each line for real-time logging
-pgconsole | grep --line-buffered '"type":"audit"' >> audit.log
+pgconsole --config pgconsole.toml | grep --line-buffered '"type":"audit"' >> audit.log
 
-# Parse and forward to log aggregator
+# Skip non-JSON startup output and forward audit events
 # --unbuffered: disable jq's output buffering for real-time streaming
-pgconsole | jq --unbuffered -c 'select(.type == "audit")' | nc logserver 5000
+pgconsole --config pgconsole.toml | jq -Rc --unbuffered 'fromjson? | objects | select(.type == "audit")' | nc logserver 5000
 ```

@@ -46,12 +46,12 @@ https://your-org.okta.com/oauth2/default
 ```
 
 Other options:
-- **Org authorization server**: `https://your-org.okta.com`
+- **Org authorization server**: use `https://your-org.okta.com/oauth2` as the endpoint base for `type = "okta"`. pgconsole appends `/v1/authorize`, `/v1/token`, and `/v1/userinfo`. For discovery with the bare org URL, use [OIDC](/docs/authentication/oidc).
 - **Named custom authorization server**: `https://your-org.okta.com/oauth2/<server-id>`
 
 ### 4. Configure pgconsole
 
-Add the Okta provider to your `pgconsole.toml`:
+Merge these settings into your `pgconsole.toml`. Replace `production` with an existing [connection ID](/docs/configuration/config#connections). Generate a unique JWT secret and use the exact email addresses returned by Okta.
 
 ```toml pgconsole.toml
 [general]
@@ -68,7 +68,16 @@ client_id = "0oaXXXXXXXXXXXXXX"
 client_secret = "your-okta-client-secret"
 issuer_url = "https://your-org.okta.com/oauth2/default"
 
-# Okta email is used as the user identifier in groups and IAM rules
+[[users]]
+email = "alice@example.com"
+
+[[users]]
+email = "bob@example.com"
+
+[[users]]
+email = "carol@example.com"
+
+# Group membership alone does not allow sign-in.
 [[groups]]
 id = "dev-team"
 name = "Development Team"

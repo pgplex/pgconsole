@@ -147,7 +147,7 @@ password = "staging_password"
 ssl_mode = "require"
 labels = ["staging"]
 
-# Example with full SSL configuration and timeouts
+# Example with server certificate verification and timeouts
 # [[connections]]
 # id = "production"
 # name = "Production"
@@ -162,9 +162,7 @@ labels = ["staging"]
 # password_command = ["gcloud", "sql", "generate-login-token", "--application-default-credential"]
 # password_cache_ttl = "50m"  # Optional, defaults to "0s". Keep below remaining token lifetime.
 # ssl_mode = "verify-full"
-# ssl_ca = "/path/to/ca.crt"
-# ssl_cert = "/path/to/client.crt"
-# ssl_key = "/path/to/client.key"
+# For a private CA, set NODE_EXTRA_CA_CERTS to a PEM file before startup.
 # labels = ["prod", "critical"]
 # lock_timeout = "5s"        # Optional - abort if lock not acquired within duration
 # statement_timeout = "30s"  # Optional - abort queries exceeding duration
@@ -263,14 +261,15 @@ labels = ["staging"]
 # =============================================================================
 # Controls what users can do on each connection
 # Permissions: read (SELECT), write (INSERT/UPDATE/DELETE), ddl (CREATE/ALTER/DROP),
-#   admin (full access), explain (EXPLAIN), execute (CALL), export (CSV export)
+#   admin (administrative operations), explain (EXPLAIN), execute (CALL), export (downloads)
 #   Use "*" to grant all permissions at once
 # Members: "user:<email>", "group:<id>", "agent:<id>", or "*" (all human users; a pure
 #   agent matches only explicit "agent:<id>" rules, never "*"/"user:"/"group:",
 #   while a delegated agent inherits its user's matches)
 # Connection: specific connection id or "*" for all connections
 # Multiple matching rules are unioned (user gets all permissions from all matching rules)
-# Default deny: no matching rule = no access (connection hidden from user)
+# With [auth] and at least one rule, no matching grant means no access.
+# Otherwise users and standalone agents have full access to all connections.
 #
 # [[iam]]
 # connection = "*"

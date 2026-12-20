@@ -6,7 +6,7 @@ pgconsole includes an AI assistant that helps you work with your database. Featu
 
 ## Configuration
 
-<Note> API keys are stored in your config file and never sent to the frontend. </Note>
+<Note>Provider API keys stay on the server. Review [what the provider receives](#schema-context) before configuring a provider.</Note>
 
 Add one or more AI providers to your `pgconsole.toml`. See [AI Providers](/docs/configuration/config#ai-providers) for the full field reference.
 
@@ -40,6 +40,17 @@ Add one or more AI providers to your `pgconsole.toml`. See [AI Providers](/docs/
     model = "gemini-2.5-pro"
     api_key = "AIza..."
     ```
+  </Tab>
+  <Tab title="OpenAI-compatible">
+    ```toml pgconsole.toml
+    [[ai.providers]]
+    id = "local"
+    vendor = "openai-compatible"
+    base_url = "http://localhost:11434/v1"
+    model = "your-local-model"
+    ```
+
+    Use an endpoint reachable from the pgconsole server. Set `api_key` if the endpoint requires authentication.
   </Tab>
 </Tabs>
 
@@ -84,14 +95,18 @@ Analyze staged changes for potential risks before execution. In the [staged chan
 
 ## Schema Context
 
-<Note> pgconsole only sends schema information to the AI provider. </Note>
+<Warning>
+The provider receives more than schema metadata. Depending on the action, pgconsole sends chat messages, SQL text, error messages, or the SQL generated from staged changes. These can contain sensitive values. Review them before requesting assistance.
+</Warning>
 
 The AI assistant uses your database schema to generate accurate queries. Schema context includes tables, columns, types, constraints, indexes, and comments.
 
-Control which schemas are included in the AI context via the database icon in the Chat toolbar:
+Use the database icon in the Chat toolbar to select schemas for chat. **Fix with AI** and **Rewrite with AI** use the schema selected in the editor.
 
 | Mode | Behavior |
 |------|----------|
 | **Current schema** (default) | Only the currently selected schema |
 | **All schemas** | All non-system schemas |
-| **Custom** | Cherry-pick specific schemas via checkboxes |
+| **Custom selection** | Choose specific schemas via checkboxes |
+
+Select at least one schema to restrict the context. If the list is empty, the server includes all eligible schemas, even when the toolbar says **No schemas**.

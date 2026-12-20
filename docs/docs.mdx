@@ -8,7 +8,7 @@ _From the makers of [Bytebase](https://www.bytebase.com), [pgschema](https://git
 
 pgconsole is an open source, self-hosted PostgreSQL client for teams and AI agents. Your team uses the [SQL Editor](/docs/features/sql-editor) in a browser. Agents connect through the [MCP Server](/docs/features/mcp-server). Both use the same connection definitions, access rules, and audit log.
 
-Run pgconsole as a single binary with a TOML file. There's no separate configuration database to maintain.
+Run pgconsole with Docker or the npm CLI and a TOML file. There's no separate configuration database to maintain.
 
 ```mermaid
 flowchart TD
@@ -40,13 +40,13 @@ flowchart TD
 - Self-host pgconsole on an air-gapped network with local authentication and database credentials
 - Users connect to pgconsole in their browser. The server holds the database credentials, so users can query PostgreSQL without direct network access to it.
 - [Fetch database passwords or tokens](/docs/features/dynamic-passwords) with `password_command` and optionally cache them per connection with `password_cache_ttl`
-- Enable [authentication](/docs/authentication/overview) and define [access rules](/docs/features/database-access-control) to limit what each user and agent can do. Without rules, everyone has full access.
-- Every query and login is recorded in the audit log
+- Enable [authentication](/docs/authentication/overview) and define [access rules](/docs/features/database-access-control) to limit what each user and agent can do. Without rules, users and standalone agents have full access.
+- Review [SQL execution, exports, and sign-ins](/docs/features/audit-log) in the console or capture JSON events from stdout
 
 ## Work with Git
 
-- Keep connections, users, groups, access rules, and AI providers in `pgconsole.toml` or [split them across files](/docs/configuration/split-configuration) with `include`
-- No database, no migrations, no admin UI settings that drift between environments
+- Keep connections, users, groups, access rules, and AI providers in `pgconsole.toml` or [split them across files](/docs/configuration/split-configuration) with `include`. Keep secrets out of version control.
+- Restart pgconsole after deploying changes to the configuration files
 - Review access control changes in PRs the same way you review code
 
 ## Next steps

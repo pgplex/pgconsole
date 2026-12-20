@@ -77,6 +77,8 @@ docker run -p 9876:9876 \
 
 ## Complete Example
 
+Replace the sample credentials, agent tokens, and JWT secret before starting pgconsole. Remove providers and connections you do not use.
+
 ```toml pgconsole.toml
 [general]
 external_url = "https://pgconsole.example.com"
@@ -122,9 +124,6 @@ databases = ["app"]
 username = "readonly"
 password = "secret"
 ssl_mode = "verify-full"
-ssl_ca = "/path/to/ca.crt"
-ssl_cert = "/path/to/client.crt"
-ssl_key = "/path/to/client.key"
 labels = ["prod"]
 lock_timeout = "5s"
 statement_timeout = "30s"
@@ -318,7 +317,7 @@ Each `[[connections]]` entry defines a PostgreSQL login and the databases availa
 
 Use the sidebar to search and switch databases. Refresh to discover newly accessible databases. Each database has its own SQL tabs, results and schema metadata. PostgreSQL checks access when pgconsole opens a connection.
 
-Set `default_database` to override the initial database used by the editor, startup tests, health checks and discovery. For an explicit list, the default must be in the list. For example, if your login cannot connect to `postgres`, use an accessible database for discovery.
+Set `default_database` to override the initial database used by the editor, startup tests, connection checks, and discovery. For an explicit list, the default must be in the list. For example, if your login cannot connect to `postgres`, use an accessible database for discovery.
 
 ```toml
 databases = ["*"]
@@ -328,7 +327,7 @@ default_database = "myapp"
 **Access control.** All databases exposed through one connection share its [IAM rules](/docs/features/database-access-control), including grants matching `connection = "*"`. Wildcard discovery extends those grants to newly accessible databases. Use separate connections for different permissions.
 
 <Note>
-If connecting to a database on your host machine from Docker, use `host.docker.internal` instead of `localhost`.
+If connecting to a database on your host machine from Docker Desktop, use `host.docker.internal` instead of `localhost`.
 </Note>
 
 | Field | Description | Required | Default |
@@ -344,9 +343,6 @@ If connecting to a database on your host machine from Docker, use `host.docker.i
 | `password_command` | [Executable and arguments](#dynamic-database-passwords) that return a password | | |
 | `password_cache_ttl` | Maximum reuse time for a command result, such as `"10m"`. Requires `password_command`. | | `"0s"` |
 | `ssl_mode` | `disable`, `prefer`, `require`, or `verify-full` | | `prefer` |
-| `ssl_ca` | Path to CA certificate | | |
-| `ssl_cert` | Path to client certificate | | |
-| `ssl_key` | Path to client private key | | |
 | `labels` | Array of label IDs | | `[]` |
 | `color` | Hex color (e.g. `#dc2626`) that tints the header to flag the environment (e.g. red for production) | | |
 | `lock_timeout` | [`lock_timeout`](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-LOCK-TIMEOUT), e.g. `"5s"` | | System default |
@@ -363,14 +359,19 @@ databases = ["app"]
 username = "readonly"
 password = "secret"
 ssl_mode = "verify-full"
-ssl_ca = "/path/to/ca.crt"
-ssl_cert = "/path/to/client.crt"
-ssl_key = "/path/to/client.key"
 labels = ["prod"]
 color = "#dc2626"
 lock_timeout = "5s"
 statement_timeout = "30s"
 ```
+
+### TLS and startup checks
+
+Use `ssl_mode = "verify-full"` to verify the server certificate. For a private CA, set [`NODE_EXTRA_CA_CERTS`](https://nodejs.org/api/cli.html#node_extra_ca_certsfile) to a PEM file before starting pgconsole. The parser accepts `ssl_ca`, `ssl_cert`, and `ssl_key` but the database client does not use these paths.
+
+The default `prefer` mode can fall back to plaintext. Both `prefer` and `require` skip certificate verification. Use `disable` to turn TLS off.
+
+At startup, pgconsole tests the default database of every connection unless it has `lazy = true`. A failed test stops startup. Other databases on the same connection can still fail when you select them.
 
 ### Dynamic database passwords
 
@@ -438,14 +439,14 @@ Only these environment variables are forwarded when present.
 
 <Tip>
 
-To run without authentication, omit the `[auth]` section entirely.
+Enabling `[auth]` requires at least one [user](#users). Without `[auth]`, the web app allows guest access and IAM rules have no effect.
 
 </Tip>
 
 | Field | Description | Required |
 |-------|-------------|----------|
 | `jwt_secret` | Secret key for JWT tokens (min 32 chars) | Yes |
-| `signin_expiry` | Session duration (`h`/`d`/`w`) | Yes |
+| `signin_expiry` | JWT lifetime in hours, days, or weeks (e.g. `"24h"`). Defaults to `"7d"`. The browser cookie expires after seven days even for longer token lifetimes. | |
 
 ```toml pgconsole.toml
 [auth]
@@ -465,7 +466,7 @@ Use `type = "oidc"` for any provider that supports OpenID Connect discovery (Aut
 | `client_id` | OAuth client ID | Yes |
 | `client_secret` | OAuth client secret | Yes |
 | `issuer_url` | Issuer URL (required for `keycloak`, `okta`, and `oidc`) | |
-| `name` | Display name on the sign-in button (`oidc` only, defaults to "SSO") | |
+| `name` | Sign-in button label. Defaults to the provider name or "SSO" for `oidc`. | |
 | `token_auth_method` | How the client secret is sent to the token endpoint: `client_secret_basic` or `client_secret_post` (`oidc` only, inferred from discovery when omitted) | |
 
 ```toml pgconsole.toml
@@ -500,12 +501,12 @@ issuer_url = "https://auth.example.com/application/o/pgconsole/"
 
 ## Users
 
-User entries. Repeat for multiple users. Users with a `password` can sign in with basic auth. Users without a `password` are SSO-only.
+User entries. Repeat for multiple users. Users with a `password` can sign in with email and password. Users without a `password` are SSO-only.
 
 | Field | Description | Required |
 |-------|-------------|----------|
-| `email` | User email or identifier | Yes |
-| `password` | Login password (omit for SSO-only users) | |
+| `email` | Email address matching the sign-in email | Yes |
+| `password` | Plaintext login password. Omit for SSO-only users. | |
 | `owner` | Marks the user as an owner (shown with an Owner badge) | |
 
 ```toml pgconsole.toml
@@ -521,7 +522,7 @@ email = "alice@example.com"
 
 ### Owner Role
 
-Users with `owner = true` are marked with an Owner badge in the UI. If no user has `owner = true`, the first user entry automatically becomes the owner.
+Owners can view the [System audit log](/docs/features/audit-log#in-app-audit-log). Ownership grants no additional connection permissions. If no user has `owner = true`, the first user in the combined configuration becomes the owner.
 
 ## Groups
 
@@ -544,13 +545,13 @@ members = ["admin@example.com", "alice@example.com"]
 
 ## Access Control (IAM)
 
-Rules for controlling access to connections. IAM is opt-in: with no `[[iam]]` rules defined, all authenticated users have full access, and enforcement begins once you define the first rule. See [Database Access Control](/docs/features/database-access-control) for a full guide on permissions, patterns, and examples.
+Enable `[auth]` and define at least one `[[iam]]` rule to restrict access. Otherwise, users and standalone agents have full access to all connections. Delegated agent caps still apply. See [Database Access Control](/docs/features/database-access-control) for a full guide on permissions, patterns, and examples.
 
 | Field | Description | Required |
 |-------|-------------|----------|
 | `connection` | Connection ID or `*` for all | Yes |
 | `permissions` | Array: `read`, `write`, `ddl`, `admin`, `explain`, `execute`, `export`, or `*` for all | Yes |
-| `members` | Array: `user:<email>`, `group:<id>`, or `*` for all users | Yes |
+| `members` | Array: `user:<email>`, `group:<id>`, `agent:<id>`, or `*` for all users | Yes |
 
 ```toml pgconsole.toml
 [[iam]]
@@ -570,8 +571,8 @@ IAM rules are validated when the configuration is loaded:
 
 - `connection` must be `*` or reference a valid connection ID
 - `permissions` must only contain valid values: `read`, `write`, `ddl`, `admin`, `explain`, `execute`, `export`, or `*`
-- `members` must use valid formats: `user:<email>`, `group:<id>`, or `*`
-- `group:<id>` must reference a defined group
+- `members` must use valid formats: `user:<email>`, `group:<id>`, `agent:<id>`, or `*`
+- `group:<id>` and `agent:<id>` must reference an existing group or agent
 
 Invalid rules will cause the server to fail at startup with an error message.
 
@@ -620,9 +621,9 @@ Non-human principals that authenticate to the [MCP Server](/docs/features/mcp-se
 | `permissions` | Cap intersected with the user's grant; delegated agents only | |
 | `connections` | Connection IDs the agent may touch; delegated agents only | |
 
-There are two kinds of agent:
+Enable [authentication](#authentication) and configure [IAM rules](#access-control-iam) before granting an agent access. The example below assumes `staging` and `prod` connections and an existing user `alice@example.com`. Replace the example tokens with distinct random secrets.
 
-- **Pure agent** (no `on_behalf_of`) — a standalone service account, e.g. a CI bot. Authorize it with normal [IAM rules](#access-control-iam) whose `members` include `agent:<id>`. It is granted *only* what those rules say (`*`/`group:`/`user:` rules never apply to agents).
+- **Pure agent** (no `on_behalf_of`) — a standalone service account, e.g. a CI bot. Authorize it with normal [IAM rules](#access-control-iam) whose `members` include `agent:<id>`. With IAM enabled, only explicit `agent:<id>` grants apply to standalone agents.
 - **Delegated agent** (`on_behalf_of` set) — acts on behalf of a user and **inherits that user's permissions**, optionally narrowed by the `permissions`/`connections` caps. It can never exceed the user, and automatically loses access when the user does.
 
 An agent only sees the MCP tools its effective permissions unlock — a `read`-only agent sees the discovery and `query` tools; `write_data`/`run_ddl` appear only with those permissions. Give each agent the narrowest grant it needs.
@@ -638,6 +639,12 @@ token = "pgc_mcp_xxxxxxxxxxxxxxxx"
 connection = "staging"
 permissions = ["read", "ddl"]
 members = ["agent:migration-bot"]
+
+# Give Alice access before delegating it.
+[[iam]]
+connection = "prod"
+permissions = ["read"]
+members = ["user:alice@example.com"]
 
 # Delegated agent — bounded by alice, capped to read-only on prod
 [[agents]]

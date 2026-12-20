@@ -30,7 +30,7 @@ Allow users to sign in with their Google accounts.
 
 ### 2. Configure pgconsole
 
-Add the Google provider to your `pgconsole.toml`:
+Merge these settings into your `pgconsole.toml`. Replace `production` with an existing [connection ID](/docs/configuration/config#connections). Generate a unique JWT secret and use the exact email addresses returned by Google.
 
 ```toml pgconsole.toml
 [general]
@@ -46,7 +46,16 @@ type = "google"
 client_id = "your-client-id.apps.googleusercontent.com"
 client_secret = "your-client-secret"
 
-# Google email is used as the user identifier in groups and IAM rules
+[[users]]
+email = "alice@example.com"
+
+[[users]]
+email = "bob@example.com"
+
+[[users]]
+email = "carol@example.com"
+
+# Group membership alone does not allow sign-in.
 [[groups]]
 id = "dev-team"
 name = "Development Team"
@@ -62,5 +71,5 @@ See [OAuth Providers](/docs/configuration/config#oauth-providers) in the configu
 
 ### 3. Restart pgconsole
 
-Restart the application for changes to take effect. A "Sign in with Google" button will appear on the login page.
+Restart the application for changes to take effect. A "Continue with Google" button will appear on the login page.
 

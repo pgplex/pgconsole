@@ -93,7 +93,7 @@ For files up to 1 MiB, [switch to the destination database](/docs/features/datab
 
 ## Export query results
 
-Run your query in the [SQL Editor](/docs/features/sql-editor) and select the result tab you want. In the grid toolbar, choose **Export results** to download CSV, TSV, JSON, or Markdown. Choose **Copy as Markdown table** to copy the data to the clipboard.
+Run your query in the [SQL Editor](/docs/features/sql-editor) and select the result tab you want. In the grid toolbar, choose **Export results** to download CSV, TSV, JSON, or Markdown. **Copy as Markdown table** copies results to the clipboard. It works independently of the `export` permission and does not generate a [download event](/docs/features/audit-log#events).
 
 Both actions skip rows with staged inserts, updates, or deletes. The grid's text filter only changes what you see. To restrict the exported rows, use a `WHERE` clause and run the query again.
 

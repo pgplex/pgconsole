@@ -9,7 +9,7 @@ title: Server Flags
 | Port | `--port` | `PORT` | `9876` |
 | Configuration | `--config` (file path) | `PGCONSOLE_CONFIG` (inline TOML) | Demo mode |
 
-Command line flags take precedence over environment variables.
+When you run `pgconsole` directly, command line flags take precedence over environment variables. The Docker entrypoint uses `PGCONSOLE_CONFIG` first, then `/etc/pgconsole.toml`, and otherwise starts in demo mode. Use `PORT` to change the port inside the container.
 
 ## Examples
 
@@ -23,18 +23,18 @@ npx @pgplex/pgconsole --port 3000 --config /path/to/pgconsole.toml
 
 ```bash
 # Demo mode (no config needed)
-docker run -p 9876:9876 pgplex/pgconsole
+docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole
 
 # With config file
-docker run -p 9876:9876 -v /path/to/pgconsole.toml:/etc/pgconsole.toml pgplex/pgconsole
+docker run -p 127.0.0.1:9876:9876 -v /path/to/pgconsole.toml:/etc/pgconsole.toml pgplex/pgconsole
 
 # Custom port
-docker run -p 3000:3000 -e PORT=3000 -v /path/to/pgconsole.toml:/etc/pgconsole.toml pgplex/pgconsole
+docker run -p 127.0.0.1:3000:3000 -e PORT=3000 -v /path/to/pgconsole.toml:/etc/pgconsole.toml pgplex/pgconsole
 
 # Pass config via environment variable (useful for PaaS like Railway where we can't mount file)
-docker run -p 9876:9876 -e PGCONSOLE_CONFIG="$(cat /path/to/pgconsole.toml)" pgplex/pgconsole
+docker run -p 127.0.0.1:9876:9876 -e PGCONSOLE_CONFIG="$(cat /path/to/pgconsole.toml)" pgplex/pgconsole
 ```
 
 <Info>
-`PGCONSOLE_CONFIG` contains the full TOML configuration as a string. Inline TOML cannot use `include`. The Docker entrypoint uses `PGCONSOLE_CONFIG` when set, even if a file is mounted. To [split configuration files](/docs/configuration/config#split-configuration-files), leave the variable unset and mount the files.
+`PGCONSOLE_CONFIG` contains the full TOML configuration as a string. Inline TOML cannot use `include`. To [split configuration files](/docs/configuration/config#split-configuration-files), leave the variable unset and mount the files.
 </Info>

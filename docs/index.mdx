@@ -12,7 +12,7 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
 <div className="not-prose pg-home">
   <section id="hero" className="pg-hero">
     <h1>Minimal Postgres editor for humans and agents</h1>
-    <p>A self-hosted PostgreSQL editor built for speed and collaboration — with access control, audit logging, AI assistance, and an MCP server that gives agents the same governed access as your team. All from a single binary and a TOML file.</p>
+    <p>A self-hosted PostgreSQL editor built for speed and collaboration — with access control, audit logging, AI assistance, and an MCP server that gives agents the same governed access as your team. Run it with Docker or npm and a TOML file.</p>
     <div className="pg-install">
       <InstallCommand command="npx @pgplex/pgconsole@latest" />
       or
@@ -31,24 +31,24 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
           <ul>
             <li><strong>list_connections</strong><br />→ prod-analytics · read, explain</li>
             <li><strong>list_objects</strong>(schema: "public")<br />→ orders, customers, shipments</li>
-            <li><strong>describe_table</strong>(table: "public.orders")<br />→ 14 columns · status, region, created_at</li>
+            <li><strong>describe_table</strong>(schema: "public", table: "orders")<br />→ 14 columns · status, region, created_at</li>
             <li><strong>query</strong>(SELECT … WHERE status = 'processing')<br />→ 142 rows · capped at 1,000</li>
           </ul>
         </div>
-        <div className="pg-governance">Every tool call runs through the same <a href="/docs/features/database-access-control">IAM permissions</a> and <a href="/docs/features/audit-log">audit log</a> as the console.</div>
+        <div className="pg-governance">SQL execution uses the same <a href="/docs/features/database-access-control">IAM permissions</a> and <a href="/docs/features/audit-log">audit log</a> as the console.</div>
       </div>
     </div>
   </section>
   <section id="features">
     <div className="pg-heading">
-      <h2>Single binary. Single config. No database required.</h2>
+      <h2>One server. No separate database.</h2>
       <p>Connect your team to PostgreSQL with access control and audit logging built in.</p>
     </div>
     <div className="pg-features">
       <div className="pg-card">
         <div>
           <h3>GitOps Native</h3>
-          <p>Everything lives in pgconsole.toml — connections, users, groups, access rules. No database, no migrations. Review access changes in pull requests the same way you review code.</p>
+          <p>Define connections, users, groups, and access rules in pgconsole.toml or split them across files. Review access changes in pull requests.</p>
           <a href="/docs/configuration/config">Learn more <span aria-hidden="true">›</span></a>
         </div>
         <div className="pg-config"><img src="/images/home/pgconsole-toml.webp" alt="pgconsole.toml configuration" width={960} height={1040} loading="lazy" noZoom /></div>
@@ -72,7 +72,7 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
       <div className="pg-card">
         <div>
           <h3>Database Access Control</h3>
-          <p>Server-side connections keep credentials off individual machines. Fine-grained IAM controls who can read, write, or administer each connection. Every query is logged.</p>
+          <p>Server-side connections keep credentials off individual machines. Fine-grained IAM controls who can read, write, or administer each connection. The audit log records SQL execution.</p>
           <a href="/docs/features/database-access-control">Learn more <span aria-hidden="true">›</span></a>
         </div>
         <div className="pg-iam"><img src="/images/home/iam-permission-badge.webp" alt="Access control permissions" width={1400} height={600} loading="lazy" noZoom /></div>
@@ -87,11 +87,11 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
     <div className="pg-cases">
       <div className="pg-card">
         <h3>Team</h3>
-        <p>Keep credentials on the server, set permissions per user, and log every query. Manage access control in Git.</p>
+        <p>Keep credentials on the server, set permissions per user, and review SQL activity. Manage access control in Git.</p>
       </div>
       <div className="pg-card">
         <h3>Individual Developer</h3>
-        <p>A modern alternative to pgAdmin, DBeaver, or psql. Start in seconds without an account, Java, or Electron.</p>
+        <p>Run pgconsole locally with Docker or npx. Open SQL files and switch between databases without losing your tabs.</p>
       </div>
       <div className="pg-card">
         <h3>Bundle with Your Product</h3>

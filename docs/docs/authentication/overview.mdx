@@ -13,7 +13,7 @@ pgconsole supports multiple authentication methods to secure access to your data
 
 ## Configuration
 
-Authentication is configured in your `pgconsole.toml` file. Add an `[auth]` section and `[[users]]` entries:
+Add `[auth]` and at least one `[[users]]` entry to `pgconsole.toml`. Generate a JWT secret with `openssl rand -hex 32` and replace the example passwords. Local passwords are stored as plain text. Keep the file out of version control and restrict who can read it. Restart pgconsole to apply changes.
 
 ```toml pgconsole.toml
 [auth]
@@ -33,10 +33,14 @@ password = "another-password"
 email = "carol@example.com"  # SSO-only, no password
 ```
 
-Users with a `password` field can sign in with email/password. Users without a `password` field are SSO-only — they must sign in via an OAuth provider.
+Users with a `password` can sign in with email and password. To allow SSO, configure a provider and list each user in `[[users]]` with the exact email returned by the provider. Omit `password` for SSO-only users. Group membership alone does not enable sign-in.
 
 See [Authentication](/docs/configuration/config#authentication) and [Users](/docs/configuration/config#users) in the configuration reference for all available fields.
 
+<Warning>
+Authentication controls who can sign in. Add [IAM rules](/docs/features/database-access-control) to restrict access. Without rules, every signed-in user and standalone agent has full access to all configured connections.
+</Warning>
+
 ## Disabling Authentication
 
-To run pgconsole without authentication (not recommended for production), simply omit the `[auth]` section from your configuration file.
+Omitting `[auth]` allows guest access and disables IAM enforcement, even if `[[iam]]` rules exist. Use this only in an isolated environment. The [MCP endpoint](/docs/features/mcp-server) still requires a configured agent token.

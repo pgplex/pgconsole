@@ -9,7 +9,7 @@
   <img src="https://raw.githubusercontent.com/pgplex/pgconsole/main/docs/images/features/sql-editor/sql-editor-overview.webp" alt="pgconsole SQL editor" />
 </td></tr></table>
 
-**pgconsole** is a web-based PostgreSQL editor. Single binary, single config file, no database required. Connect your team to PostgreSQL with access control and audit logging built in.
+**pgconsole** is a web-based PostgreSQL editor. Run it with a TOML file and no separate configuration database. Connect your team to PostgreSQL with access control and audit logging built in.
 
 <a href="https://www.star-history.com/?repos=pgplex%2Fpgconsole&type=date&legend=top-left">
  <picture>
@@ -25,7 +25,7 @@ Visit https://www.pgconsole.com/docs/getting-started/quickstart
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 20+ for npm or npx, or Docker for the container image
 
 ### npm
 
@@ -43,10 +43,10 @@ npx @pgplex/pgconsole --config pgconsole.toml
 ### Docker
 
 ```bash
-docker run -p 9876:9876 -v /path/to/pgconsole.toml:/etc/pgconsole.toml pgplex/pgconsole
+docker run -p 127.0.0.1:9876:9876 -v /path/to/pgconsole.toml:/etc/pgconsole.toml:ro pgplex/pgconsole
 ```
 
-Run without `--config` to start in demo mode with a bundled sample database.
+With no configuration file or `PGCONSOLE_CONFIG` value, pgconsole starts in demo mode with a bundled sample database. The Docker image also checks `/etc/pgconsole.toml`.
 
 ## Features
 
@@ -79,7 +79,7 @@ A full-featured SQL workspace for writing, running, editing, and inspecting Post
 
 ### AI Assistant
 
-Generate, explain, fix, and rewrite SQL with an AI assistant that understands your schema context. Supports OpenAI, Anthropic, and Google providers.
+Generate, explain, fix, and rewrite SQL with an AI assistant that understands your schema context. Supports OpenAI, Anthropic, Google, and OpenAI-compatible endpoints. See [what the provider receives](https://www.pgconsole.com/docs/features/ai-assistant#schema-context).
 
 - **Text-to-SQL** — describe a query in natural language, get SQL back
 - **Explain SQL** — get plain-language explanations of any query
@@ -102,7 +102,9 @@ Expose your Postgres connections to external AI agents (Claude, Cursor, IDEs, CI
 - **Remote & token-authenticated** — a Streamable HTTP endpoint at `/mcp`; each agent authenticates with `Authorization: Bearer <token>`
 - **Two agent kinds** — a *pure* service account (authorized by `agent:<id>` IAM rules) or a *delegated* agent that acts on behalf of a user, optionally capped to fewer permissions or connections
 - **Permission-shaped tools** — every agent can `list_connections`; catalog tools (`list_databases`, `list_objects`, `describe_table`) appear once it has an accessible connection, and execution tools unlock per grant: `explain_query` (`explain`), `query` (`read`), `write_data` (`write`), `run_ddl` (`ddl`)
-- **Same governance as the UI** — every statement runs through per-statement SQL permission detection, default-deny IAM, and the audit log
+- **SQL execution** — pgconsole checks statements against the agent's permissions and logs execution with the agent ID
+
+Add this example to an [authenticated configuration](https://www.pgconsole.com/docs/authentication/overview) with a `staging` connection. Replace the token and keep the IAM rules for your human users.
 
 ```toml
 # A standalone agent, authorized via [[iam]] just like a user
@@ -119,7 +121,7 @@ members = ["agent:ci-bot"]
 
 ### Database Access Control
 
-Fine-grained IAM controls who can read, write, or administer each connection. Permissions are enforced at the application layer — no database roles needed.
+Fine-grained IAM controls who can read, write, or administer each connection. Enable `[auth]` and define at least one `[[iam]]` rule. Otherwise, users and standalone agents have full access to all connections. PostgreSQL still enforces the privileges of the login configured for each connection.
 
 - **Default deny** — users have no access unless a rule explicitly grants it
 - **Connection-scoped** — permissions are granted per connection, not globally
@@ -135,7 +137,7 @@ Fine-grained IAM controls who can read, write, or administer each connection. Pe
 
 ### Audit Log
 
-Every query and login is recorded as structured JSON to stdout. Filter and forward to your log infrastructure.
+pgconsole writes [audit events](https://www.pgconsole.com/docs/features/audit-log) for SQL execution, exports, and authentication as JSON to stdout. Forward these logs for retention across restarts.
 
 ```json
 {
@@ -144,6 +146,9 @@ Every query and login is recorded as structured JSON to stdout. Filter and forwa
   "action": "sql.execute",
   "actor": "alice@example.com",
   "connection": "prod-db",
+  "database": "myapp",
+  "success": true,
+  "source": "web",
   "sql": "SELECT * FROM users WHERE active = true",
   "duration_ms": 45,
   "row_count": 150
@@ -160,14 +165,33 @@ You can define connections, users, groups, access rules, and AI providers in one
 
 **Upgrading to v2?** Replace `database = "myapp"` with `databases = ["myapp"]` in each connection. All databases on a connection share the same IAM rules.
 
+Replace the example credentials and generate a unique JWT secret before starting the server.
+
 ```toml
+[auth]
+jwt_secret = "replace-with-output-of-openssl-rand-hex-32"
+
+[[users]]
+email = "admin@example.com"
+password = "replace-admin-password"
+owner = true
+
+[[users]]
+email = "analyst@example.com"
+password = "replace-analyst-password"
+
+[[groups]]
+id = "dba"
+name = "Database administrators"
+members = ["admin@example.com"]
+
 [[connections]]
 id = "production"
 name = "Production"
 host = "db.example.com"
 port = 5432
 databases = ["myapp"]
-username = "readonly"
+username = "app_user"
 password = "..."
 
 [[iam]]
@@ -205,7 +229,7 @@ cd pgconsole
 pnpm install
 pnpm dev        # Start dev server (frontend + backend)
 pnpm build      # Production build
-pnpm test       # Run all tests
+pnpm test run   # Run the Vitest suite once
 ```
 
 ### Website and documentation

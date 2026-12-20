@@ -4,7 +4,9 @@ title: Database Access Control
 
 pgconsole provides fine-grained access control for your database connections. You define [IAM rules](/docs/configuration/config#access-control-iam) in your configuration file, and pgconsole enforces them — rejecting unauthorized queries before they reach the database.
 
-<Info>IAM is **opt-in**. With no `[[iam]]` rules defined, every authenticated user has full access to all connections. Enforcement begins the moment you define your first rule — from then on, any user without a matching rule is denied.</Info>
+<Warning>
+IAM requires both `[auth]` and at least one `[[iam]]` rule. If either is missing, users and standalone agents have full access to all configured connections. Without `[auth]`, the browser also allows guest access.
+</Warning>
 
 ```mermaid
 flowchart LR
@@ -15,21 +17,21 @@ flowchart LR
   IAM -.->|Denied| R[Reject]
 ```
 
-Unlike PostgreSQL's built-in role system (`GRANT`/`REVOKE`), pgconsole's access control operates at the application layer. You don't need to create database roles for each user — all users connect through shared credentials while pgconsole enforces per-user permissions, controls application-level features like export, and logs every action for [auditing](/docs/features/audit-log).
+pgconsole enforces permissions at the application layer. Everyone on a connection uses the same PostgreSQL login. Limit that login's database privileges to what the connection needs. The [audit log](/docs/features/audit-log) identifies the user or agent that ran each query.
 
 ![IAM Permission Denied](/images/features/database-access-control/iam-permission-denied.webp)
 
-Once at least one rule is defined, access control works on three principles:
+When IAM is active, three principles apply.
 
 - **Default deny** — users have no access unless a rule explicitly grants it
-- **Connection-scoped** — permissions are granted per database connection, not globally
+- **Connection-scoped** — all databases on one connection share the same grants, including [newly discovered databases](/docs/features/database-switching)
 - **Disjoint permissions** — each permission level is independent; `write` does not imply `read`
 
 While IAM is active, users only see connections they have at least one permission for. Connections without any matching rules are hidden entirely.
 
 ## Prerequisites
 
-- [Authentication](/docs/configuration/config#authentication) must be enabled, and at least one `[[iam]]` rule must be defined; otherwise, all users get full access to all connections
+- Enable [authentication](/docs/configuration/config#authentication) and add at least one `[[iam]]` rule
 - Users must be defined in [`[[users]]`](/docs/configuration/config#users)
 - Groups (if used) must be defined in [`[[groups]]`](/docs/configuration/config#groups)
 
@@ -39,17 +41,17 @@ Independent permissions control what users can do:
 
 | Permission | What It Controls | UI Elements Affected |
 |------------|-----------------|---------------------|
-| `read` | `SELECT`, `SHOW`, `SET` queries | Query execution |
-| `write` | `INSERT`, `UPDATE`, `DELETE` | Inline row editing, add/delete rows, staged changes |
+| `read` | `SELECT`, `SHOW`, `SET`, transaction commands, `VACUUM` | Query execution |
+| `write` | `INSERT`, `UPDATE`, `DELETE`, `COPY` | Inline editing and file imports |
 | `ddl` | `CREATE`, `ALTER`, `DROP`, `TRUNCATE`, `GRANT`, `REVOKE` | Edit function definitions |
-| `admin` | Role/database management, `pg_terminate_backend` | Terminate sessions, cancel other users' queries |
+| `admin` | Role/database management, `pg_terminate_backend` | Terminate sessions, cancel other users’ queries, and view connection audit logs |
 | `explain` | `EXPLAIN` queries | Explain button in editor toolbar and context menu |
 | `execute` | `CALL` stored procedures | Procedure execution |
 | `export` | Download query results and, with `read`, whole tables | Export results and Export data… |
 
 A single SQL statement can require multiple permissions. For example, `SELECT pg_terminate_backend(123)` requires both `read` (for the SELECT) and `admin` (for the function call).
 
-The permission badge shows the user's permissions on each connection.
+The permission badge shows your grants on each connection. The `export` permission controls file downloads. Users who can view results can still copy them to the clipboard.
 
 ![IAM Permission Badge](/images/features/database-access-control/iam-permission-badge.webp)
 
@@ -94,6 +96,9 @@ members = ["*"]
 | `*` | Any authenticated user |
 | `user:<email>` | A specific user |
 | `group:<group-id>` | All members of a group |
+| `agent:<agent-id>` | A standalone [MCP agent](/docs/features/mcp-server#identity) |
+
+Standalone agents require an explicit agent grant. Delegated agents inherit their user's grants, subject to any configured caps.
 
 ### Granting Permissions
 
@@ -102,8 +107,11 @@ List individual permissions or use the shorthand:
 ```toml pgconsole.toml
 # Specific permissions
 permissions = ["read", "write", "explain", "export"]
+```
 
-# All permissions at once
+To grant every permission, including `admin`, replace that line with the following.
+
+```toml
 permissions = ["*"]
 ```
 
@@ -164,12 +172,12 @@ members = ["user:analyst@example.com"]
 [[iam]]
 connection = "*"
 permissions = ["read"]
-members = ["group:dev-team"]
+members = ["group:developers"]
 
 [[iam]]
 connection = "staging"
 permissions = ["write"]
-members = ["group:dev-team"]
+members = ["group:developers"]
 ```
 
-Because permissions are a union of all matching rules, the dev team ends up with `read` on all connections and `read` + `write` on staging.
+Because permissions are a union of all matching rules, the developers group ends up with `read` on all connections and `read` + `write` on staging.

@@ -1,17 +1,19 @@
 # Testing AI prompts
 
-Each [prompt](../server/ai/prompts/) has one Markdown file per version. Run the offline tests from the repository root.
+Each [prompt](https://github.com/pgplex/pgconsole/tree/main/server/ai/prompts) has one Markdown file per version. Run the offline tests from the repository root.
 
 ```sh
 pnpm test:prompts
 pnpm test:prompts -t text-to-sql
 ```
 
-The [tests](../tests/ai-prompts.test.ts) discover all versions, render them with the same example inputs, and compare the exact system and user messages against [reviewed snapshots](../tests/__snapshots__/ai-prompts.test.ts.snap). They run in CI without a database, an API key, or a model. They check what pgconsole sends. Evaluating the model's response requires a separate provider run.
+The [tests](https://github.com/pgplex/pgconsole/blob/main/tests/ai-prompts.test.ts) discover all versions, render them with the same example inputs, and compare the exact system and user messages against [reviewed snapshots](https://github.com/pgplex/pgconsole/blob/main/tests/__snapshots__/ai-prompts.test.ts.snap). They run in CI without a database, an API key, or a model. They check what pgconsole sends. Evaluating the model's response requires a separate provider run.
+
+The server uses v4 for `text-to-sql`, `explain-sql`, and `rewrite-sql`. It uses v1 for `fix-sql` and `assess-risk`. The browser uses v1 for `syntax-correction`.
 
 ## Comparing model responses
 
-The [GPT-4o comparison](../tests/prompts/README.md) covers six prompt families across four versions. The live runner uses a provider ID from `pgconsole.toml` and synthetic inputs only. A full run sends 192 requests and may incur charges. It refuses to overwrite a results file.
+The [GPT-4o comparison](https://github.com/pgplex/pgconsole/blob/main/tests/prompts/README.md) covers six prompt families across four versions. The live runner uses a provider ID from `pgconsole.toml` and synthetic inputs only. A full run sends 192 requests and may incur charges. It refuses to overwrite a results file.
 
 ```sh
 pnpm eval:prompts gpt4 trial.local
@@ -24,7 +26,7 @@ Pass case names after the output path to run a subset, for example `pnpm eval:pr
 
 1. Copy `text-to-sql.v4.md` to `text-to-sql.v5.md`. Change the frontmatter to `version: 5` and edit the new file. Leave v1 intact.
 2. Run `pnpm test:prompts -t text-to-sql` and review the new snapshot alongside earlier versions. Commit the snapshot with the new file. For a new prompt ID, add an example to the test file.
-3. To activate v5, change the version in [the server registry](../server/ai/prompts.ts). For syntax correction, change the versioned import in [the browser](../src/lib/ai/prompts.ts) instead.
+3. To activate v5, change the version in [the server registry](https://github.com/pgplex/pgconsole/blob/main/server/ai/prompts.ts). For syntax correction, change the versioned import in [the browser](https://github.com/pgplex/pgconsole/blob/main/src/lib/ai/prompts.ts) instead.
 4. Start a fresh chat when comparing versions. Existing chats carry the original system message in their session history.
 
 ## File format
@@ -59,4 +61,4 @@ The frontmatter version identifies the prompt revision. The `{{version}}` placeh
 | assess-risk | schema | sqlStatements | Assess changes and describe dependencies |
 | syntax-correction | None | errorMessage | Retry after a SQL parser error |
 
-[Chat](../src/components/sql-editor/Chat.tsx) sends syntax correction as a follow-up, so its template contains only `# User`. The [AI service](../server/services/ai-service.ts) sends the initial system message once per chat. Follow-up questions in explanation mode bypass the initial user template.
+[Chat](https://github.com/pgplex/pgconsole/blob/main/src/components/sql-editor/Chat.tsx) sends syntax correction as a follow-up, so its template contains only `# User`. The [AI service](https://github.com/pgplex/pgconsole/blob/main/server/services/ai-service.ts) sends the initial system message once per chat. Follow-up questions in explanation mode bypass the initial user template.

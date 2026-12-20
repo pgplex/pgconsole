@@ -44,7 +44,7 @@ https://keycloak.example.com/realms/your-realm
 
 ### 4. Configure pgconsole
 
-Add the Keycloak provider to your `pgconsole.toml`:
+Merge these settings into your `pgconsole.toml`. Replace `production` with an existing [connection ID](/docs/configuration/config#connections). Generate a unique JWT secret and use the exact email addresses returned by Keycloak.
 
 ```toml pgconsole.toml
 [general]
@@ -61,7 +61,16 @@ client_id = "pgconsole"
 client_secret = "your-keycloak-client-secret"
 issuer_url = "https://keycloak.example.com/realms/your-realm"
 
-# Keycloak email is used as the user identifier in groups and IAM rules
+[[users]]
+email = "alice@example.com"
+
+[[users]]
+email = "bob@example.com"
+
+[[users]]
+email = "carol@example.com"
+
+# Group membership alone does not allow sign-in.
 [[groups]]
 id = "dev-team"
 name = "Development Team"
@@ -77,4 +86,4 @@ See [OAuth Providers](/docs/configuration/config#oauth-providers) in the configu
 
 ### 5. Restart pgconsole
 
-Restart the application for changes to take effect. A "Sign in with Keycloak" button will appear on the login page.
+Restart the application for changes to take effect. A "Continue with Keycloak" button will appear on the login page.
