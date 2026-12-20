@@ -27,7 +27,7 @@ function toConnectionResponse(conn: ConnectionConfig, userPermissions: Set<Permi
     multiDatabase: isMultiDatabase(conn),
     username: conn.username,
     hasPassword: !!conn.password || !!conn.password_command,
-    sslMode: conn.ssl_mode || 'prefer',
+    sslMode: conn.ssl_mode,
     labels: hydratedLabels,
     version: info.version || '',
     permissions: Array.from(userPermissions),

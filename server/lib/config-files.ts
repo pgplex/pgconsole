@@ -103,17 +103,17 @@ function merge(target: Table, input: Table, file: string, sources: ConfigSources
   }
 }
 
-export function readConfigFile(path: string): { parsed: RawConfig; sources: ConfigSources } {
+export function readConfigFile(path: string): { parsed: RawConfig; sources: ConfigSources; dir: string } {
+  const dir = paths.dirname(paths.resolve(path))
   const root = parseDocument(readFile(path), path)
   const include = root.include
   delete root.include
   rejectIncludes(root, path + ': declare include above the first table header.')
   const sources: ConfigSources = new Map()
-  if (include === undefined) return { parsed: root, sources }
+  if (include === undefined) return { parsed: root, sources, dir }
   if (!Array.isArray(include)) throw new Error(path + ': include must be an array of relative file paths.')
-  if (!include.length) return { parsed: root, sources }
+  if (!include.length) return { parsed: root, sources, dir }
 
-  const dir = paths.dirname(paths.resolve(path))
   const realDir = realpathSync.native(dir)
   const seen = new Map([[realpathSync.native(path), path]])
   const parsed: Table = Object.create(null)
@@ -152,5 +152,5 @@ export function readConfigFile(path: string): { parsed: RawConfig; sources: Conf
       throw new Error(sources.get(path) + ': expected a table [' + path + ']')
     }
   }
-  return { parsed, sources }
+  return { parsed, sources, dir }
 }

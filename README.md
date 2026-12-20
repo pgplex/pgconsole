@@ -160,6 +160,7 @@ pgconsole writes [audit events](https://www.pgconsole.com/docs/features/audit-lo
 You can define connections, users, groups, access rules, and AI providers in one `pgconsole.toml` file or use `include` to [split the configuration across files](https://www.pgconsole.com/docs/configuration/split-configuration).
 
 - **[Database switching](https://www.pgconsole.com/docs/features/database-switching)** — list databases in `databases` or use `databases = ["*"]` for discovery. Set `default_database` to choose which opens first. Each database keeps its own tabs and results.
+- **[TLS certificates](https://www.pgconsole.com/docs/configuration/config#tls-and-startup-checks)** — trust a private CA with `ssl_ca` and use `ssl_cert` and `ssl_key` for mutual TLS. Any certificate file enables `ssl_mode = "verify-full"`.
 - **[Dynamic passwords](https://www.pgconsole.com/docs/features/dynamic-passwords)** — use `password_command` to fetch a password or short-lived token on the server. Set `password_cache_ttl` to reuse it per connection.
 - **[Deployment switcher](https://www.pgconsole.com/docs/features/deployment-switcher)** — give each `[[deployments]]` entry a `name`, `url`, and optional `color` to distinguish environments. Open another deployment in a new tab without losing your place.
 

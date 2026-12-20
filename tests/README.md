@@ -45,4 +45,4 @@ pnpm test:api
 
 ## Server-level connections
 
-Run `pnpm test:databases` as a non-root user with `initdb`, `pg_ctl` and `psql` on your PATH. The test starts an isolated PostgreSQL cluster on a private Unix socket and removes it afterward. It checks discovery, permissions, concurrent database selection, metadata, AI schema caching and audit attribution.
+Run `pnpm test:databases` as a non-root user with TLS-enabled PostgreSQL and `initdb`, `pg_ctl`, `psql` and `openssl` on your PATH. The test starts an isolated cluster on a private Unix socket to check discovery, permissions, concurrent database selection, metadata, AI schema caching and audit attribution. It then restarts the cluster on a temporary loopback port to check server verification and client certificate authentication. The test removes the cluster and certificates afterward.

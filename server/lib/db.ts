@@ -10,7 +10,8 @@ export interface ConnectionDetails {
   username: string;
   password: string | undefined;
   passwordCommand?: PasswordCommand;
-  sslMode: NonNullable<ConnectionConfig["ssl_mode"]>;
+  sslMode: ConnectionConfig["ssl_mode"];
+  sslContext?: ConnectionConfig["sslContext"];
   lockTimeout?: string;
   statementTimeout?: string;
 }
@@ -39,7 +40,8 @@ export function getConnectionDetails({ connectionId, database }: {
     username: conn.username,
     password: conn.password,
     passwordCommand: conn.password_command,
-    sslMode: conn.ssl_mode || "prefer",
+    sslMode: conn.ssl_mode,
+    sslContext: conn.sslContext,
     lockTimeout: conn.lock_timeout,
     statementTimeout: conn.statement_timeout,
   };
@@ -67,7 +69,11 @@ export async function createClient(details: ConnectionDetails, appUser?: string)
     database: details.database,
     username: details.username,
     password: credential?.password ?? details.password,
-    ssl: details.sslMode === "disable" ? false : details.sslMode,
+    // Postgres.js omits SNI for IP addresses. Supply the host for Node's
+    // identity check even when connecting to a literal IP.
+    ssl: details.sslContext
+      ? { secureContext: details.sslContext, host: details.host, rejectUnauthorized: true }
+      : details.sslMode === "disable" ? false : details.sslMode,
     connect_timeout: 10,
     max: 1,
     onnotice: () => {},

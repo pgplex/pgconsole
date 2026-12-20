@@ -15,6 +15,7 @@ import { connectRouter } from '../../server/connect'
 import { createTableExportRouter } from '../../server/table-export'
 import { checkTableExports } from './table-export'
 import { checkCsvImports } from './csv-import'
+import { checkDatabaseTls } from './database-tls'
 import { loadConfigFromString } from '../../server/lib/config'
 import { getConnectionDetails } from '../../server/lib/db'
 import { getSchemaCache, invalidateSchemaCache, refreshSchemaCache } from '../../server/lib/schema-cache'
@@ -279,6 +280,7 @@ local all all trust
   assert.doesNotMatch(JSON.stringify(audit), /CANARY/)
   console.log('Dynamic password checks passed.')
   console.log('Database discovery, routing, schema isolation and auditing passed.')
+  await checkDatabaseTls(dir, sql)
 } finally {
   server.close()
   if (started) execFileSync('pg_ctl', ['-D', data, '-m', 'fast', 'stop'])
