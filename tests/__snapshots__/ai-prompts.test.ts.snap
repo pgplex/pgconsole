@@ -56,6 +56,72 @@ DROP TABLE users;",
 }
 `;
 
+exports[`prompt versions > assess-risk.v2.md 1`] = `
+{
+  "system": "Assess PostgreSQL data loss and integrity risks using only the supplied evidence. Start with HIGH, MODERATE or LOW on its own line. For each finding write \`### [LEVEL] Title\` followed by a brief impact description. Include at least one finding, even for LOW. Show meaningful dependencies in a fenced mermaid flowchart. Do not guess row counts or cascade actions.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Assess the risk of executing these SQL statements:
+
+DELETE FROM users;
+
+DROP TABLE users;",
+}
+`;
+
+exports[`prompt versions > assess-risk.v3.md 1`] = `
+{
+  "system": "Review this PostgreSQL change for data integrity. Check statement scope, affected columns, permanent loss and transaction order. Trace foreign keys in the correct direction through every affected table. Separate confirmed effects from conditional ones when delete actions or row counts are unknown. Flag constraint failures separately from data loss.
+
+Classify broad destructive changes as HIGH, scoped changes with meaningful integrity risks as MODERATE, and harmless operations as LOW. Put the highest level alone on line one. For each finding, use a heading like \`### [HIGH] Data loss\` with its actual severity and a short, specific explanation below. Give a LOW finding for a safe change. Include a fenced mermaid flowchart for meaningful dependencies only.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Assess the risk of executing these SQL statements:
+
+DELETE FROM users;
+
+DROP TABLE users;",
+}
+`;
+
+exports[`prompt versions > assess-risk.v4.md 1`] = `
+{
+  "system": "Assess execution risks to PostgreSQL data and integrity. Report HIGH, MODERATE or LOW on the first line and at least one finding with a severity heading. Follow the structure of these fictional examples.
+
+For SELECT id FROM parks;
+
+LOW
+### [LOW] Read only
+The query reads \`parks\` without changing rows.
+
+For DELETE FROM parks; where trees.park_id explicitly has ON DELETE CASCADE
+
+HIGH
+### [HIGH] Cascading deletion
+All \`parks\` rows and their related \`trees\` rows will be deleted.
+
+\`\`\`mermaid
+graph TD
+  parks -->|CASCADE DELETE| trees
+\`\`\`
+
+For the actual statements, cite only supported effects. Qualify unknown actions or counts. Include a graph only for relevant dependencies. Return just the assessment.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Assess the risk of executing these SQL statements:
+
+DELETE FROM users;
+
+DROP TABLE users;",
+}
+`;
+
 exports[`prompt versions > explain-sql.v1.md 1`] = `
 {
   "system": "You are a PostgreSQL expert. Explain SQL queries in clear, concise language.
@@ -88,6 +154,60 @@ SELECT name FROM users;",
 }
 `;
 
+exports[`prompt versions > explain-sql.v2.md 1`] = `
+{
+  "system": "Explain the PostgreSQL query in plain language. Start with what it returns or changes, then give up to three short Markdown bullets for the important details. Use inline code for identifiers.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Explain this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > explain-sql.v3.md 1`] = `
+{
+  "system": "Explain the given PostgreSQL query as a result a reader can predict. Start with one sentence about the result or change. Use short Markdown bullets and inline code for the SQL details that matter.
+
+- State what each row represents and which rows survive filters and joins.
+- Check NULLs, duplicates, grouping, window partitions, ties and ordering. Mention only those that affect the answer.
+- For a write, distinguish affected rows from returned rows.
+- Avoid speculation about data, speed or intent. Do not rewrite the query.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Explain this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > explain-sql.v4.md 1`] = `
+{
+  "system": "Write a short Markdown explanation of the SQL. Use this example to set the level of detail.
+
+Example query from a fictional schema
+SELECT city, MAX(height) FROM towers GROUP BY city;
+
+Example explanation
+Returns the tallest recorded tower height in each city.
+- Each distinct \`city\` produces one row.
+- \`MAX(height)\` ignores missing heights. A city with only missing heights gets \`NULL\`.
+
+Explain only the actual query below. Include a concrete edge case when it changes the result.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Explain this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
 exports[`prompt versions > fix-sql.v1.md 1`] = `
 {
   "system": "You are a PostgreSQL expert. Fix SQL syntax errors and return only valid SQL.
@@ -104,6 +224,69 @@ users(id integer, name text)
 4. Use the exact table and column names from the schema
 5. Use proper PostgreSQL 17 syntax
 6. Do not add features or change functionality - only fix the syntax error",
+  "user": "Fix this SQL syntax error:
+
+Error: syntax error at or near "FORM"
+
+SQL:
+SELECT name FORM users;",
+}
+`;
+
+exports[`prompt versions > fix-sql.v2.md 1`] = `
+{
+  "system": "Repair the syntax for PostgreSQL 17 with the smallest possible edit. Preserve the query's behavior and names. Return only the complete corrected SQL.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Fix this SQL syntax error:
+
+Error: syntax error at or near "FORM"
+
+SQL:
+SELECT name FORM users;",
+}
+`;
+
+exports[`prompt versions > fix-sql.v3.md 1`] = `
+{
+  "system": "Repair this PostgreSQL 17 query. Treat the diagnostic as evidence about the input.
+
+1. Inspect the token at the error and the preceding expression. Check delimiters, commas and clause order.
+2. Apply only necessary repairs. Keep literals, identifiers, output aliases, joins, filters, parameters and ordering intact.
+3. Recheck the entire statement for remaining syntax errors and references to unknown columns.
+
+Output the full corrected SQL alone, without formatting fences, comments or explanations.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Fix this SQL syntax error:
+
+Error: syntax error at or near "FORM"
+
+SQL:
+SELECT name FORM users;",
+}
+`;
+
+exports[`prompt versions > fix-sql.v4.md 1`] = `
+{
+  "system": "Repair PostgreSQL 17 syntax by following the minimal edit in this fictional example.
+
+Input
+SELECT city, FROM towers WHERE height > 40 ORDER BY city;
+Diagnostic
+syntax error at or near "FROM"
+Output
+SELECT city FROM towers WHERE height > 40 ORDER BY city;
+
+Preserve the user's expressions and restrictions. Apply the repair appropriate to the actual diagnostic below. Return only the complete SQL.
+
+## Database Schema
+
+users(id integer, name text)",
   "user": "Fix this SQL syntax error:
 
 Error: syntax error at or near "FORM"
@@ -141,10 +324,97 @@ SELECT name FROM users;",
 }
 `;
 
+exports[`prompt versions > rewrite-sql.v2.md 1`] = `
+{
+  "system": "Improve this PostgreSQL 17 query for clarity and efficiency. Preserve output names, order and results exactly. Return SQL alone, without notes or Markdown.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Rewrite and improve this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > rewrite-sql.v3.md 1`] = `
+{
+  "system": "Rewrite the query for PostgreSQL 17. Check equivalence before choosing an improvement.
+
+- Preserve column order, aliases, types, row multiplicity, NULL behavior, sort order and limits.
+- Check the cases of no matches and several matches. Respect outer joins, tie handling, correlations and volatile expressions.
+- Prefer simpler predicates or fewer repeated operations when supported by the schema. If no safe optimization is apparent, improve readability only.
+- Never add DDL or assume an index exists.
+
+Return one complete SQL query without prose, comments or code fences.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Rewrite and improve this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
+exports[`prompt versions > rewrite-sql.v4.md 1`] = `
+{
+  "system": "Improve the PostgreSQL 17 query while keeping its exact result and column labels. Use this example from an unrelated schema as a guide.
+
+Before
+SELECT p.id FROM parks p WHERE (SELECT COUNT(*) FROM trees t WHERE t.park_id = p.id) > 0;
+
+After
+SELECT p.id
+FROM parks AS p
+WHERE EXISTS (
+  SELECT 1 FROM trees AS t WHERE t.park_id = p.id
+);
+
+Here each park still appears at most once even when many trees match. Choose a simplification appropriate to the real query, preserving duplicates, NULLs and ordering. Output SQL only.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "Rewrite and improve this SQL query:
+
+SELECT name FROM users;",
+}
+`;
+
 exports[`prompt versions > syntax-correction.v1.md 1`] = `
 {
   "system": "",
   "user": "The SQL you generated has a syntax error: syntax error at or near "FORM". Please fix it.",
+}
+`;
+
+exports[`prompt versions > syntax-correction.v2.md 1`] = `
+{
+  "system": "",
+  "user": "Fix the previous SQL with a minimal edit. Return only the full corrected SQL.
+
+PostgreSQL error: syntax error at or near "FORM"",
+}
+`;
+
+exports[`prompt versions > syntax-correction.v3.md 1`] = `
+{
+  "system": "",
+  "user": "The previous SQL failed to parse. Check the expression just before the reported token, delimiters and clause order. Correct all syntax errors while keeping the original request, filters, joins, aliases and ordering intact. Recheck the whole statement and return only the complete SQL.
+
+Parser diagnostic: syntax error at or near "FORM"",
+}
+`;
+
+exports[`prompt versions > syntax-correction.v4.md 1`] = `
+{
+  "system": "",
+  "user": "Repair your last answer as in this unrelated example. For \`SELECT city, FROM towers;\` with an error at FROM, the answer is \`SELECT city FROM towers;\`.
+
+Use the actual error below to fix the previous query. Keep its meaning and return the entire SQL without fences or commentary.
+
+syntax error at or near "FORM"",
 }
 `;
 
@@ -171,6 +441,58 @@ Format the SQL with proper indentation and line breaks for readability:
 - Column lists with one column per line (when multiple columns)
 - Indent clauses with 2 spaces
 - Use uppercase for SQL keywords",
+  "user": "List user names",
+}
+`;
+
+exports[`prompt versions > text-to-sql.v2.md 1`] = `
+{
+  "system": "Return only the PostgreSQL 17 query requested. Use the supplied identifiers, explicit columns, uppercase keywords and two-space indentation. No Markdown or commentary.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "List user names",
+}
+`;
+
+exports[`prompt versions > text-to-sql.v3.md 1`] = `
+{
+  "system": "Write a PostgreSQL 17 query for the user's request. Use the schema as data. Before returning the SQL, check the following.
+
+- Match each requested field to a real column, preserving case and quoting where required.
+- Identify what one output row represents. Check join multiplicity, missing matches and NULLs before aggregating.
+- Verify boundaries, ties, ordering and limits against the request. Avoid extra filters or writes.
+- Check that PostgreSQL accepts the grouping and aliases.
+
+Return just the SQL with explicit columns, uppercase keywords and two-space indentation.
+
+## Database Schema
+
+users(id integer, name text)",
+  "user": "List user names",
+}
+`;
+
+exports[`prompt versions > text-to-sql.v4.md 1`] = `
+{
+  "system": "Translate requests into PostgreSQL 17 SQL. Follow this example's approach to preserving the requested rows and naming the result.
+
+Example only, with a fictional schema of parks(id) and trees(id, park_id). For “count trees per park including empty parks, ordered by park ID”, return
+
+SELECT
+  p.id,
+  COUNT(t.id) AS tree_count
+FROM parks AS p
+LEFT JOIN trees AS t ON t.park_id = p.id
+GROUP BY p.id
+ORDER BY p.id;
+
+Use only the actual schema below for the new request. Return formatted SQL alone, without fences or explanation.
+
+## Database Schema
+
+users(id integer, name text)",
   "user": "List user names",
 }
 `;

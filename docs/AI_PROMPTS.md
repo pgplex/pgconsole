@@ -9,11 +9,22 @@ pnpm test:prompts -t text-to-sql
 
 The [tests](../tests/ai-prompts.test.ts) discover all versions, render them with the same example inputs, and compare the exact system and user messages against [reviewed snapshots](../tests/__snapshots__/ai-prompts.test.ts.snap). They run in CI without a database, an API key, or a model. They check what pgconsole sends. Evaluating the model's response requires a separate provider run.
 
+## Comparing model responses
+
+The [GPT-4o comparison](../tests/prompts/README.md) covers six prompt families across four versions. The live runner uses a provider ID from `pgconsole.toml` and synthetic inputs only. A full run sends 192 requests and may incur charges. It refuses to overwrite a results file.
+
+```sh
+pnpm eval:prompts gpt4 trial.local
+pnpm score:prompts trial.local
+```
+
+Pass case names after the output path to run a subset, for example `pnpm eval:prompts gpt4 sample.local fanout null-trap`. The scorer uses no API calls. It compares SELECT results against two in-memory PGlite datasets and prints the prose responses alongside their review criteria. Use the same version pins in the app while testing candidates. The live runner loads all four versions directly.
+
 ## Trying a new version
 
-1. Copy `text-to-sql.v1.md` to `text-to-sql.v2.md`. Change the frontmatter to `version: 2` and edit the new file. Leave v1 intact.
-2. Run `pnpm test:prompts -t text-to-sql` and review the new snapshot alongside v1. Commit the snapshot with the new file. For a new prompt ID, add an example to the test file.
-3. To activate v2, change the version in [the server registry](../server/ai/prompts.ts). For syntax correction, change the versioned import in [the browser](../src/lib/ai/prompts.ts) instead.
+1. Copy `text-to-sql.v4.md` to `text-to-sql.v5.md`. Change the frontmatter to `version: 5` and edit the new file. Leave v1 intact.
+2. Run `pnpm test:prompts -t text-to-sql` and review the new snapshot alongside earlier versions. Commit the snapshot with the new file. For a new prompt ID, add an example to the test file.
+3. To activate v5, change the version in [the server registry](../server/ai/prompts.ts). For syntax correction, change the versioned import in [the browser](../src/lib/ai/prompts.ts) instead.
 4. Start a fresh chat when comparing versions. Existing chats carry the original system message in their session history.
 
 ## File format
@@ -23,7 +34,7 @@ Use the two frontmatter fields in this order. The ID and positive integer versio
 ```markdown
 ---
 id: text-to-sql
-version: 2
+version: 5
 ---
 
 # System

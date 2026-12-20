@@ -28,6 +28,8 @@
     "preview": "vite preview",
     "start": "node dist/server.mjs",
     "test": "vitest",
+    "eval:prompts": "tsx tests/prompts/run.ts",
+    "score:prompts": "tsx tests/prompts/score.ts",
     "test:prompts": "vitest run tests/ai-prompts.test.ts",
     "test:parser": "vitest tests/sql-parser",
     "test:format": "vitest tests/sql-format",

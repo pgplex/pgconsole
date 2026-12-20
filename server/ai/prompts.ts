@@ -11,8 +11,8 @@ export function loadPrompt(id: string, version: number) {
   return prompt
 }
 
-export const TEXT_TO_SQL = loadPrompt('text-to-sql', 1)
-export const EXPLAIN_SQL = loadPrompt('explain-sql', 1)
+export const TEXT_TO_SQL = loadPrompt('text-to-sql', 4)
+export const EXPLAIN_SQL = loadPrompt('explain-sql', 4)
 export const FIX_SQL = loadPrompt('fix-sql', 1)
-export const REWRITE_SQL = loadPrompt('rewrite-sql', 1)
+export const REWRITE_SQL = loadPrompt('rewrite-sql', 4)
 export const ASSESS_RISK = loadPrompt('assess-risk', 1)
