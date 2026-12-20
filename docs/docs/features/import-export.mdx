@@ -24,6 +24,8 @@ Right-click an existing table in the schema browser and choose **Import data…*
 3. **Review** — Check the connection, database, table, row count, and skipped fields. The preview uses destination column names. Click **Back** to revise the mapping.
 4. Click **Import** to insert the rows. Run your query again to see the committed data.
 
+![Import wizard mapping the CSV fields full_name and signup_date to the name and joined_on columns in public.customers](/images/features/import-export/import-rows.webp)
+
 <Note>
 The wizard only inserts new rows. A duplicate key or any other failed row rolls back the [entire import](#transactions-and-cancellation), including all selected worksheets.
 </Note>
@@ -62,6 +64,8 @@ Only mapped values are uploaded after confirmation. If a row fails, pgconsole re
 ## Export a table
 
 Right-click a table in the schema browser and choose **Export data…**, or use the same action beside **New Query** on the table's schema tab. Check the database and table, select a format, and click the export button. Track or cancel the transfer in your browser's downloads list.
+
+![Export table dialog with CSV selected for public.customers and the filename storefront.public.customers.csv](/images/features/import-export/export-table.webp)
 
 The download includes all committed rows and columns visible to the configured PostgreSQL login, including rows in partitions. Grid filters, query limits, and staged edits have no effect. The displayed row count is a PostgreSQL estimate.
 
