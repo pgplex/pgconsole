@@ -30,3 +30,10 @@ export const InstallCommand = ({ command }) => {
     </div>
   )
 }
+
+export const InstallCommands = () => (
+  <div className="pg-commands">
+    <InstallCommand command="npx @pgplex/pgconsole@latest" />
+    <InstallCommand command="docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole" />
+  </div>
+)

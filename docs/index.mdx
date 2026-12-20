@@ -6,17 +6,14 @@ mode: "custom"
 ---
 
 import { PreviewSwitch } from "/snippets/preview-switch.jsx";
-import { InstallCommand } from "/snippets/install-command.jsx";
+import { InstallCommands } from "/snippets/install-command.jsx";
 import { SiteFooter } from "/snippets/site-footer.jsx";
 
 <div className="not-prose pg-home">
   <section id="hero" className="pg-hero">
     <h1>Postgres editor for <span>humans and agents</span></h1>
     <p>Self-host a SQL editor and MCP server with shared access controls and audit logs. Configure both in one TOML file.</p>
-    <div className="pg-actions">
-      <a className="pg-button" href="https://demo.pgconsole.com">Try live demo <span aria-hidden="true">↗</span></a>
-      <InstallCommand command="npx @pgplex/pgconsole@latest" />
-    </div>
+    <InstallCommands />
   </section>
   <section className="pg-demo" aria-label="Product preview">
     <div className="pg-toolbar">
@@ -95,10 +92,7 @@ import { SiteFooter } from "/snippets/site-footer.jsx";
       <p>Start with sample data using npx or Docker. Follow the quickstart to connect your own database.</p>
       <a className="pg-button" href="/docs/getting-started/quickstart">Read the quickstart <span aria-hidden="true">→</span></a>
     </div>
-    <div className="pg-commands">
-      <InstallCommand command="npx @pgplex/pgconsole@latest" />
-      <InstallCommand command="docker run -p 127.0.0.1:9876:9876 pgplex/pgconsole" />
-    </div>
+    <InstallCommands />
   </section>
-  <SiteFooter />
+  <SiteFooter showTheme />
 </div>

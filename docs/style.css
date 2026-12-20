@@ -135,7 +135,7 @@ html:not(.dark) #navbar.is-custom #topbar-cta-button a > span {
 }
 
 /* Landing page */
-#root:has(.pg-home) {
+body:has(.pg-home) {
   --ink: #080e21;
   --body: #46526b;
   --line: #dbe2ef;
@@ -144,10 +144,11 @@ html:not(.dark) #navbar.is-custom #topbar-cta-button a > span {
   --accent: #2f63f0;
   --link: #2153db;
   --mono: "JetBrains Mono", monospace;
-  background: var(--surface);
+
+  #root { background: var(--surface); }
 }
 
-.dark #root:has(.pg-home) {
+.dark body:has(.pg-home) {
   --ink: #f1f5ff;
   --body: #b7c3dc;
   --line: #2e3a53;
@@ -157,8 +158,21 @@ html:not(.dark) #navbar.is-custom #topbar-cta-button a > span {
   --link: var(--accent);
 }
 
-body:has(.pg-home) #navbar.is-custom {
+body:has(.pg-home) :is(#navbar.is-custom, nav[aria-label="Mobile menu"]) {
   font: 550 .9375rem/1.5 Figtree, sans-serif;
+
+  a[href="https://demo.pgconsole.com"] {
+    justify-content: center;
+    height: 2.25rem;
+    padding-inline: .875rem;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--link);
+    font-size: .875rem;
+    font-weight: 600;
+
+    &:hover { background: var(--tint); }
+  }
 
   #topbar-cta-button a > span {
     border-radius: 4px;
@@ -171,16 +185,49 @@ body:has(.pg-home) #navbar.is-custom {
 
   #topbar-cta-button a {
     color: white;
+    font-weight: 600;
   }
 
   @media (min-width: 1024px) {
     .nav-logo { height: 2.25rem; }
-    .navbar-link:has(a[title="pgplex/pgconsole"]) { right: 9.5rem; }
+    nav[aria-label="Main"] { inset: 0; }
+    nav[aria-label="Main"] ul {
+      justify-content: flex-end;
+      gap: .75rem;
+      reading-flow: flex-visual;
+    }
+    .navbar-link:has(a[href="/docs"]) { position: absolute; right: calc(50% + 1rem); }
+    .navbar-link:has(a[href="/blog"]) { position: absolute; left: calc(50% + 1rem); }
+    .navbar-link:has(a[title="pgplex/pgconsole"]) {
+      position: static;
+      margin-right: .75rem;
+    }
+    .navbar-link:has(a[href="https://demo.pgconsole.com"]) { order: 1; }
+    #topbar-cta-button { position: static; order: 2; }
     a[title="pgplex/pgconsole"] > span:not(.truncate) {
       display: flex;
       margin-left: 0;
       > svg { display: none; }
       > span { display: inline; }
+    }
+  }
+
+  &[aria-label="Mobile menu"] ul {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .25rem .5rem;
+    padding: .25rem .5rem .5rem;
+
+    li { grid-column: 1 / -1; }
+    li:has(a[href="https://demo.pgconsole.com"]),
+    li:has(a[href="/docs/getting-started/quickstart"]) { grid-column: auto; order: 1; }
+    a[href="/docs/getting-started/quickstart"] {
+      justify-content: center;
+      background: #2f63f0;
+      color: white;
+      border-radius: 4px;
+      font-size: .875rem;
+      font-weight: 600;
     }
   }
 }
@@ -261,12 +308,11 @@ body:has(.pg-home) #navbar.is-custom {
   }
 }
 
-.pg-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: .875rem;
-  margin-top: 2rem;
+.pg-hero .pg-commands {
+  width: fit-content;
+  max-width: 100%;
+  margin: 2rem auto 0;
+  gap: .625rem;
 }
 
 .pg-button, .pg-command {
@@ -493,6 +539,13 @@ body:has(.pg-home) #navbar.is-custom {
 
 .pg-commands { display: grid; gap: 1rem; }
 
+.pg-home .pg-footer {
+  gap: 1rem;
+  a { margin-left: auto; }
+  button { width: 2.75rem; height: 2.75rem; }
+  button:hover { background: var(--tint); }
+}
+
 @media (min-width: 110rem) {
   .pg-hero::before {
     mask-image: linear-gradient(black 75%, transparent), linear-gradient(90deg, transparent, black 7% 93%, transparent);
@@ -523,8 +576,7 @@ body:has(.pg-home) #navbar.is-custom {
   .pg-hero { padding-block: 3.25rem 2.25rem; }
   .pg-hero::before { mask-image: linear-gradient(black, transparent 18%); }
   .pg-hero > p { margin-top: 1.125rem; }
-  .pg-actions { flex-direction: column; margin-top: 1.5rem; gap: .75rem; }
-  .pg-actions > * { width: min(100%, 21rem); }
+  .pg-hero .pg-commands { margin-top: 1.5rem; }
   .pg-command { gap: .5rem; font-size: .75rem; padding-left: .75rem; }
   .pg-command::before { display: none; }
   .pg-command button { width: 2.75rem; }
