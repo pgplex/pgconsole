@@ -462,6 +462,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       const rows = await sql<{
         column_name: string;
         data_type: string;
+        domain_base_type: string | null;
         is_nullable: boolean;
         is_primary_key: boolean;
         automatic: boolean;
@@ -475,6 +476,15 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
             THEN (SELECT et.typname FROM pg_catalog.pg_type et WHERE et.oid = t.typelem) || '[]'
             ELSE t.typname
           END as data_type,
+          CASE WHEN t.typtype = 'd' THEN (
+            WITH RECURSIVE bases AS (
+              SELECT typname, typbasetype FROM pg_catalog.pg_type WHERE oid = t.typbasetype
+              UNION ALL
+              SELECT b.typname, b.typbasetype FROM pg_catalog.pg_type b
+              JOIN bases ON b.oid = bases.typbasetype
+            )
+            SELECT typname FROM bases WHERE typbasetype = 0
+          ) END as domain_base_type,
           NOT a.attnotnull as is_nullable,
           COALESCE(
             (SELECT true FROM pg_catalog.pg_constraint con
@@ -504,6 +514,7 @@ export const queryServiceHandlers: ServiceImpl<typeof QueryService> = {
       return rows.map(r => ({
         name: r.column_name,
         type: r.data_type,
+        domainBaseType: r.domain_base_type ?? '',
         nullable: r.is_nullable,
         isPrimaryKey: r.is_primary_key,
         automatic: r.automatic,

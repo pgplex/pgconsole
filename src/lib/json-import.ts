@@ -26,7 +26,7 @@ export interface JsonField {
   json: boolean
 }
 
-type Column = { name: string; type: string; nullable: boolean }
+type Column = { name: string; type: string; domainBaseType?: string; nullable: boolean }
 
 export function jsonValue(raw?: string, json = false): string | null {
   if (raw === undefined || raw === 'null') return null
@@ -119,12 +119,13 @@ export function mapJson(data: JsonData, columns: Column[], mapping: Mapping) {
   const fields: JsonField[] = []
   const counts: { column: string; missing: number; nulls: number }[] = []
   let issue: { source: number; message: string; help: string } | undefined
-  for (const { name, type, nullable } of columns) {
+  for (const { name, type, domainBaseType, nullable } of columns) {
     const source = mapping.get(name)
     if (source === undefined) continue
     const key = data.keys[source]
     const info = data.stats[source]
-    const json = type === 'json' || type === 'jsonb'
+    const base = domainBaseType || type
+    const json = base === 'json' || base === 'jsonb'
     fields.push({ column: name, key, json })
     const missing = data.preview.count - info.present
     const nullRow = Math.min(info.firstMissing ?? Infinity, info.firstNull ?? Infinity)
@@ -132,7 +133,7 @@ export function mapJson(data: JsonData, columns: Column[], mapping: Mapping) {
       const reason = nullRow === info.firstMissing ? ' is missing' : ' is null'
       issue ??= { source, message: jsonAddress(data, nullRow, key) + reason,
         help: name + ' cannot be NULL. Change the mapping or correct the file.' }
-    } else if (!json && info.nested && !['text', 'varchar', 'bpchar'].includes(type)) {
+    } else if (!json && info.nested && !['text', 'varchar', 'bpchar'].includes(base)) {
       issue ??= { source, message: jsonAddress(data, info.nested, key) + ' contains nested JSON',
         help: 'Map objects and arrays to a json, jsonb or text column.' }
     } else if (!json && info.invalidString) {
